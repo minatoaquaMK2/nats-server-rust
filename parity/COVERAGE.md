@@ -11,16 +11,16 @@ This is a named-probe inventory, **not a completion percentage**. A green row co
 
 ## Executed snapshot
 
-Candidate SHA-256: `b22c1fc9420c307388db5e7b8c4a34aec88876a777b404607f28efc801c27e62`
+Candidate SHA-256: `cbe492250587f4663b2845c435ecdce8db34d2d99b4047c409b9cb161d9d2a2d`
 
-CANDIDATE_ERROR: 5 · DIFFERENT: 1 · MATCH: 77
+CANDIDATE_ERROR: 5 · MATCH: 78
 
 ## Operational gates
 
 | Area | Probes | Result | What is observed | Additional evidence required |
 |---|---:|---|---|---|
 | Core client protocol | 14 | 14 matched | Real TCP; negotiated INFO, null client options, partial writes, wildcard and queue fan-out, binary payloads, headers, echo, reply and no-responders. | Full parser option matrix, delivery under backpressure, slow consumers, reconnect load. |
-| Process and configuration | 12 | 11 matched, 1 failed | Selected CLI shape, config validation and digest, reload classification, live SIGHUP, include, flag precedence, subject mappings, PID/ports lifecycle. | Unexercised flags and aliases, nested options, full reload matrix, platform services, log rotation. |
+| Process and configuration | 12 | 12 matched | Selected CLI shape, config validation and digest, reload classification, live SIGHUP, include, flag precedence, subject mappings, PID/ports lifecycle. | Unexercised flags and aliases, nested options, full reload matrix, platform services, log rotation. |
 | Identity and account boundaries | 7 | 7 matched | Synthetic user/token fixtures, required auth, subject permissions, account isolation and stream/service import routing. | Operator/JWT resolver lifecycle, account limits, callouts, distributed revocation and service latency. |
 | HTTP monitoring | 10 | 10 matched | Selected JSON fields for health, counters and subscriptions, and endpoint shapes on an idle node. | Complete JSON schemas, sorted/query variants, profiler/runtime-specific output and live system events. |
 | Alternate transports | 9 | 9 matched | TLS after INFO and handshake-first; WebSocket and WSS upgrade plus binary traffic; MQTT 3.1.1 QoS 0/1/2 publication to NATS, subscription and retained delivery. | TLS policy variants and rotation, compressed WebSockets, long-lived MQTT sessions, wills, MQTT clusters. |
@@ -45,7 +45,6 @@ CANDIDATE_ERROR: 5 · DIFFERENT: 1 · MATCH: 77
 
 `cli.config_check`, `cli.config_unknown_key`, `cli.help_options`, `cli.pid_file`, `cli.ports_file`, `cli.reloadable`, `cli.restart_required`, `cli.version`, `config.include`, `config.precedence`, `config.reload_sighup`, `config.subject_mapping`
 
-- `cli.help_options`: DIFFERENT
 
 ### Identity and account boundaries
 

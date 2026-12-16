@@ -41,6 +41,8 @@ pub struct Client {
     pub last: DateTime<Utc>,
     pub opts: Connect,
     pub connected: bool,
+    log: Option<(Arc<crate::logging::Logger>, u64)>,
+    system: bool,
     first_pong: bool,
     pub pending: Arc<AtomicUsize>,
     pub stop: Arc<Notify>,
@@ -73,6 +75,8 @@ impl Client {
             last: now,
             opts: Connect::default(),
             connected: false,
+            log: None,
+            system: false,
             first_pong: false,
             pending: Arc::new(AtomicUsize::new(0)),
             stop: Arc::new(Notify::new()),
@@ -90,6 +94,9 @@ impl Client {
     }
     pub fn send(&self, msg: impl Into<Bytes>) -> bool {
         let bytes = msg.into();
+        if let Some((logger, id)) = &self.log {
+            logger.outgoing(*id, self.system, &bytes);
+        }
         let n = bytes.len();
         let prior = self.pending.fetch_add(n, Ordering::Relaxed);
         if prior.saturating_add(n) > self.limit || self.tx.send(bytes).is_err() {
@@ -161,10 +168,13 @@ struct Reply {
 }
 pub struct Broker {
     pub cfg: Arc<Config>,
+    pub log: Arc<crate::logging::Logger>,
+    pub draining: bool,
     pub id: String,
     pub name: String,
     pub start: DateTime<Utc>,
     pub total: u64,
+    advisory_seq: u64,
     pub clients: BTreeMap<u64, Client>,
     pub stats: Counters,
     pub closed: std::collections::VecDeque<Value>,
@@ -191,11 +201,14 @@ impl Broker {
             }
         }
         Ok(Self {
+            log: Arc::new(crate::logging::Logger::open(&cfg.log)?),
+            draining: false,
             cfg: Arc::new(cfg),
             id,
             name,
             start: now,
             total: 0,
+            advisory_seq: 0,
             clients: BTreeMap::new(),
             stats: Counters::default(),
             responses: HashMap::new(),
@@ -207,16 +220,41 @@ impl Broker {
             last_reload: now,
         })
     }
+    pub fn cluster_name(&self) -> Option<String> {
+        self.cfg.cluster.as_ref().map(|c| {
+            self.routes
+                .as_ref()
+                .map(|r| r.cluster_name())
+                .unwrap_or_else(|| c.cluster_name.clone())
+        })
+    }
     pub fn info(&self) -> Value {
         let mut info = json!({"server_id":self.id,"server_name":self.name,"version":VERSION,"go":"rust","host":self.cfg.host,"port":self.cfg.port,"headers":self.cfg.headers,"max_payload":self.cfg.max_payload,"proto":1});
+        if let Some(ad) = self.cfg.route_options.client_advertise {
+            info["host"] = self
+                .cfg
+                .client_name
+                .clone()
+                .unwrap_or_else(|| ad.ip().to_string())
+                .into();
+            if ad.port() != 0 {
+                info["port"] = ad.port().into();
+            }
+        }
+        if self.draining {
+            info["ldm"] = true.into();
+        }
         info["api_lvl"] = 5.into();
         if self.cfg.requires_auth() {
             info["auth_required"] = true.into()
         }
-        if let Some(cluster) = &self.cfg.cluster {
-            info["cluster"] = cluster.cluster_name.clone().into();
+        if let Some(cluster) = self.cluster_name() {
+            info["cluster"] = cluster.into();
             if let Some(routes) = self.routes.as_ref() {
-                info["connect_urls"] = json!(routes.connect_urls())
+                let urls = routes.client_connect_urls();
+                if !urls.is_empty() {
+                    info["connect_urls"] = json!(urls);
+                }
             }
         }
         if let Some(tls) = self.cfg.transports.tls.as_ref() {
@@ -229,6 +267,15 @@ impl Broker {
             info["jetstream"] = true.into();
         }
         info
+    }
+    pub fn begin_drain(&mut self) {
+        self.draining = true;
+        for (&id, c) in &self.clients {
+            if c.connected && c.opts.protocol >= 1 && !c.mqtt {
+                let info = self.client_info(id, c);
+                c.send(format!("INFO {info}\r\n"));
+            }
+        }
     }
     pub fn broadcast_discovery(&self) {
         if self.cfg.cluster.is_none() {
@@ -275,7 +322,7 @@ impl Broker {
         info
     }
     pub fn register(&mut self, mut client: Client) -> Option<(u64, String)> {
-        if self.clients.len() >= self.cfg.max_clients {
+        if self.draining || self.clients.len() >= self.cfg.max_clients {
             return None;
         }
         self.total += 1;
@@ -285,11 +332,35 @@ impl Broker {
             client.nonce = URL_SAFE_NO_PAD.encode(rand::random::<[u8; 16]>());
             info["nonce"] = client.nonce.clone().into()
         }
+        client.log = Some((self.log.clone(), id));
+        self.log.event(
+            "DBG",
+            format_args!("{} - cid:{id} - Client connection created", client.peer),
+        );
         self.clients.insert(id, client);
         Some((id, format!("INFO {info}\r\n")))
     }
+    fn advisory(&mut self, id: u64, removed: Option<&Client>) {
+        let Some(system) = self.cfg.sys.clone() else {
+            return;
+        };
+        let Some(c) = removed
+            .or_else(|| self.clients.get(&id))
+            .filter(|c| c.connected)
+        else {
+            return;
+        };
+        self.advisory_seq = self.advisory_seq.wrapping_add(1);
+        let event = crate::system::lifecycle(self, id, c, removed.is_some(), self.advisory_seq);
+        self.log.advisory(&event.subject);
+        self.dispatch(0, &system, &event, None, None);
+    }
     pub fn remove(&mut self, id: u64) {
         if let Some(mut c) = self.clients.remove(&id) {
+            self.log.event(
+                "DBG",
+                format_args!("{} - cid:{id} - Client connection closed", c.peer),
+            );
             if self.cfg.max_closed > 0 && c.connected {
                 while self.closed.len() >= self.cfg.max_closed {
                     self.closed.pop_front();
@@ -301,13 +372,17 @@ impl Broker {
                 row["authorized_user"] = c.identity.name.clone().into();
                 self.closed.push_back(row)
             }
-            c.clear(self.routes.as_ref())
+            c.clear(self.routes.as_ref());
+            self.advisory(id, Some(&c));
         }
     }
     pub fn reload(&mut self, cfg: Config) -> Result<(), String> {
         if !self.cfg.reloadable(&cfg) {
             return Err("configuration change requires restart".into());
         }
+        self.log
+            .update(&cfg.log, false)
+            .map_err(|e| e.to_string())?;
         let auth_changed = self.cfg.auth != cfg.auth;
         if auth_changed {
             // Revoke before switching policies; queued work must not survive a change
@@ -358,10 +433,13 @@ impl Broker {
         if client.connected {
             client.clear(self.routes.as_ref())
         }
+        client.system = self.cfg.sys.as_ref() == Some(&identity.account);
+        self.log.connection(id, client.system);
         client.opts = opts;
         client.connected = true;
         client.identity = identity;
         client.ok();
+        self.advisory(id, None);
         true
     }
     pub fn handle(&mut self, id: u64, command: Command) -> bool {
@@ -373,6 +451,7 @@ impl Broker {
             return false;
         }
         client.last = Utc::now();
+        self.log.incoming(id, client.system, &command);
         match command {
             Command::Connect(_) => return false, // only via connect() after credential checks
             Command::Ping => {

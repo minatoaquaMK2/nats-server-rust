@@ -335,3 +335,214 @@ async fn single_seed_discovers_direct_links_that_outlive_the_seed() {
         .iter()
         .any(|p| p.rid == induced.rid && p.server_name == "RUST_C"));
 }
+
+#[tokio::test]
+async fn generated_names_converge_and_static_name_wins() {
+    for supplied in ["", "A", "B"] {
+        let mut first = config('A');
+        let mut second = config('B');
+        if supplied != "A" {
+            first.cluster_name.clear();
+        }
+        if supplied != "B" {
+            second.cluster_name.clear();
+        }
+        let (a, mut reader) = node(first).await;
+        a.subscribe("$G", "test", None);
+        second.seeds.push(a.local_addr());
+        let (b, _) = node(second).await;
+        until(|| a.count() == 1 && b.has_interest("$G", "test")).await;
+        assert_eq!(a.cluster_name(), b.cluster_name());
+        if supplied.is_empty() {
+            assert_eq!(a.cluster_name().len(), 22);
+        } else {
+            assert_eq!(a.cluster_name(), "TESTCLUSTER");
+        }
+        assert!(b.publish(publication("test")));
+        assert_eq!(next(&mut reader).await, publication("test"));
+    }
+}
+
+#[tokio::test]
+async fn local_advertisements_and_suppression() {
+    use nats_rust_routes::RouteOptions;
+    for suppressed in [false, true] {
+        let mut first = config('A');
+        first.cluster_name.clear();
+        let options = RouteOptions {
+            no_advertise: suppressed,
+            client_advertise: Some("127.0.0.1:5401".parse().unwrap()),
+            cluster_advertise: Some("127.0.0.1:0".parse().unwrap()),
+            ..Default::default()
+        };
+        let (tx, _) = mpsc::unbounded_channel();
+        let a = Routes::start_with_options(first, tx, "127.0.0.1:5400".parse().unwrap(), options)
+            .await
+            .unwrap();
+        assert!(a.client_connect_urls().is_empty());
+        let mut second = config('B');
+        second.seeds.push(a.local_addr());
+        let (tx, _) = mpsc::unbounded_channel();
+        let b = Routes::start_advertised(second, tx, "127.0.0.1:5402".parse().unwrap())
+            .await
+            .unwrap();
+        a.subscribe("$G", "probe", None);
+        until(|| b.has_interest("$G", "probe")).await;
+        if suppressed {
+            assert!(a.client_connect_urls().is_empty());
+            assert!(b.client_connect_urls().is_empty());
+        } else {
+            assert_eq!(
+                a.client_connect_urls(),
+                ["127.0.0.1:5401", "127.0.0.1:5402"]
+            );
+            assert_eq!(
+                b.client_connect_urls(),
+                ["127.0.0.1:5402", "127.0.0.1:5401"]
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn pooled_routes_isolate_accounts_while_replaying_subscriptions() {
+    use nats_rust_routes::RouteOptions;
+    let opts = RouteOptions {
+        pool_size: Some(3),
+        pinned_accounts: vec!["$SYS".into(), "P".into()],
+        ..Default::default()
+    };
+    let client = "127.0.0.1:0".parse().unwrap();
+    let (tx, _) = mpsc::unbounded_channel();
+    let a = Routes::start_with_options(config('A'), tx, client, opts.clone())
+        .await
+        .unwrap();
+    let addr = a.local_addr();
+    let mut bc = config('B');
+    bc.seeds.push(addr);
+    let (tx, mut rx) = mpsc::unbounded_channel();
+    let b = Routes::start_with_options(bc, tx, client, opts.clone())
+        .await
+        .unwrap();
+    let names = ["A", "B", "C", "E", "G", "P"];
+    for account in names {
+        b.subscribe(account, "jobs.*", None);
+    }
+    until(|| {
+        a.count() == 5 && b.count() == 5 && names.iter().all(|name| a.has_interest(name, "jobs.x"))
+    })
+    .await;
+    for account in names {
+        let mut p = publication("jobs.x");
+        p.account = account.into();
+        assert!(a.publish(p.clone()));
+        assert_eq!(next(&mut rx).await, p);
+    }
+    let mut bucket_counts = a
+        .peers()
+        .into_iter()
+        .filter(|p| p.account.is_none())
+        .map(|p| p.out_msgs)
+        .collect::<Vec<_>>();
+    bucket_counts.sort();
+    assert_eq!(bucket_counts, [1, 2, 2]);
+    assert!(a
+        .peers()
+        .iter()
+        .any(|p| p.account.as_deref() == Some("P") && p.out_msgs == 1));
+    assert!(a
+        .peers()
+        .iter()
+        .any(|p| p.account.as_deref() == Some("$SYS") && p.out_msgs == 0));
+    a.shutdown();
+    until(|| b.count() == 0).await;
+    let mut replacement = config('C');
+    replacement.listen = addr;
+    let (tx, _) = mpsc::unbounded_channel();
+    let c = Routes::start_with_options(replacement, tx, client, opts)
+        .await
+        .unwrap();
+    until(|| {
+        c.count() == 5 && b.count() == 5 && names.iter().all(|name| c.has_interest(name, "jobs.x"))
+    })
+    .await;
+    b.unsubscribe("P", "jobs.*", None);
+    until(|| !c.has_interest("P", "jobs.x")).await;
+    assert!(c.has_interest("C", "jobs.x"));
+    let mut p = publication("jobs.x");
+    p.account = "C".into();
+    assert!(c.publish(p.clone()));
+    assert_eq!(next(&mut rx).await, p);
+    assert!(rx.try_recv().is_err());
+}
+
+#[tokio::test]
+async fn reject_incompatible_pool_without_falling_back() {
+    use nats_rust_routes::RouteOptions;
+    let client = "127.0.0.1:0".parse().unwrap();
+    let (tx, _) = mpsc::unbounded_channel();
+    let two = RouteOptions {
+        pool_size: Some(2),
+        ..Default::default()
+    };
+    let a = Routes::start_with_options(config('A'), tx, client, two)
+        .await
+        .unwrap();
+    let mut bc = config('B');
+    bc.seeds.push(a.local_addr());
+    let (tx, _) = mpsc::unbounded_channel();
+    let three = RouteOptions {
+        pool_size: Some(3),
+        ..Default::default()
+    };
+    let b = Routes::start_with_options(bc, tx, client, three)
+        .await
+        .unwrap();
+    sleep(Duration::from_millis(450)).await;
+    assert_eq!((a.count(), b.count()), (0, 0));
+}
+
+#[tokio::test]
+async fn pooled_single_seed_joins_all_lanes_and_survives_seed_loss() {
+    use nats_rust_routes::RouteOptions;
+    let options = RouteOptions {
+        pool_size: Some(3),
+        pinned_accounts: vec!["$SYS".into(), "P".into()],
+        ..Default::default()
+    };
+    let client = "127.0.0.1:0".parse().unwrap();
+    let (tx, _) = mpsc::unbounded_channel();
+    let seed = Routes::start_with_options(config('A'), tx, client, options.clone())
+        .await
+        .unwrap();
+    let mut all = Vec::new();
+    for name in ['B', 'C', 'D'] {
+        let mut cfg = config(name);
+        cfg.seeds.push(seed.local_addr());
+        let (tx, rx) = mpsc::unbounded_channel();
+        let routes = Routes::start_with_options(cfg, tx, client, options.clone())
+            .await
+            .unwrap();
+        for account in ["A", "C", "G", "P"] {
+            routes.subscribe(account, &format!("jobs.{name}"), None);
+        }
+        all.push((routes, rx));
+    }
+    until(|| seed.count() == 15 && all.iter().all(|(server, _)| server.count() == 15)).await;
+    seed.shutdown();
+    until(|| all.iter().all(|(server, _)| server.count() == 10)).await;
+    for (i, name) in ['B', 'C', 'D'].into_iter().enumerate() {
+        for j in 0..3 {
+            if i == j {
+                continue;
+            }
+            for account in ["A", "C", "G", "P"] {
+                let mut p = publication(&format!("jobs.{name}"));
+                p.account = account.to_string();
+                until(|| all[j].0.has_interest(account, &p.subject)).await;
+                assert!(all[j].0.publish(p.clone()));
+                assert_eq!(next(&mut all[i].1).await, p);
+            }
+        }
+    }
+}

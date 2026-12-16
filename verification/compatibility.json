@@ -1,10 +1,9 @@
 {
-  "rust_sha256": "b22c1fc9420c307388db5e7b8c4a34aec88876a777b404607f28efc801c27e62",
+  "rust_sha256": "cbe492250587f4663b2845c435ecdce8db34d2d99b4047c409b9cb161d9d2a2d",
   "oracle_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
   "baseline": {
     "counts": {
-      "MATCH": 77,
-      "DIFFERENT": 1,
+      "MATCH": 78,
       "CANDIDATE_ERROR": 5
     },
     "by_suite": {
@@ -12,8 +11,7 @@
         "MATCH": 14
       },
       "cli": {
-        "MATCH": 7,
-        "DIFFERENT": 1
+        "MATCH": 8
       },
       "config": {
         "MATCH": 4
@@ -53,7 +51,6 @@
       }
     },
     "discrepancies": [
-      "cli.help_options",
       "interop.reads_go_store",
       "interop.writes_go_store",
       "interop.reads_go_durable",

@@ -1,0 +1,20 @@
+[package]
+name = "nats-native-store-bridge"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "Apache-2.0"
+description = "Explicit offline checkpoint copy between Go and native Rust JetStream stores"
+publish = false
+
+[dependencies]
+nats-store-compat = { path = ".." }
+nats-rust-jetstream = { path = "../../../crates/nats-rust-jetstream" }
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+time = { version = "=0.3.41", features = ["formatting", "parsing"] }
+fs2 = "0.4"
+rustix = { version = "=1.1.6", features=["fs"] }
+tempfile = "=3.27.0"
+libc = "0.2"

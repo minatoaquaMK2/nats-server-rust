@@ -1,0 +1,7 @@
+Native receiver binary SHA-256: cbe492250587f4663b2845c435ecdce8db34d2d99b4047c409b9cb161d9d2a2d
+Go -> fresh native store: converted 4 streams, original copy untouched and no-overwrite passed
+Raw Go startup still explicitly refused
+Native service loaded exact Go checkpoint, consumed/ACKed, added native data, and reopened ACK floor
+Go service loaded 5 migrated native streams, continued/ACKed durable delivery,
+restarted, then read and ACKed native-origin binary/header message at seq 9.
+Complete synthetic Go -> native process -> Go process acceptance passed.

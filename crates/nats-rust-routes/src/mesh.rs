@@ -1,10 +1,10 @@
-//! Ordinary unpooled route discovery for isolated, trusted loopback clusters.
+//! Shared and dedicated route discovery for isolated, trusted loopback clusters.
 //!
 //! A newly accepted route is announced to existing routes. A spoke can learn a
 //! second spoke from its configured seed; once joined, their direct connection
 //! is independent of that seed. Publications are never relayed via a third peer.
 use super::{
-    bad, exchange, stopped, wire, Frame, Inner, Link, ServerConfig, State, HANDSHAKE, RETRY,
+    bad, exchange, stopped, wire, Frame, Inner, Lane, Link, ServerConfig, State, HANDSHAKE, RETRY,
 };
 use bytes::Bytes;
 use serde_json::{json, Value};
@@ -69,13 +69,14 @@ impl Announcement {
 
     /// Control-plane only. Never reflect an arbitrary INFO, credentials,
     /// nonces, unknown capabilities or caller-provided URLs to a third server.
-    fn encode(&self, cluster: &str, mode: u8) -> Bytes {
-        let info = json!({
+    fn encode(&self, cluster: &str, mode: u8, lane: &Lane) -> Bytes {
+        let mut info = json!({
             "server_id":self.id, "server_name":self.name, "cluster":cluster,
             "ip":format!("nats-route://{}/",self.addr), "host":self.addr.ip().to_string(),
             "port":self.addr.port(), "headers":true, "proto":2, "gossip_mode":mode,
             "compression":"off"
         });
+        lane.add_info(&mut info);
         format!("INFO {info}\r\n").into()
     }
 
@@ -83,14 +84,44 @@ impl Announcement {
         &self,
         state: &State,
         config: &ServerConfig,
+        lane: &Lane,
         dialed: bool,
         configured: bool,
     ) {
         if self.mode == DISABLED || dialed && !configured {
             return;
         }
+        // Activate discovery on one control lane per peer. Dedicated sockets
+        // can register before shared lane zero; defer their announcements
+        // until that lane exists, then include them in its snapshot.
+        let mut hints = vec![lane];
+        match lane {
+            Lane::Shared { slot: 0, .. } => {
+                hints.extend(
+                    state
+                        .peers
+                        .values()
+                        .filter(|p| p.id == self.id && p.lane.account().is_some())
+                        .map(|p| &p.lane),
+                );
+            }
+            Lane::Shared { .. } => return,
+            Lane::Dedicated { size, .. } => {
+                let primary = Lane::Shared {
+                    size: *size,
+                    slot: 0,
+                };
+                if !state.peers.contains_key(&primary.key(&self.id)) {
+                    return;
+                }
+            }
+            Lane::Legacy => (),
+        }
         for peer in state.peers.values() {
-            if peer.id == self.id || peer.addr.ip() != self.addr.ip() {
+            if peer.id == self.id
+                || peer.addr.ip() != self.addr.ip()
+                || !matches!(peer.lane, Lane::Legacy | Lane::Shared { slot: 0, .. })
+            {
                 continue;
             }
             let mode = if configured || peer.configured {
@@ -98,7 +129,9 @@ impl Announcement {
             } else {
                 DISABLED
             };
-            peer.send(self.encode(&config.cluster_name, mode));
+            for hint in &hints {
+                peer.send(self.encode(&config.cluster_name, mode, hint));
+            }
         }
     }
 }
@@ -109,7 +142,9 @@ pub(super) fn discover(inner: &Arc<Inner>, state: &mut State, source: &str, info
     let Some(peer) = state.peers.get(source).filter(|p| p.configured) else {
         return;
     };
-    if !info["ip"].is_string() || wire::validate_handshake(&inner.config, info, false).is_err() {
+    if !info["ip"].is_string()
+        || wire::validate_handshake(&state.live_config(&inner.config), info, false).is_err()
+    {
         return;
     }
     let Some(hint) = Announcement::from_info(info, peer.addr) else {
@@ -118,34 +153,69 @@ pub(super) fn discover(inner: &Arc<Inner>, state: &mut State, source: &str, info
     if hint.addr.ip() != inner.config.listen.ip()
         || hint.addr == inner.config.listen
         || inner.config.seeds.contains(&hint.addr)
-        || state.peers.contains_key(&hint.id)
-        || state.peers.values().any(|peer| peer.name == hint.name)
-        || state.pending_routes.len() >= MAX_PENDING
-        || state.pending_routes.contains_key(&hint.id)
-        || state.pending_routes.values().any(|addr| *addr == hint.addr)
+        || state
+            .peers
+            .values()
+            .any(|peer| (peer.name == hint.name) != (peer.id == hint.id))
     {
         return;
     }
-    state.pending_routes.insert(hint.id.clone(), hint.addr);
+    // A pending pool may have siblings on the same server. Deduplicate each
+    // physical lane while retaining the one-address-per-identity restriction.
+    let mut hosts = std::collections::BTreeSet::new();
+    for (key, addr) in &state.pending_routes {
+        let id = key.split('\0').next().unwrap_or_default();
+        if (id == hint.id) != (*addr == hint.addr) {
+            return;
+        }
+        hosts.insert(*addr);
+    }
+    if !hosts.contains(&hint.addr) && hosts.len() >= MAX_PENDING {
+        return;
+    }
+    let Ok(lane) = inner
+        .options
+        .resolve_lane(&inner.options.listener_lane(), false, info)
+    else {
+        return;
+    };
+    let hint = Arc::new(hint);
+    if let Lane::Shared { size, .. } = lane {
+        for slot in 0..size {
+            request(inner, state, hint.clone(), Lane::Shared { size, slot });
+        }
+    } else {
+        request(inner, state, hint, lane);
+    }
+}
+
+fn request(inner: &Arc<Inner>, state: &mut State, hint: Arc<Announcement>, lane: Lane) {
+    let key = lane.key(&hint.id);
+    if state.peers.contains_key(&key) || state.pending_routes.contains_key(&key) {
+        return;
+    }
+    state.pending_routes.insert(key.clone(), hint.addr);
     let inner = inner.clone();
     let mut shutdown = inner.stop.clone();
     tokio::spawn(async move {
         let mut reservation = Reservation {
             inner: inner.clone(),
-            id: Some(hint.id.clone()),
+            id: Some(key.clone()),
         };
         tokio::select! {
             _ = stopped(&mut shutdown) => (),
             _ = async {
-                for attempt in 0..3 {
+                for attempt in 0..=inner.options.connect_retries.max(0) {
                     if attempt > 0 {
                         sleep(RETRY).await;
                     }
-                    if inner.state().peers.contains_key(&hint.id) {
+                    let Ok(permit)=inner.implicit_dials.acquire().await else {break;};
+                    if inner.state().peers.contains_key(&key) {
                         break;
                     }
-                    if let Ok(Ok(link)) = timeout(HANDSHAKE, open(&inner, &hint)).await {
-                        // exchange registers the peer before its first suspension.
+                    let connected=timeout(HANDSHAKE, open(&inner, &hint,&lane)).await;
+                    drop(permit);
+                    if let Ok(Ok(link)) = connected {
                         reservation.release();
                         let _ = exchange(link, inner.clone()).await;
                         break;
@@ -176,7 +246,7 @@ impl Drop for Reservation {
 /// The listener speaks first. Before sending any bytes, verify the newly
 /// connected route independently against the identity and endpoint from the
 /// seed, including cluster, server ID, name, peer IP and advertised port.
-async fn open(inner: &Inner, hint: &Announcement) -> io::Result<Link> {
+async fn open(inner: &Inner, hint: &Announcement, lane: &Lane) -> io::Result<Link> {
     let stream = TcpStream::connect(hint.addr).await?;
     stream.set_nodelay(true)?;
     let addr = stream.peer_addr()?;
@@ -185,20 +255,17 @@ async fn open(inner: &Inner, hint: &Announcement) -> io::Result<Link> {
     let Frame::Info(info) = wire::read(&mut reader, 0, inner.protocol).await? else {
         return Err(bad("expected route INFO"));
     };
-    let id = wire::validate_handshake(&inner.config, &info, false)?;
+    let id = wire::validate_handshake(&inner.state().live_config(&inner.config), &info, false)?;
+    inner.options.resolve_lane(lane, true, &info)?;
     let peer = Announcement::from_info(&info, addr).ok_or_else(|| bad("missing route identity"))?;
     if id != hint.id || hint.name != peer.name || addr != hint.addr || peer.addr != hint.addr {
         return Err(bad("route identity mismatch"));
     }
     writer
-        .write_all(&wire::greeting(
-            &inner.config,
-            true,
-            inner.local_client.as_deref(),
-            hint.mode,
-        ))
+        .write_all(&inner.greeting(true, hint.mode, lane))
         .await?;
     Ok(Link {
+        lane: lane.clone(),
         reader,
         writer,
         addr,

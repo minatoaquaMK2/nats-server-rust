@@ -1,0 +1,15 @@
+TLS options for nats-server
+
+  --tls                   Enable server-side TLS for NATS client connections
+  --tlscert <file>        PEM certificate chain for the server
+  --tlskey <file>         PEM private key matching the server certificate
+  --tlsverify             Require a verified client certificate
+  --tlsverify=optional    Verify a certificate if the client supplies one
+  --tlscacert <file>      PEM CA roots used to verify client certificates
+  -ms, --https_port <n>   Use HTTPS for the monitoring listener
+
+Example:
+  nats-server -a 127.0.0.1 --tls --tlscert server.crt --tlskey server.key
+
+Use a configuration file for handshake_first, min_version, or WSS.
+The HTTPS monitor uses the same TLS policy as the main client listener.

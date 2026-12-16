@@ -18,11 +18,11 @@ authentication, subjects, limits, account routing and listener lifecycle.
   if both are configured. Dedicated clients may omit Origin, so it is not
   authentication. Plain WS requires explicit `no_tls: true`. WSS performs
   TLS before HTTP upgrade; NATS INFO is sent only after the upgrade.
-* **MQTT 3.1.1:** standalone clean sessions only. Verified local QoS 0/1/2
+* **MQTT 3.1.1:** standalone clean and [bounded persistent sessions](MQTT-PERSISTENT.md). Verified local QoS 0/1/2
   publish/subscribe, NATS header/body interoperability, wildcard matching,
   unsubscribe, retained replacement, restart and deletion, and mutual TLS.
   The broker reuses its normal authenticated client dispatch path. Inbound
-  QoS 2 is staged per connection and delivered on PUBREL. The pure decision
+  QoS 2 is staged per session and delivered on PUBREL. The pure decision
   function in `src/mqtt/decision.rs` and duplicate/retry tests cover the
   packet-ID transition, not system-level durability or exactly-once delivery.
   A standalone JetStream-enabled configuration is required. Retained
@@ -36,9 +36,9 @@ OCSP, custom ciphers/curves, full certificate/store option matrix or exact Go
 TLS diagnostics. No WebSocket compression, NATS no-masking extension, custom
 HTTP headers, cookie credentials, separate WS authorization, MQTT-over-WS
 or leaf-over-WS. The standalone MQTT subset does not implement replicated
-or offline sessions, MQTT 5, encrypted payload storage, JetStream-compatible
-MQTT persistence, or distributed QoS guarantees. Non-clean MQTT sessions
-are refused and unsupported configuration is rejected rather than silently
+sessions, MQTT 5, encrypted payload storage, JetStream-compatible
+MQTT persistence, or distributed QoS guarantees. Non-clean sessions require a local standalone account with no imports or mappings.
+Unsupported configuration is rejected rather than silently
 disabling a requested policy. A successful round trip is not feature parity.
 
 ## Repeat locally

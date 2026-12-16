@@ -11,6 +11,9 @@ pub struct Config {
     pub host: String,
     pub port: u16,
     pub monitor: Option<u16>,
+    pub https: bool,
+    pub profile: Option<u16>,
+    pub client_name: Option<String>,
     pub http_host: Option<String>,
     pub http_base: String,
     pub max_closed: usize,
@@ -37,6 +40,10 @@ pub struct Config {
     pub store_dir: PathBuf,
     pub transports: crate::transport_config::TransportOptions,
     pub cluster: Option<nats_rust_routes::ServerConfig>,
+    pub route_options: nats_rust_routes::RouteOptions,
+    pub log: crate::logging::LogOptions,
+    pub lame_duck: Duration,
+    pub grace: Duration,
     pub leaf: Option<nats_rust_routes::LeafConfig>,
     pub gateway: Option<nats_rust_routes::GatewayConfig>,
     extras: Map,
@@ -50,6 +57,9 @@ impl Default for Config {
             host: "0.0.0.0".into(),
             port: 4222,
             monitor: None,
+            https: false,
+            profile: None,
+            client_name: None,
             http_host: None,
             http_base: String::new(),
             max_closed: 10000,
@@ -75,6 +85,10 @@ impl Default for Config {
             jetstream: false,
             transports: Default::default(),
             cluster: None,
+            route_options: Default::default(),
+            log: Default::default(),
+            lame_duck: Duration::from_secs(120),
+            grace: Duration::from_secs(10),
             leaf: None,
             gateway: None,
             extras: Map::new(),
@@ -107,6 +121,9 @@ const KEYS: &[&str] = &[
     "allow_non_tls",
     "cluster",
     "cluster_name",
+    "client_advertise",
+    "lame_duck_duration",
+    "lame_duck_grace_period",
     "routes",
     "host",
     "addr",
@@ -130,6 +147,16 @@ const KEYS: &[&str] = &[
     "write_deadline",
     "headers",
     "no_header_support",
+    "prof_port",
+    "monitor_port",
+    "https",
+    "https_port",
+    "maps",
+    "storedir",
+    "pidfile",
+    "system",
+    "no_system",
+    "no_sys_acc",
     "http",
     "http_port",
     "http_host",
@@ -172,7 +199,10 @@ impl Config {
             "sha256:{:x}",
             Sha256::digest(nats_conf::digest_input(&parsed.values).map_err(|e| e.to_string())?)
         );
-        let m = parsed.into_effective_map(|k| KEYS.contains(&k.to_ascii_lowercase().as_str()));
+        let m = parsed.into_effective_map(|k| {
+            KEYS.contains(&k.to_ascii_lowercase().as_str())
+                || crate::logging::KEYS.contains(&k.to_ascii_lowercase().as_str())
+        });
         let mut cfg = Self::from_map(&m)?;
         cfg.config_file = Some(path.into());
         cfg.digest = Some(digest);
@@ -226,6 +256,9 @@ impl Config {
         }
         for (k, v) in m {
             match k.to_ascii_lowercase().as_str() {
+                key if crate::logging::KEYS.contains(&key) => c.log.set(key, v)?,
+                "lame_duck_duration" => c.lame_duck = duration(v)?,
+                "lame_duck_grace_period" => c.grace = duration(v)?,
                 "host" | "addr" | "net" => c.host = text(v)?,
                 "port" => c.port = port(&text(v)?)?,
                 "listen" => {
@@ -247,10 +280,16 @@ impl Config {
                 "write_deadline" => c.timeout = duration(v)?,
                 "headers" => c.headers = boolean(v)?,
                 "no_header_support" => c.headers = !boolean(v)?,
-                "http_port" | "http" => {
+                "http_port" | "http" | "monitor_port" | "https" | "https_port" => {
                     let (h, p) = listen(&text(v)?)?;
-                    c.http_host = h;
-                    c.monitor = Some(p)
+                    if h.is_some() {
+                        c.http_host = h;
+                    }
+                    c.set_monitor(p, k.to_ascii_lowercase().starts_with("https"))?;
+                }
+                "prof_port" => {
+                    c.profile = Some(port(&text(v)?)?)
+                        .filter(|p| *p != 0 || text(v).ok().as_deref() == Some("-1"))
                 }
                 "http_host" => c.http_host = Some(text(v)?),
                 "max_closed_clients" => c.max_closed = number(v)?,
@@ -268,30 +307,30 @@ impl Config {
                         c.http_base = format!("/{base}")
                     }
                 }
-                "pid_file" => c.pid = Some(text(v)?),
+                "pidfile" | "pid_file" => c.pid = Some(text(v)?),
                 "ports_file_dir" => c.ports_dir = Some(text(v)?.into()),
                 "authorization" => {}
-                "mqtt" | "gateway" | "leaf" | "leafnodes" | "tls" | "ws" | "websocket"
-                | "allow_non_tls" | "cluster" | "routes" | "cluster_name" => {
+                "client_advertise" | "mqtt" | "gateway" | "leaf" | "leafnodes" | "tls" | "ws"
+                | "websocket" | "allow_non_tls" | "cluster" | "routes" | "cluster_name" => {
                     c.extras.insert(k.clone(), v.clone());
                 }
                 "accounts" => accounts::load(v, &mut c.accounts, &mut auth, &defaults)?,
                 "no_auth_user" => auth.anonymous = Some(text(v)?),
-                "system_account" => c.sys = Some(text(v)?),
-                "no_system_account" => {
+                "system" | "system_account" => c.sys = Some(text(v)?),
+                "no_system" | "no_sys_acc" | "no_system_account" => {
                     if boolean(v)? {
                         c.sys = None
                     }
                 }
-                "mappings" => c
+                "maps" | "mappings" => c
                     .accounts
                     .get_mut(DEFAULT_ACCOUNT)
                     .unwrap()
                     .load_mappings(v)?,
                 "jetstream" => {
                     if let V::Map(js) = v {
-                        check(js, &["store_dir", "enabled"])?;
-                        if let Some(dir) = field(js, &["store_dir"]) {
+                        check(js, &["store_dir", "store", "storedir", "enabled"])?;
+                        if let Some(dir) = field(js, &["store_dir", "store", "storedir"]) {
                             c.store_dir = text(dir)?.into()
                         }
                         c.jetstream = field(js, &["enabled"])
@@ -302,14 +341,41 @@ impl Config {
                         c.jetstream = boolean(v)?
                     }
                 }
-                "store_dir" => c.store_dir = text(v)?.into(),
+                "storedir" | "store_dir" => c.store_dir = text(v)?.into(),
                 _ => return Err(format!("unknown or unsupported field {k:?}")),
             }
         }
         c.auth = Arc::new(auth);
         Ok(c)
     }
+    fn set_monitor(&mut self, port: u16, https: bool) -> Res<()> {
+        if self.monitor.is_some() && self.https != https {
+            return Err("cannot specify both HTTP and HTTPS ports".into());
+        }
+        self.https = https;
+        self.monitor = Some(port);
+        Ok(())
+    }
     pub fn validate(&mut self) -> Res<()> {
+        self.log.validate()?;
+        if self.profile.is_some() {
+            if !crate::profile::AVAILABLE {
+                return Err("CPU profiling is supported on Linux x86-64 only".into());
+            }
+            crate::profile::profile_host(&self.host)?;
+        }
+        if self.lame_duck < Duration::from_secs(30)
+            || self.grace.is_zero()
+            || self.grace >= self.lame_duck
+        {
+            return Err(
+                "lame duck duration must be at least 30s and grace must be positive and shorter"
+                    .into(),
+            );
+        }
+        if self.https && self.transports.tls.is_none() {
+            return Err("TLS cert and key required for HTTPS".into());
+        }
         if self.leaf.is_some() && self.gateway.is_some() {
             return Err("simultaneous leaf and gateway support is not yet available".into());
         }
@@ -390,10 +456,14 @@ impl Config {
         self.gateway == other.gateway
             && self.leaf == other.leaf
             && self.cluster == other.cluster
+            && self.route_options == other.route_options
             && self.extras == other.extras
             && self.host == other.host
             && self.port == other.port
+            && self.profile == other.profile
             && self.monitor == other.monitor
+            && self.client_name == other.client_name
+            && self.https == other.https
             && self.http_host == other.http_host
             && self.sys == other.sys
             && self.jetstream == other.jetstream
@@ -437,11 +507,61 @@ impl Config {
                     );
                     return Ok(None);
                 }
+                "--signal" | "-signal" | "-sl" => {
+                    let signal = arg()?;
+                    if !cli.is_empty()
+                        || path.is_some()
+                        || test
+                        || reload.is_some()
+                        || args.next().is_some()
+                    {
+                        return Err("send a signal as a separate command".into());
+                    }
+                    crate::control::dispatch(&signal)?;
+                    return Ok(None);
+                }
+                "--profile" | "-profile" => cli.push(("profile".into(), arg()?)),
+                "--help_tls" | "-help_tls" => {
+                    print!("{}", include_str!("tls_help.txt"));
+                    return Ok(None);
+                }
                 "-h" | "--help" | "-help" | "help" => {
                     print!("{}", include_str!("usage.txt"));
                     return Ok(None);
                 }
-                "-t" | "--test" => test = true,
+                "-t" | "--test" => {
+                    test = v
+                        .as_deref()
+                        .map(crate::logging::flag)
+                        .transpose()?
+                        .unwrap_or(true)
+                }
+                "--no_advertise" | "-no_advertise" | "-s" | "-syslog" | "--syslog" | "-D"
+                | "-debug" | "--debug" | "-V" | "-trace" | "--trace" | "-VV" | "-DV" | "-DVV"
+                | "-T" | "--logtime" | "-logtime" | "--logtime_utc" | "-logtime_utc" => {
+                    cli.push((
+                        k.trim_start_matches('-').into(),
+                        v.unwrap_or_else(|| "true".into()),
+                    ));
+                }
+                "--cluster_advertise"
+                | "-cluster_advertise"
+                | "--client_advertise"
+                | "-client_advertise"
+                | "--connect_retries"
+                | "-connect_retries"
+                | "-l"
+                | "-log"
+                | "--log"
+                | "-r"
+                | "-remote_syslog"
+                | "--remote_syslog"
+                | "--max_traced_msg_len"
+                | "-max_traced_msg_len"
+                | "--log_size_limit"
+                | "-log_size_limit" => {
+                    cli.push((k.trim_start_matches('-').into(), arg()?));
+                }
                 "-c" | "--config" | "-config" => path = Some(arg()?),
                 "--test_reload" | "-test_reload" => reload = Some(arg()?),
                 "--tls" | "-tls" | "-tlsverify" | "--tlsverify" => cli.push((
@@ -458,10 +578,11 @@ impl Config {
                     v.unwrap_or_else(|| "true".to_string()),
                 )),
                 "-a" | "--addr" | "-addr" | "--host" | "-host" | "--net" | "-net" | "-p"
-                | "--port" | "-port" | "-m" | "--http_port" | "-http_port" | "-P" | "--pid"
-                | "-pid" | "-n" | "--name" | "-name" | "--server_name" | "-server_name"
-                | "-user" | "--user" | "-pass" | "--pass" | "-auth" | "--auth"
-                | "--ports_file_dir" | "-ports_file_dir" | "-sd" | "--store_dir" | "-store_dir" => {
+                | "--port" | "-port" | "-ms" | "--https_port" | "-https_port" | "-m"
+                | "--http_port" | "-http_port" | "-P" | "--pid" | "-pid" | "-n" | "--name"
+                | "-name" | "--server_name" | "-server_name" | "-user" | "--user" | "-pass"
+                | "--pass" | "-auth" | "--auth" | "--ports_file_dir" | "-ports_file_dir"
+                | "-sd" | "--store_dir" | "-store_dir" => {
                     cli.push((k.trim_start_matches('-').into(), arg()?))
                 }
                 _ => return Err(format!("unsupported option: {k}")),
@@ -472,22 +593,26 @@ impl Config {
         } else {
             Self::default()
         };
+        c.log.cli = true;
         c.apply(&cli)?;
         c.validate()?;
         if test {
             let path = path.ok_or("-t requires a configuration file")?;
+            if let Some(other) = &reload {
+                let mut next = Self::load(other)?;
+                next.apply(&cli)?;
+                next.validate()?;
+                if !c.reloadable(&next) {
+                    eprintln!("nats-server: configuration change requires restart");
+                    std::process::exit(3)
+                }
+            }
             eprintln!(
                 "nats-server: configuration file {path} is valid ({})",
                 c.digest.as_ref().unwrap()
             );
             if let Some(other) = reload {
-                let mut next = Self::load(&other)?;
-                next.apply(&cli)?;
-                next.validate()?;
-                if !c.reloadable(&next) {
-                    eprintln!("configuration change requires restart");
-                    std::process::exit(3)
-                }
+                eprintln!("nats-server: configuration file {other} can be reloaded");
             }
             return Ok(None);
         }
@@ -500,10 +625,16 @@ impl Config {
         let mut user = None;
         let mut pass = None;
         for (k, v) in cli {
+            if self.log.apply(k, v)? {
+                continue;
+            }
             match k.as_str() {
+                "cluster_advertise" | "client_advertise" | "connect_retries" | "no_advertise" => {}
+                "profile" => self.profile = Some(port(v)?).filter(|p| *p != 0 || v == "-1"),
                 "a" | "addr" | "host" | "net" => self.host = v.clone(),
                 "p" | "port" => self.port = port(v)?,
-                "m" | "http_port" => self.monitor = Some(port(v)?),
+                "m" | "http_port" => self.set_monitor(port(v)?, false)?,
+                "ms" | "https_port" => self.set_monitor(port(v)?, true)?,
                 "P" | "pid" => self.pid = Some(v.clone()),
                 "n" | "name" | "server_name" => self.name = Some(v.clone()),
                 "ports_file_dir" => self.ports_dir = Some(v.into()),
@@ -519,8 +650,39 @@ impl Config {
         }
         self.transports
             .configure(&self.extras, cli, &self.host, self.max_payload)?;
-        self.cluster =
-            crate::route_config::configure(&self.extras, cli, &self.host, self.max_payload)?;
+        let advertised = cli
+            .iter()
+            .rev()
+            .find(|(name, _)| name == "client_advertise")
+            .map(|(_, v)| v.clone())
+            .or_else(|| field(&self.extras, &["client_advertise"]).and_then(|v| text(v).ok()));
+        self.client_name = advertised
+            .as_deref()
+            .and_then(|s| s.trim().split(':').next())
+            .filter(|s| s.eq_ignore_ascii_case("localhost"))
+            .map(str::to_owned);
+        // Route pinning is based on account names, never authentication material.
+        let mut route_top = self.extras.clone();
+        if let Some(name) = &self.sys {
+            route_top.insert("system_account".into(), V::String(name.clone()));
+        } else {
+            route_top.insert("no_system_account".into(), V::Bool(true));
+        }
+        route_top.insert(
+            "accounts".into(),
+            V::Map(
+                self.accounts
+                    .keys()
+                    .map(|k| (k.clone(), V::Map(Map::new())))
+                    .collect(),
+            ),
+        );
+        (self.cluster, self.route_options) = crate::route_config::configure_with_options(
+            &route_top,
+            cli,
+            &self.host,
+            self.max_payload,
+        )?;
         self.leaf = crate::leaf_config::configure(&self.extras, cli, &self.host, self.max_payload)?;
         self.gateway =
             crate::gateway_config::configure(&self.extras, cli, &self.host, self.max_payload)?;

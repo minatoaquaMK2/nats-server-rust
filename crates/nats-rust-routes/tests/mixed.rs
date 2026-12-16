@@ -76,6 +76,8 @@ impl Client {
 enum Mode {
     Route,
     GoDefaults,
+    Pool,
+    Pinned,
     Leaf,
     Gateway,
 }
@@ -99,13 +101,18 @@ async fn launch(reservation: Reservation, dial: Option<SocketAddr>, kind: Mode) 
     let routes = dial
         .map(|addr| format!("routes: [\"nats-route://{addr}\"]"))
         .unwrap_or_default();
-    let mode = if kind == Mode::GoDefaults {
-        ""
-    } else {
-        "pool_size: -1\n  compression: off"
+    let mode = match kind {
+        Mode::GoDefaults => "",
+        Mode::Pool => "pool_size: 3\n  compression: off",
+        Mode::Pinned => "pool_size: 3\n  accounts: [P]\n  compression: off",
+        _ => "pool_size: -1\n  compression: off",
     };
     let config = format!("server_name: ORACLE\nlisten: '{client}'\ncluster {{\n  name: TESTCLUSTER\n  listen: '{route}'\n  {mode}\n  {routes}\n}}\n");
-    let config = if kind == Mode::Gateway {
+    let config = if kind == Mode::Pinned {
+        let users =
+            "accounts {P {users: [{user: fixture, password: local}]}}\nno_auth_user: fixture\n";
+        format!("{config}{users}")
+    } else if kind == Mode::Gateway {
         let remote = dial
             .map(|a| format!("gateways: [{{name: RUSTGW, urls: ['nats://{a}']}}]"))
             .unwrap_or_default();
@@ -375,4 +382,87 @@ async fn go_gateway_dials_rust() {
 #[ignore = "requires NATS_GO_ORACLE"]
 async fn rust_gateway_dials_go() {
     run(false, Mode::Gateway).await;
+}
+
+async fn pooled(go_dials: bool, pinned: bool) {
+    let reservation = Reservation::bind("127.0.0.1:0").unwrap();
+    let addr = reservation.local_addr().unwrap();
+    let mut cfg = config('R');
+    if !go_dials {
+        cfg.seeds.push(addr);
+    }
+    let mut accounts = vec!["$SYS".into()];
+    if pinned {
+        accounts.push("P".into());
+    }
+    let count = 3 + accounts.len();
+    let options = nats_rust_routes::RouteOptions {
+        pool_size: Some(3),
+        pinned_accounts: accounts,
+        ..Default::default()
+    };
+    let (tx, mut inbox) = tokio::sync::mpsc::unbounded_channel();
+    let route = Routes::start_with_options(cfg, tx, "127.0.0.1:4111".parse().unwrap(), options)
+        .await
+        .unwrap();
+    let account = if pinned { "P" } else { "$G" };
+    route.subscribe(account, "toward.rust", Some("work"));
+    route.subscribe(account, "warm.rust", None);
+    let (_server, mut client) = launch(
+        reservation,
+        go_dials.then_some(route.local_addr()),
+        if pinned { Mode::Pinned } else { Mode::Pool },
+    )
+    .await;
+    client.send(b"SUB toward.go 1\r\n").await;
+    client.ping().await;
+    until(|| route.count() == count && route.has_interest(account, "toward.go")).await;
+    timeout(Duration::from_secs(3), async {
+        loop {
+            client.send(b"PUB warm.rust 0\r\n\r\n").await;
+            client.ping().await;
+            if let Ok(Some(marker)) = timeout(Duration::from_millis(100), inbox.recv()).await {
+                assert_eq!(marker.account, account);
+                assert_eq!(marker.subject, "warm.rust");
+                break;
+            }
+        }
+    })
+    .await
+    .unwrap();
+    client
+        .send(b"PUB toward.rust reply 7\r\nabc\r\n\0\x81\r\n")
+        .await;
+    let mut want = publication("toward.rust");
+    want.account = account.into();
+    want.queues = vec!["work".into()];
+    want.reply = Some("reply".into());
+    assert_eq!(next(&mut inbox).await, want);
+    let mut back = publication("toward.go");
+    back.account = account.into();
+    back.headers = Bytes::from_static(b"NATS/1.0\r\n\r\n");
+    assert!(route.publish(back.clone()));
+    let mut body = back.headers.to_vec();
+    body.extend_from_slice(&back.payload);
+    client.received("HMSG toward.go 1 12 19", &body).await;
+    let lanes = route.peers();
+    assert_eq!(lanes.len(), count);
+    let used: Vec<_> = lanes.iter().filter(|p| p.out_msgs == 1).collect();
+    assert_eq!(used.len(), 1);
+    assert_eq!(used[0].account.as_deref(), pinned.then_some("P"));
+    assert!(used[0].in_msgs >= 2);
+}
+
+#[tokio::test]
+#[ignore = "requires NATS_GO_ORACLE"]
+async fn rust_to_go_explicit_pool() {
+    pooled(false, false).await;
+    pooled(false, true).await;
+}
+
+#[tokio::test]
+#[ignore = "requires NATS_GO_ORACLE"]
+async fn go_to_rust_explicit_pool() {
+    pooled(true, false).await;
+    pooled(true, true).await;
 }

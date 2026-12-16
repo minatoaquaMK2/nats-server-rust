@@ -1,0 +1,227 @@
+{
+  "date_utc": "2026-12-16",
+  "oracle_version": "v2.15.4",
+  "oracle_commit": "0045630c9d65e23d6173642b071d4c5d78d0de87",
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "candidate_sha256": "cbe492250587f4663b2845c435ecdce8db34d2d99b4047c409b9cb161d9d2a2d",
+  "script_sha256": {
+    "crates/nats-rust-routes/tests/route_pool.py": "d219af46862bc871b79bed04dad4a355211d2ccdbd22723a7c2494ac9f5f22e7",
+    "crates/nats-rust-routes/tests/pool_mesh.py": "d7705fc7722b0b676688a47b3ef5c9290ab1fec3bb9777448524fbf76ab1233e",
+    "crates/nats-rust-routes/tests/route_cli.py": "6a9da331777078e68f449f6567559bba29648fa063183f41420c59bcb11a613c",
+    "parity/wire.py": "89682f83034854e46167aa0ab2408484131af65ffecdbda1d321c3bdbcb723dd",
+    "parity/topology_cases.py": "10f3b2bb30c59522a7c0d98364872dd9c8448bb1dc0ce0a8beca52e7011bb13e"
+  },
+  "environment": "Linux x86-64, isolated IPv4 loopback, fresh processes, no inter-server TLS/auth or JetStream.",
+  "notation": "G=Go, R=Rust. First character is the listener or seed. Counts include Go-only controls.",
+  "command": "python3 -B crates/nats-rust-routes/tests/route_pool.py --parity parity --go \"$NATS_GO_ORACLE\" --rust target/debug/nats-server --report verification/route-pool-no-system.json --sizes 1 2 3 4 --without-system",
+  "scope": "Explicit equal-size pools over one trusted local pair with optional P pin. Physical route counts and FNV-1a class equivalence via per-route counter deltas. G=Go; R=Rust; first letter is the listener. No unpooled negotiation counts.",
+  "results": [
+    {
+      "pool_size": 1,
+      "system_route": false,
+      "pin_P": false,
+      "oracle": {
+        "physical_routes": 1,
+        "ordered_messages": 96,
+        "expected_classes": {
+          "A": 0,
+          "B": 0,
+          "C": 0,
+          "E": 0,
+          "G": 0,
+          "P": 0
+        },
+        "account_isolation": true
+      },
+      "passed_assignments": [
+        "GG",
+        "GR",
+        "RG",
+        "RR"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "pool_size": 1,
+      "system_route": false,
+      "pin_P": true,
+      "oracle": {
+        "physical_routes": 2,
+        "ordered_messages": 96,
+        "expected_classes": {
+          "A": 0,
+          "B": 0,
+          "C": 0,
+          "E": 0,
+          "G": 0,
+          "P": "pinned"
+        },
+        "account_isolation": true
+      },
+      "passed_assignments": [
+        "GG",
+        "GR",
+        "RG",
+        "RR"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "pool_size": 2,
+      "system_route": false,
+      "pin_P": false,
+      "oracle": {
+        "physical_routes": 2,
+        "ordered_messages": 96,
+        "expected_classes": {
+          "A": 0,
+          "B": 1,
+          "C": 0,
+          "E": 0,
+          "G": 0,
+          "P": 1
+        },
+        "account_isolation": true
+      },
+      "passed_assignments": [
+        "GG",
+        "GR",
+        "RG",
+        "RR"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "pool_size": 2,
+      "system_route": false,
+      "pin_P": true,
+      "oracle": {
+        "physical_routes": 3,
+        "ordered_messages": 96,
+        "expected_classes": {
+          "A": 0,
+          "B": 1,
+          "C": 0,
+          "E": 0,
+          "G": 0,
+          "P": "pinned"
+        },
+        "account_isolation": true
+      },
+      "passed_assignments": [
+        "GG",
+        "GR",
+        "RG",
+        "RR"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "pool_size": 3,
+      "system_route": false,
+      "pin_P": false,
+      "oracle": {
+        "physical_routes": 3,
+        "ordered_messages": 96,
+        "expected_classes": {
+          "A": 0,
+          "B": 0,
+          "C": 1,
+          "E": 1,
+          "G": 2,
+          "P": 1
+        },
+        "account_isolation": true
+      },
+      "passed_assignments": [
+        "GG",
+        "GR",
+        "RG",
+        "RR"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "pool_size": 3,
+      "system_route": false,
+      "pin_P": true,
+      "oracle": {
+        "physical_routes": 4,
+        "ordered_messages": 96,
+        "expected_classes": {
+          "A": 0,
+          "B": 0,
+          "C": 1,
+          "E": 1,
+          "G": 2,
+          "P": "pinned"
+        },
+        "account_isolation": true
+      },
+      "passed_assignments": [
+        "GG",
+        "GR",
+        "RG",
+        "RR"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "pool_size": 4,
+      "system_route": false,
+      "pin_P": false,
+      "oracle": {
+        "physical_routes": 4,
+        "ordered_messages": 96,
+        "expected_classes": {
+          "A": 0,
+          "B": 1,
+          "C": 2,
+          "E": 0,
+          "G": 2,
+          "P": 3
+        },
+        "account_isolation": true
+      },
+      "passed_assignments": [
+        "GG",
+        "GR",
+        "RG",
+        "RR"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "pool_size": 4,
+      "system_route": false,
+      "pin_P": true,
+      "oracle": {
+        "physical_routes": 5,
+        "ordered_messages": 96,
+        "expected_classes": {
+          "A": 0,
+          "B": 1,
+          "C": 2,
+          "E": 0,
+          "G": 2,
+          "P": "pinned"
+        },
+        "account_isolation": true
+      },
+      "passed_assignments": [
+        "GG",
+        "GR",
+        "RG",
+        "RR"
+      ],
+      "status": "MATCH"
+    }
+  ],
+  "summary": {
+    "assignments": 32,
+    "go_controls": 8,
+    "mixed": 16,
+    "rust_only": 8,
+    "ordered_payloads": 3072
+  }
+}

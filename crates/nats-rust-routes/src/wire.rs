@@ -1,4 +1,4 @@
-//! Unpooled, account-qualified NATS Route Protocol 2.
+//! Pooled and unpooled NATS Route Protocol 2.
 //! Native Rust implementation based on nats-io/nats-server v2.15.4 server/route.go.
 use crate::{Protocol, Publication, ServerConfig};
 use bytes::{Bytes, BytesMut};
@@ -68,9 +68,10 @@ impl Interest {
         tokens.next().is_none()
     }
 
-    pub(crate) fn encode(&self, count: usize, protocol: Protocol) -> Bytes {
+    pub(crate) fn encode(&self, count: usize, protocol: Protocol, dedicated: bool) -> Bytes {
         let sign = if count == 0 { '-' } else { '+' };
         let mut line = match protocol {
+            Protocol::Route if dedicated => format!("RS{sign} {}", self.filter),
             Protocol::Gateway | Protocol::Route => {
                 format!("RS{sign} {} {}", self.account, self.filter)
             }
@@ -97,16 +98,21 @@ pub(crate) fn greeting(
     dialed: bool,
     client: Option<&str>,
     gossip: u8,
+    dynamic: bool,
+    advertise: bool,
+    lane: &super::Lane,
 ) -> Bytes {
     let mut response = String::new();
     if dialed {
-        let connect = json!({
+        let mut connect = json!({
             "echo":true,"verbose":false,"pedantic":false,"tls_required":false,
             "headers":true, "name":config.server_id, "cluster":config.cluster_name,
         });
+        if dynamic {
+            connect["cluster_dynamic"] = json!(true);
+        }
         let _ = write!(response, "CONNECT {connect}\r\n");
     }
-    // No route_pool_size/route_account: every RS+/RS-/RMSG/HMSG carries its account.
     // Do not advertise MsgTraceProto or leaf-node capabilities until supported.
     let mut info = json!({
         "server_id":config.server_id, "server_name":config.server_name,
@@ -114,6 +120,13 @@ pub(crate) fn greeting(
         "cluster":config.cluster_name, "headers":true, "max_payload":config.max_payload,
         "version":env!("CARGO_PKG_VERSION"), "go":"rust", "proto":2, "compression":"off"
     });
+    if dynamic {
+        info["cluster_dynamic"] = json!(true);
+    }
+    lane.add_info(&mut info);
+    if advertise {
+        info["ip"] = json!(format!("nats-route://{}/", config.listen));
+    }
     if gossip != 0 {
         info["gossip_mode"] = json!(gossip);
     }
@@ -155,7 +168,13 @@ pub(crate) fn validate_handshake(
     let id = json[if connect { "name" } else { "server_id" }]
         .as_str()
         .unwrap_or("");
-    if !token(id) || id == config.server_id || json["cluster"] != config.cluster_name {
+    if !token(id)
+        || id == config.server_id
+        || json["cluster"] != config.cluster_name
+        || json
+            .get("cluster_dynamic")
+            .is_some_and(|flag| !flag.is_boolean())
+    {
         return Err(bad("bad route ID, self route, or mismatched cluster"));
     }
     if [
@@ -171,11 +190,8 @@ pub(crate) fn validate_handshake(
         "lang",
         "gateway",
         "gateway_url",
-        "cluster_dynamic",
         "import",
         "export",
-        "route_pool_idx",
-        "route_account",
         "route_acc_add_reqid",
     ]
     .iter()
@@ -183,9 +199,14 @@ pub(crate) fn validate_handshake(
     {
         return Err(bad("unsupported route capability or authentication"));
     }
-    // A Go peer can advertise a positive *local* pool size. The shared link
-    // remains unpooled per upstream addRoute when our own INFO omits that
-    // capability. Reject every nonzero index and all pinned-account links.
+    // Full lane negotiation is done on the route INFO, not CONNECT.
+    if connect
+        && ["route_pool_idx", "route_pool_size", "route_account"]
+            .iter()
+            .any(|k| nonempty(json, k))
+    {
+        return Err(bad("pool fields in route CONNECT"));
+    }
     if json
         .get("route_pool_size")
         .is_some_and(|v| v.as_u64().is_none())
@@ -241,6 +262,15 @@ pub(crate) async fn read<T: AsyncBufRead + Unpin>(
     limit: usize,
     protocol: Protocol,
 ) -> io::Result<Frame> {
+    read_link(reader, limit, protocol, None).await
+}
+
+pub(crate) async fn read_link<T: AsyncBufRead + Unpin>(
+    reader: &mut T,
+    limit: usize,
+    protocol: Protocol,
+    dedicated: Option<&str>,
+) -> io::Result<Frame> {
     let mut line = Vec::new();
     let len = reader
         .take(CONTROL_LIMIT as u64)
@@ -265,7 +295,7 @@ pub(crate) async fn read<T: AsyncBufRead + Unpin>(
     };
     // Leaf payloads omit the account, which has already been negotiated.
     let arguments = || {
-        let account = (protocol == Protocol::Leaf).then_some("$G");
+        let account = (protocol == Protocol::Leaf).then_some("$G").or(dedicated);
         account
             .into_iter()
             .chain(args.split_ascii_whitespace())
@@ -347,7 +377,12 @@ pub(crate) async fn read<T: AsyncBufRead + Unpin>(
     }
 }
 
-pub(crate) fn message(p: &Publication, queues: &[String], protocol: Protocol) -> io::Result<Bytes> {
+pub(crate) fn message(
+    p: &Publication,
+    queues: &[String],
+    protocol: Protocol,
+    dedicated: bool,
+) -> io::Result<Bytes> {
     if !token(&p.account)
         || !subject(&p.subject, true)
         || p.reply.as_deref().is_some_and(|r| !subject(r, true))
@@ -361,6 +396,7 @@ pub(crate) fn message(p: &Publication, queues: &[String], protocol: Protocol) ->
         (Protocol::Leaf, true) => "LMSG",
     };
     let mut msg = match protocol {
+        Protocol::Route if dedicated => format!("{op} {}", p.subject),
         Protocol::Gateway | Protocol::Route => format!("{op} {} {}", p.account, p.subject),
         Protocol::Leaf if p.account == "$G" => format!("{op} {}", p.subject),
         Protocol::Leaf => return Err(bad("unbound leaf account")),

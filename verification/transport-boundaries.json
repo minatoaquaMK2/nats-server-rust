@@ -1,7 +1,7 @@
 {
   "sha256": {
     "go": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
-    "rust": "b22c1fc9420c307388db5e7b8c4a34aec88876a777b404607f28efc801c27e62"
+    "rust": "cbe492250587f4663b2845c435ecdce8db34d2d99b4047c409b9cb161d9d2a2d"
   },
   "config": {
     "tls_minimum_13": {
@@ -71,8 +71,8 @@
       "reason": "Success"
     },
     "rust": {
-      "accepted": false,
-      "reason": "Client identifier not valid"
+      "accepted": true,
+      "reason": "Success"
     }
   }
 }

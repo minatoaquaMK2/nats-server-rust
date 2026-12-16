@@ -10,13 +10,18 @@ Use a trusted, isolated host: the listeners intentionally have no link credentia
 
 | Link | Implemented | Important limits |
 | --- | --- | --- |
-| Route | CONNECT/INFO, RS+/RS-, account-aware RMSG/HMSG, wildcard/queue interests, per-member queue weights including local eligibility, client URL changes, reconnect snapshots, single-seed route discovery | Named, one-hop peers on an isolated host. No arbitrary gossip chains, route permissions, dedicated account sockets, native route pools, S2 or clustered JetStream. |
+| Route | CONNECT/INFO, RS+/RS-, account-aware RMSG/HMSG, wildcard/queue interests, per-member queue weights including local eligibility, client URL changes, reconnect snapshots, single-seed route discovery | Named or automatically named, one-hop peers on an isolated host. No arbitrary gossip chains, route permissions, S2 or clustered JetStream. |
+| Explicit route pool | Equal-size pools including single-seed discovery, 32-bit FNV-1a account placement, dedicated account lanes, snapshot replay | One seed per dialer, 1–32 shared sockets and up to 32 dedicated sockets per remote. No unequal pool sizes, live resizing or moving accounts between lanes. |
 | Leaf | Spoke or hub, CONNECT / account acknowledgement, LS+/LS-, LMSG/HMSG, loop marker, local queue priority, reconnect | One link, global account only. No chained leaves, account remapping, URL discovery, proxy, TLS, leaf authentication or WebSocket leaf links. |
 | Gateway | One reciprocal pair of TCP connections, interest-only snapshots, RS+/RS-, RMSG/HMSG, mapped request/reply, local queue priority | One global-account pair. No third-party gossip, federation, old optimistic interest mode, per-client distributed mappings, gateway credentials or TLS. |
 
-The default Go route pool/compression **offer** can negotiate a legacy single link. This is not a Rust implementation of pooling or compression. A default Go dialer may also attempt and reject a separate dedicated system-account link. Use the explicit settings below for clean tests.
+Without an explicit `pool_size` or `cluster.accounts`, Rust uses the legacy unpooled profile, **not** Go's default three-socket pool. Go's default pool/compression offer can negotiate a legacy single link; a default Go dialer may also attempt and reject a separate system-account link. Explicit `pool_size: -1` disables pooling, `pool_size: 0` selects three shared sockets. Both endpoints of an explicit pool must agree on size, dedicated account list and system-account configuration. Declare only trusted loopback peers. Compression must remain off.
 
-For route discovery, spokes can both dial the same explicitly configured seed. The seed forwards the new spoke's sanitized route INFO to previously connected spokes. A Rust spoke follows hints **only from a configured seed**, on the same numeric loopback IP and an unprivileged port. Before sending its CONNECT it checks the target route's INFO for matching server ID, name, cluster, IP and port. These cross-checks are not cryptographic authentication. Implicit dials are bounded (32 outstanding, three attempts per announcement). There is no indefinite retry of a failed implicit connection without another announcement. Established spoke-to-spoke connections survive stopping the seed; this is not durable message replay or Raft failover.
+A shared socket is selected with FNV-1a(account) modulo the pool size. A pinned account instead gets a separate socket, whose RS+/RS-/RMSG/HMSG frames omit the account token after negotiation. With the default system account, this adds a dedicated `$SYS` socket. This is a transport property, not full system-service parity. Unsupported topology combinations and explicit changing-size negotiation do not fall back to a legacy socket.
+
+A listener without a cluster name generates a 22-character alphanumeric name. A configured name prevails over a generated name; two generated names converge on the lexicographically larger one. `--cluster` and `--cluster_listen` accept loopback listeners. `--client_advertise` and `--cluster_advertise` are restricted to numeric loopback or `localhost`; `--no_advertise` suppresses client discovery URLs but does not turn off the server-to-server link.
+
+For route discovery, spokes can both dial the same explicitly configured seed. The seed forwards the new spoke's sanitized route INFO to previously connected spokes. A Rust spoke follows hints **only from a configured seed**, on the same numeric loopback IP and an unprivileged port. Before sending its CONNECT it checks the target route's INFO for matching server ID, name, cluster, IP and port. These cross-checks are not cryptographic authentication. Implicit dials are bounded to 32 pending remote endpoints, 32 simultaneously connecting sockets and one initial attempt plus any configured positive `connect_retries`. Explicit seeds reconnect independently. There is no indefinite retry of a failed implicit connection without another announcement. Established spoke-to-spoke connections survive stopping the seed; this is not durable message replay or Raft failover.
 
 For gateways, the acceptor returns a single TCP connection to the peer's advertised unprivileged port on the same loopback IP. The peer must identify itself with the same server ID and gateway name before the reverse CONNECT is sent. The two directions have independent connection counters. One direction carries a server's publications, the other carries its subscriptions. Third-party gateway addresses are never followed.
 
@@ -43,6 +48,21 @@ cluster {
 ```
 
 A third server copying the second configuration, changing its server name and client port, and listening on route port 6224 instead of 6223, can discover a direct route to the second server via the seed at 6222.
+
+**Explicit route pool** example for two matching peers. The second peer also sets `routes: ["nats-route://127.0.0.1:6222"]` and listens on port 6223. This example creates five physical links: three shared, one for P, and one for the default system account.
+
+```text
+accounts { P { users: [{user: p, password: fixture}] } }
+cluster {
+  name: LOCAL
+  listen: "127.0.0.1:6222"
+  pool_size: 3
+  accounts: ["P"]
+  compression: off
+}
+```
+
+To add a third spoke to the pooled test, configure the same account list and pool size with a different server name and listen ports, and point only at the seed on 6222. The seed announces each new peer once on the ordinary pool control route and separately announces any dedicated accounts. A validated hint creates one physical socket per shared lane or one for the named dedicated account. As with legacy links, no publication is relayed through the seed.
 
 **Leaf**, hub and spoke respectively:
 
@@ -80,6 +100,15 @@ NATS_GO_ORACLE="$NATS_GO_ORACLE" cargo test \
   --test mixed -- --ignored --test-threads=1
 python3 -B crates/nats-rust-routes/tests/live_servers.py \
   --parity parity --rust target/debug/nats-server --go "$NATS_GO_ORACLE" --topology all
+python3 -B crates/nats-rust-routes/tests/route_cli.py \
+  --parity parity --rust target/debug/nats-server --go "$NATS_GO_ORACLE"
+python3 -B crates/nats-rust-routes/tests/route_pool.py \
+  --parity parity --rust target/debug/nats-server --go "$NATS_GO_ORACLE" \
+  --sizes 1 2 3 4 --report verification/route-pool.json
+python3 -B crates/nats-rust-routes/tests/pool_mesh.py \
+  --parity parity --rust target/debug/nats-server --go "$NATS_GO_ORACLE"
+python3 -B crates/nats-rust-routes/tests/pool_mesh.py --four \
+  --parity parity --rust target/debug/nats-server --go "$NATS_GO_ORACLE"
 python3 -B crates/nats-rust-routes/tests/mesh.py \
   --parity parity --rust target/debug/nats-server --go "$NATS_GO_ORACLE"
 ```
@@ -89,3 +118,7 @@ The first test command checks native behavior; Go-backed cases are marked ignore
 The mesh check runs all eight Go/Rust combinations for seed, first spoke, second spoke. It compares live client URL sets and actual peer IDs before and after stopping the seed and reintroducing it with a new ID and a different client port, without reconnecting the spoke clients. Each order includes 64 ordered binary publications. Use `--pairings GGG,RRR` for the Go-only and Rust-only controls.
 
 Use `--all-four` on the same command for the four-process spoke-replacement matrix. In each of the 16 assignments, A is the only seed and B/C/D know only A at startup. The suite exchanges eight ordered binary messages per directed pair among four nodes, stops B and exchanges traffic among the three survivors, then restarts B with a fresh identity and client port and verifies all pairs again. This is 240 payloads per assignment. The three-server case instead stops A to demonstrate survival of the discovered direct connection.
+
+The pool test runs Go/Go, Rust/Rust and both mixed assignments per size, with and without a dedicated P account. It checks physical connection counts and account names in `/routez`, every account's outgoing and incoming per-socket message deltas, and 96 ordered publications per assignment across six accounts sharing one subject. Half are HPUBs. The monitor exposes route IDs rather than pool indices; the test therefore checks equivalence classes against Go's FNV-1a mapping, not fabricated numeric per-route indices. Use `--without-system` to test with the system account disabled on both servers.
+
+The pooled mesh test uses three ordinary sockets plus separate P and $SYS sockets between each pair. It checks physical route identities, client discovery, and eight ordered HPUB messages per directed pair on each of four accounts (one per shared lane and P). It exchanges messages before, during and after stopping the seed (three nodes) or first spoke (four nodes) and replacing it on the same route port with a new identity and client port. The ordinary account connections stay open throughout. This proves Core NATS traffic after convergence, not durability during reconnect or clustered JetStream.

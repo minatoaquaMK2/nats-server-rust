@@ -5,6 +5,10 @@ use std::net::SocketAddr;
 mod gateway;
 mod leaf;
 mod mesh;
+mod options;
+mod pool;
+pub use options::RouteOptions;
+use pool::Lane;
 mod wire;
 pub use gateway::GatewayConfig;
 pub use leaf::LeafConfig;
@@ -73,6 +77,7 @@ impl Default for Publication {
 }
 
 struct Peer {
+    lane: Lane,
     id: String,
     gateway: String,
     reply_map: HashMap<String, Instant>,
@@ -113,6 +118,9 @@ impl Peer {
 
 #[derive(Default)]
 struct State {
+    cluster_name: String,
+    dynamic: bool,
+    advertised: bool,
     generation: u64,
     local: BTreeMap<Interest, usize>,
     recent: BTreeMap<Interest, Instant>,
@@ -122,6 +130,8 @@ struct State {
 }
 
 struct Inner {
+    implicit_dials: tokio::sync::Semaphore,
+    options: RouteOptions,
     stop: watch::Receiver<bool>,
     gateway_remote: Option<String>,
     local_client: Option<String>,
@@ -172,6 +182,7 @@ pub struct Routes(Arc<Handle>);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PeerInfo {
+    pub account: Option<String>,
     pub gateway: String,
     pub rid: u64,
     pub start: SystemTime,
@@ -196,29 +207,73 @@ impl Routes {
         config: ServerConfig,
         inbound: mpsc::UnboundedSender<Publication>,
     ) -> io::Result<Self> {
-        Self::bind(config, inbound, Protocol::Route, true, None, None).await
+        Self::bind(
+            config,
+            inbound,
+            Protocol::Route,
+            true,
+            None,
+            None,
+            RouteOptions::default(),
+        )
+        .await
     }
 
     pub async fn start_advertised(
         config: ServerConfig,
         inbound: mpsc::UnboundedSender<Publication>,
-        mut client_addr: SocketAddr,
+        client_addr: SocketAddr,
     ) -> io::Result<Self> {
+        Self::start_with_options(config, inbound, client_addr, RouteOptions::default()).await
+    }
+
+    pub async fn start_with_options(
+        config: ServerConfig,
+        inbound: mpsc::UnboundedSender<Publication>,
+        mut client_addr: SocketAddr,
+        options: RouteOptions,
+    ) -> io::Result<Self> {
+        options.validate()?;
+        if options.pool_size.is_some() && config.seeds.len() > 1 {
+            return Err(bad("explicit pool requires at most one seed"));
+        }
+        if let Some(mut endpoint) = options.client_advertise {
+            if endpoint.port() == 0 {
+                endpoint.set_port(client_addr.port());
+            }
+            client_addr = endpoint;
+        }
         if client_addr.ip().is_unspecified() {
             client_addr.set_ip(config.listen.ip());
         }
-        let url = (client_addr.ip().is_loopback() && client_addr.port() != 0)
-            .then(|| client_addr.to_string());
-        Self::bind(config, inbound, Protocol::Route, true, url, None).await
+        let url =
+            (!options.no_advertise && client_addr.ip().is_loopback() && client_addr.port() != 0)
+                .then(|| client_addr.to_string());
+        Self::bind(config, inbound, Protocol::Route, true, url, None, options).await
     }
 
     pub fn changes(&self) -> watch::Receiver<u64> {
         self.0.inner.changes.subscribe()
     }
 
+    pub fn cluster_name(&self) -> String {
+        self.0.inner.state().cluster_name.clone()
+    }
+    /// Initial INFO omits connect_urls until a routable peer advertises a
+    /// client URL. Once published, removing a peer must update existing clients.
+    pub fn client_connect_urls(&self) -> Vec<String> {
+        if !self.0.inner.state().advertised {
+            return vec![];
+        }
+        self.connect_urls()
+    }
+
     pub fn connect_urls(&self) -> Vec<String> {
         let inner = &self.0.inner;
         let state = inner.state();
+        if inner.options.no_advertise {
+            return vec![];
+        }
         let mut urls = inner.local_client.iter().cloned().collect::<Vec<_>>();
         for peer in state.peers.values() {
             for endpoint in &peer.client_urls {
@@ -253,7 +308,16 @@ impl Routes {
             seeds: config.remotes,
             max_payload: config.max_payload,
         };
-        Self::bind(inner, inbound, Protocol::Leaf, listen_enabled, None, None).await
+        Self::bind(
+            inner,
+            inbound,
+            Protocol::Leaf,
+            listen_enabled,
+            None,
+            None,
+            RouteOptions::default(),
+        )
+        .await
     }
 
     /// Start one standalone pair of reciprocal global-account gateways.
@@ -281,7 +345,16 @@ impl Routes {
             seeds: config.remote.into_iter().map(|(_, addr)| addr).collect(),
             max_payload: config.max_payload,
         };
-        Self::bind(server, inbound, Protocol::Gateway, true, None, remote).await
+        Self::bind(
+            server,
+            inbound,
+            Protocol::Gateway,
+            true,
+            None,
+            remote,
+            RouteOptions::default(),
+        )
+        .await
     }
 
     async fn bind(
@@ -291,7 +364,12 @@ impl Routes {
         listen: bool,
         local_client: Option<String>,
         gateway_remote: Option<String>,
+        options: RouteOptions,
     ) -> io::Result<Self> {
+        let dynamic = protocol == Protocol::Route && config.cluster_name.is_empty();
+        if dynamic {
+            config.cluster_name = options::generated_name();
+        }
         if !config.listen.ip().is_loopback()
             || config
                 .seeds
@@ -319,21 +397,30 @@ impl Routes {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "route to self"));
         }
         let (stop, rx) = watch::channel(false);
+        let initial = State {
+            cluster_name: config.cluster_name.clone(),
+            dynamic,
+            ..Default::default()
+        };
         let inner = Arc::new(Inner {
+            implicit_dials: tokio::sync::Semaphore::new(32),
+            options,
             stop: rx.clone(),
             gateway_remote,
             local_client,
             changes: watch::channel(0).0,
             protocol,
             config,
-            state: Mutex::new(State::default()),
+            state: Mutex::new(initial),
             inbound,
         });
         if let Some(listener) = listener {
             tokio::spawn(accept(listener, inner.clone(), rx.clone()));
         }
         for seed in inner.config.seeds.iter().copied().collect::<BTreeSet<_>>() {
-            tokio::spawn(dial(seed, inner.clone(), rx.clone()));
+            for lane in inner.options.lanes() {
+                tokio::spawn(dial(seed, inner.clone(), rx.clone(), lane));
+            }
         }
         Ok(Self(Arc::new(Handle { inner, stop })))
     }
@@ -365,6 +452,7 @@ impl Routes {
             .peers
             .values()
             .map(|p| PeerInfo {
+                account: p.lane.account().map(str::to_owned),
                 gateway: p.gateway.clone(),
                 rid: p.generation,
                 start: p.start,
@@ -435,12 +523,18 @@ impl Routes {
             }
         }
         if old == 0 || new == 0 || sub.queue.is_some() && !self.is_gateway() {
-            let frame = sub.encode(new, self.0.inner.protocol);
+            let frame = sub.encode(new, self.0.inner.protocol, false);
             for peer in state.peers.values() {
                 if self.is_gateway() && peer.dialed {
                     continue;
                 }
-                peer.send(frame.clone());
+                if peer.lane.permits(account, &self.0.inner.options) {
+                    if peer.lane.account().is_some() {
+                        peer.send(sub.encode(new, self.0.inner.protocol, true));
+                    } else {
+                        peer.send(frame.clone());
+                    }
+                }
             }
         }
     }
@@ -552,8 +646,13 @@ impl Routes {
         }
         let mut sent = false;
         for (id, queues) in selected {
-            if let Ok(frame) = wire::message(&p, &queues, self.0.inner.protocol) {
-                let peer = &state.peers[id];
+            let peer = &state.peers[id];
+            if let Ok(frame) = wire::message(
+                &p,
+                &queues,
+                self.0.inner.protocol,
+                peer.lane.account().is_some(),
+            ) {
                 if peer.send(frame) {
                     peer.out_msgs.set(peer.out_msgs.get().saturating_add(1));
                     peer.out_bytes.set(
@@ -593,11 +692,12 @@ async fn accept(listener: TcpListener, inner: Arc<Inner>, mut stop: watch::Recei
             next = listener.accept() => match next {
                 Ok((stream, addr)) if addr.ip().is_loopback() => {
                     let state = inner.clone();
+                    let lane = inner.options.listener_lane();
                     let mut shutdown = stop.clone();
                     tokio::spawn(async move {
                         tokio::select! {
                             _ = stopped(&mut shutdown) => (),
-                            _ = connection(stream,state,false) => (),
+                            _ = connection(stream,state,false,lane) => (),
                         }
                     });
                 }
@@ -608,11 +708,11 @@ async fn accept(listener: TcpListener, inner: Arc<Inner>, mut stop: watch::Recei
     }
 }
 
-async fn dial(addr: SocketAddr, inner: Arc<Inner>, mut stop: watch::Receiver<bool>) {
+async fn dial(addr: SocketAddr, inner: Arc<Inner>, mut stop: watch::Receiver<bool>, lane: Lane) {
     let run = async {
         loop {
             if let Ok(Ok(stream)) = timeout(HANDSHAKE, TcpStream::connect(addr)).await {
-                let _ = connection(stream, inner.clone(), true).await;
+                let _ = connection(stream, inner.clone(), true, lane.clone()).await;
             }
             sleep(RETRY).await;
         }
@@ -625,27 +725,34 @@ type Reader = BufReader<OwnedReadHalf>;
 async fn handshake(
     reader: &mut Reader,
     writer: &mut OwnedWriteHalf,
-    config: &ServerConfig,
+    inner: &Inner,
     dialed: bool,
-    protocol: Protocol,
-    local_client: Option<&str>,
     addr: SocketAddr,
-) -> io::Result<(String, String, Vec<String>, Option<mesh::Announcement>)> {
+    proposed: &Lane,
+) -> io::Result<(
+    String,
+    String,
+    Vec<String>,
+    Option<mesh::Announcement>,
+    Lane,
+)> {
+    let protocol = inner.protocol;
     if protocol == Protocol::Leaf {
-        let (id, name) = leaf::handshake(reader, writer, config, dialed).await?;
-        return Ok((id, name, vec![], None));
+        let (id, name) = leaf::handshake(reader, writer, &inner.config, dialed).await?;
+        return Ok((id, name, vec![], None, Lane::Legacy));
     }
     writer
-        .write_all(&wire::greeting(config, dialed, local_client, 0))
+        .write_all(&inner.greeting(dialed, 0, proposed))
         .await?;
     let mut connect_id = None;
     loop {
         match wire::read(reader, 0, protocol).await? {
             Frame::Connect(json) if !dialed && connect_id.is_none() => {
-                connect_id = Some(wire::validate_handshake(config, &json, true)?);
+                connect_id = Some(inner.negotiate(&json, true)?);
             }
             Frame::Info(json) if dialed || connect_id.is_some() => {
-                let id = wire::validate_handshake(config, &json, false)?;
+                let lane = inner.options.resolve_lane(proposed, dialed, &json)?;
+                let id = inner.negotiate(&json, false)?;
                 if connect_id.as_ref().is_some_and(|name| *name != id) {
                     return Err(bad("CONNECT and INFO name mismatch"));
                 }
@@ -654,6 +761,7 @@ async fn handshake(
                     json["server_name"].as_str().unwrap_or_default().into(),
                     wire::client_urls(&json),
                     mesh::Announcement::from_info(&json, addr),
+                    lane,
                 ));
             }
             Frame::Ping => writer.write_all(b"PONG\r\n").await?,
@@ -664,6 +772,7 @@ async fn handshake(
 }
 
 struct Link {
+    lane: Lane,
     reader: Reader,
     writer: OwnedWriteHalf,
     addr: SocketAddr,
@@ -681,6 +790,7 @@ async fn prepare(
     inner: &Inner,
     dialed: bool,
     expected: Option<(&str, &str)>,
+    proposed: &Lane,
 ) -> io::Result<Link> {
     stream.set_nodelay(true)?;
     let addr = stream.peer_addr()?;
@@ -706,6 +816,7 @@ async fn prepare(
             writer,
             addr,
             dialed,
+            lane: Lane::Legacy,
             id: peer.id,
             name: peer.name,
             gateway: peer.gateway,
@@ -714,16 +825,8 @@ async fn prepare(
             announcement: None,
         })
     } else {
-        let (id, name, client_urls, announcement) = handshake(
-            &mut reader,
-            &mut writer,
-            &inner.config,
-            dialed,
-            inner.protocol,
-            inner.local_client.as_deref(),
-            addr,
-        )
-        .await?;
+        let (id, name, client_urls, announcement, lane) =
+            handshake(&mut reader, &mut writer, inner, dialed, addr, proposed).await?;
         Ok(Link {
             reader,
             writer,
@@ -734,13 +837,19 @@ async fn prepare(
             client_urls,
             gateway: String::new(),
             reverse: None,
+            lane,
             announcement,
         })
     }
 }
 
-async fn connection(stream: TcpStream, inner: Arc<Inner>, dialed: bool) -> io::Result<()> {
-    let first = timeout(HANDSHAKE, prepare(stream, &inner, dialed, None)).await??;
+async fn connection(
+    stream: TcpStream,
+    inner: Arc<Inner>,
+    dialed: bool,
+    proposed: Lane,
+) -> io::Result<()> {
+    let first = timeout(HANDSHAKE, prepare(stream, &inner, dialed, None, &proposed)).await??;
     let Some(addr) = first.reverse else {
         return exchange(first, inner).await;
     };
@@ -765,7 +874,13 @@ async fn reverse_link(
         if let Ok(Ok(stream)) = timeout(HANDSHAKE, TcpStream::connect(addr)).await {
             let reverse = timeout(
                 HANDSHAKE,
-                prepare(stream, &inner, true, Some((&expected.0, &expected.1))),
+                prepare(
+                    stream,
+                    &inner,
+                    true,
+                    Some((&expected.0, &expected.1)),
+                    &Lane::Legacy,
+                ),
             )
             .await??;
             exchange(reverse, inner.clone()).await?;
@@ -795,6 +910,7 @@ impl Drop for Registration {
 
 async fn exchange(link: Link, inner: Arc<Inner>) -> io::Result<()> {
     let Link {
+        lane,
         mut reader,
         mut writer,
         addr,
@@ -810,7 +926,7 @@ async fn exchange(link: Link, inner: Arc<Inner>) -> io::Result<()> {
     let key = if gw && !dialed {
         format!("in:{id}")
     } else {
-        id.clone()
+        lane.key(&id)
     };
     let (tx, mut rx) = mpsc::channel::<Bytes>(1024);
     let cancel = Arc::new(Notify::new());
@@ -834,6 +950,9 @@ async fn exchange(link: Link, inner: Arc<Inner>) -> io::Result<()> {
         {
             return Err(bad("gateway supports a single reciprocal pair"));
         }
+        if state.peers.values().any(|p| p.name != name && p.id == id) {
+            return Err(bad("route identity changed across physical lanes"));
+        }
         if state.peers.values().any(|p| p.name == name && p.id != id) {
             return Err(bad("duplicate route server name"));
         }
@@ -852,7 +971,8 @@ async fn exchange(link: Link, inner: Arc<Inner>) -> io::Result<()> {
         let mut snapshot = state
             .local
             .iter()
-            .map(|(sub, n)| sub.encode(*n, inner.protocol))
+            .filter(|(sub, _)| lane.permits(&sub.account, &inner.options))
+            .map(|(sub, n)| sub.encode(*n, inner.protocol, lane.account().is_some()))
             .collect::<Vec<_>>();
         if inner.protocol == Protocol::Leaf {
             snapshot.push(format!("LS+ $LDS.{}\r\n", inner.config.server_id).into());
@@ -867,11 +987,19 @@ async fn exchange(link: Link, inner: Arc<Inner>) -> io::Result<()> {
         }
         let configured = dialed && inner.config.seeds.contains(&addr);
         if let Some(hint) = announcement {
-            hint.announce(&state, &inner.config, dialed, configured);
+            hint.announce(
+                &state,
+                &state.live_config(&inner.config),
+                &lane,
+                dialed,
+                configured,
+            );
         }
+        state.advertised |= !client_urls.is_empty();
         state.peers.insert(
             key.clone(),
             Peer {
+                lane: lane.clone(),
                 id: id.clone(),
                 gateway,
                 reply_map: HashMap::new(),
@@ -930,8 +1058,20 @@ async fn exchange(link: Link, inner: Arc<Inner>) -> io::Result<()> {
     };
     let pump_in = async {
         loop {
-            let frame = wire::read(&mut reader, inner.config.max_payload, inner.protocol).await?;
+            let frame = wire::read_link(
+                &mut reader,
+                inner.config.max_payload,
+                inner.protocol,
+                lane.account(),
+            )
+            .await?;
             let mut state = inner.state();
+            if let Frame::Info(info) = &frame {
+                if inner.protocol == Protocol::Route && info["server_id"] == id {
+                    wire::validate_handshake(&state.live_config(&inner.config), info, false)?;
+                    state.advertised |= !wire::client_urls(info).is_empty();
+                }
+            }
             let Some(peer) = state
                 .peers
                 .get_mut(&key)
@@ -956,7 +1096,6 @@ async fn exchange(link: Link, inner: Arc<Inner>) -> io::Result<()> {
                             return Err(bad("leaf identity changed"));
                         }
                     } else if info["server_id"] == id {
-                        wire::validate_handshake(&inner.config, &info, false)?;
                         let urls = wire::client_urls(&info);
                         if peer.client_urls != urls {
                             peer.client_urls = urls;
@@ -976,6 +1115,9 @@ async fn exchange(link: Link, inner: Arc<Inner>) -> io::Result<()> {
                     }
                 }
                 Frame::Interest(sub, n) => {
+                    if !lane.permits(&sub.account, &inner.options) {
+                        return Err(bad("interest on wrong account route"));
+                    }
                     if gw {
                         if !dialed {
                             return Err(bad("gateway received interest on inbound link"));
@@ -997,6 +1139,9 @@ async fn exchange(link: Link, inner: Arc<Inner>) -> io::Result<()> {
                     }
                 }
                 Frame::Message(mut p) => {
+                    if !lane.permits(&p.account, &inner.options) {
+                        return Err(bad("publication on wrong account route"));
+                    }
                     let mapped_reply = gw && gateway::reserved(&p.subject);
                     if gw {
                         if dialed {
