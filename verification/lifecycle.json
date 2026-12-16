@@ -1,0 +1,31 @@
+{
+  "events": [
+    [
+      "CONNECT",
+      {
+        "acc": "A",
+        "name": "parity-client",
+        "user": "tenant",
+        "lang": "parity",
+        "ver": "0.1",
+        "kind": "Client",
+        "client_type": "nats"
+      }
+    ],
+    [
+      "DISCONNECT",
+      {
+        "acc": "A",
+        "name": "parity-client",
+        "user": "tenant",
+        "lang": "parity",
+        "ver": "0.1",
+        "kind": "Client",
+        "client_type": "nats"
+      }
+    ]
+  ],
+  "isolation": true,
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "cbe492250587f4663b2845c435ecdce8db34d2d99b4047c409b9cb161d9d2a2d"
+}

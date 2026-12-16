@@ -1,0 +1,262 @@
+{
+  "test_sha256": "884c32ba03ef9e88870cfb445e6fda23b45877367aceda36d5bb2bf3b843c1ad",
+  "broker_fixture_sha256": "580eb600f49861d17ab9031205a4a2619b4e0111851d837884117b53bb2ff973",
+  "go": {
+    "sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+    "cases": {
+      "lifecycle": {
+        "status": "PASS",
+        "observed": {
+          "present": [
+            false,
+            true,
+            false,
+            false
+          ]
+        }
+      },
+      "offline": {
+        "status": "PASS",
+        "observed": {
+          "first_offline_delivery_DUP": [
+            false,
+            false
+          ],
+          "offline_qos0": false,
+          "online_all_qos": true
+        }
+      },
+      "outgoing_qos1": {
+        "status": "PASS",
+        "observed": {
+          "phase": "PUBLISH",
+          "first_DUP": false,
+          "resumed_DUP": true,
+          "packet_id_preserved": true
+        }
+      },
+      "outgoing_qos2_publish": {
+        "status": "PASS",
+        "observed": {
+          "phase": "PUBLISH",
+          "first_DUP": false,
+          "resumed_DUP": true,
+          "packet_id_preserved": true
+        }
+      },
+      "outgoing_qos2_pubrel": {
+        "status": "PASS",
+        "observed": {
+          "phase": "PUBREL",
+          "packet_id_preserved": true
+        }
+      },
+      "outgoing_qos1_restart": {
+        "status": "PASS",
+        "observed": {
+          "phase": "PUBLISH",
+          "first_DUP": false,
+          "resumed_DUP": true,
+          "packet_id_preserved": true
+        }
+      },
+      "outgoing_qos2_pubrel_restart": {
+        "status": "PASS",
+        "observed": {
+          "phase": "PUBREL",
+          "packet_id_preserved": true
+        }
+      },
+      "incoming_qos2_reconnect": {
+        "status": "PASS",
+        "observed": {
+          "PUBREL_delivered": 1,
+          "duplicate_PUBREL_delivered": 0,
+          "restart": false
+        }
+      },
+      "incoming_qos2_restart": {
+        "status": "PASS",
+        "observed": {
+          "PUBREL_delivered": 1,
+          "duplicate_PUBREL_delivered": 0,
+          "restart": true
+        }
+      },
+      "offline_restart": {
+        "status": "PASS",
+        "observed": {
+          "before_and_after": true,
+          "unsub_preserved": true,
+          "hard_stop": false
+        }
+      },
+      "offline_hard_stop": {
+        "status": "PASS",
+        "observed": {
+          "before_and_after": true,
+          "unsub_preserved": true,
+          "hard_stop": true
+        }
+      },
+      "overlapping_offline": {
+        "status": "PASS",
+        "observed": {
+          "independent_deliveries": 2,
+          "distinct_packet_ids": true
+        }
+      },
+      "clean_reset": {
+        "status": "PASS",
+        "observed": {
+          "backlog_discarded": true,
+          "session_present_after_clean": false
+        }
+      },
+      "paho_nonclean": {
+        "status": "PASS",
+        "observed": {
+          "paho": "2.1.0",
+          "resumed": true
+        }
+      }
+    }
+  },
+  "rust": {
+    "sha256": "cbe492250587f4663b2845c435ecdce8db34d2d99b4047c409b9cb161d9d2a2d",
+    "cases": {
+      "lifecycle": {
+        "status": "PASS",
+        "observed": {
+          "present": [
+            false,
+            true,
+            false,
+            false
+          ]
+        }
+      },
+      "offline": {
+        "status": "PASS",
+        "observed": {
+          "first_offline_delivery_DUP": [
+            false,
+            false
+          ],
+          "offline_qos0": false,
+          "online_all_qos": true
+        }
+      },
+      "outgoing_qos1": {
+        "status": "PASS",
+        "observed": {
+          "phase": "PUBLISH",
+          "first_DUP": false,
+          "resumed_DUP": true,
+          "packet_id_preserved": true
+        }
+      },
+      "outgoing_qos2_publish": {
+        "status": "PASS",
+        "observed": {
+          "phase": "PUBLISH",
+          "first_DUP": false,
+          "resumed_DUP": true,
+          "packet_id_preserved": true
+        }
+      },
+      "outgoing_qos2_pubrel": {
+        "status": "PASS",
+        "observed": {
+          "phase": "PUBREL",
+          "packet_id_preserved": true
+        }
+      },
+      "outgoing_qos1_restart": {
+        "status": "PASS",
+        "observed": {
+          "phase": "PUBLISH",
+          "first_DUP": false,
+          "resumed_DUP": true,
+          "packet_id_preserved": true
+        }
+      },
+      "outgoing_qos2_pubrel_restart": {
+        "status": "PASS",
+        "observed": {
+          "phase": "PUBREL",
+          "packet_id_preserved": true
+        }
+      },
+      "incoming_qos2_reconnect": {
+        "status": "PASS",
+        "observed": {
+          "PUBREL_delivered": 1,
+          "duplicate_PUBREL_delivered": 0,
+          "restart": false
+        }
+      },
+      "incoming_qos2_restart": {
+        "status": "PASS",
+        "observed": {
+          "PUBREL_delivered": 1,
+          "duplicate_PUBREL_delivered": 0,
+          "restart": true
+        }
+      },
+      "offline_restart": {
+        "status": "PASS",
+        "observed": {
+          "before_and_after": true,
+          "unsub_preserved": true,
+          "hard_stop": false
+        }
+      },
+      "offline_hard_stop": {
+        "status": "PASS",
+        "observed": {
+          "before_and_after": true,
+          "unsub_preserved": true,
+          "hard_stop": true
+        }
+      },
+      "overlapping_offline": {
+        "status": "PASS",
+        "observed": {
+          "independent_deliveries": 2,
+          "distinct_packet_ids": true
+        }
+      },
+      "clean_reset": {
+        "status": "PASS",
+        "observed": {
+          "backlog_discarded": true,
+          "session_present_after_clean": false
+        }
+      },
+      "paho_nonclean": {
+        "status": "PASS",
+        "observed": {
+          "paho": "2.1.0",
+          "resumed": true
+        }
+      }
+    }
+  },
+  "comparison": {
+    "lifecycle": "MATCH",
+    "offline": "MATCH",
+    "outgoing_qos1": "MATCH",
+    "outgoing_qos2_publish": "MATCH",
+    "outgoing_qos2_pubrel": "MATCH",
+    "outgoing_qos1_restart": "MATCH",
+    "outgoing_qos2_pubrel_restart": "MATCH",
+    "incoming_qos2_reconnect": "MATCH",
+    "incoming_qos2_restart": "MATCH",
+    "offline_restart": "MATCH",
+    "offline_hard_stop": "MATCH",
+    "overlapping_offline": "MATCH",
+    "clean_reset": "MATCH",
+    "paho_nonclean": "MATCH"
+  }
+}

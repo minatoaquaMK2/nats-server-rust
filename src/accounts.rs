@@ -178,6 +178,7 @@ pub fn load(
                 "users",
                 "exports",
                 "imports",
+                "maps",
                 "mappings",
                 "jetstream",
                 "default_permissions",
@@ -187,7 +188,7 @@ pub fn load(
         if let Some(v) = field(m, &["jetstream"]) {
             a.jetstream = boolean(v)?
         }
-        if let Some(v) = field(m, &["mappings"]) {
+        if let Some(v) = field(m, &["mappings", "maps"]) {
             a.load_mappings(v)?
         }
         let own = field(m, &["default_permissions"])

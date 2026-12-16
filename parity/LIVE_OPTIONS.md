@@ -1,0 +1,14 @@
+# Live effects: HTTPS, advertisements and logging
+
+Install live_options.py alongside parity.py. These are **31 additional runtime projections**, not part of the fixed 137 and not extra option registrations. They overlap the separate option-surface inventory. Run from this directory with the baseline's pinned oracle, Python 3.10+, OpenSSL CLI and a Linux timezone database.
+
+    python3 -B live_options.py --list
+    python3 -B live_options.py --oracle-only --report report-live-reference.json
+    python3 -B live_options.py --rust ../target/debug/nats-server --report report-live.json
+    python3 -B live_options.py --rust ../target/debug/nats-server --suite secure_monitor,logging.rotation_short
+
+- **secure_monitor** (4). Test both CLI aliases and both configuration spellings, including HTTPS with a nonempty base path. Require a certificate-verified TLS NATS subscription and binary round trip, certificate-verified HTTPS /healthz and /varz, the same server identity, the expected client and secure port numbers, no plain HTTP monitor port, and the reported base path. Only a temporary, test-specific certificate and private key are generated. A discrepancy in a /varz field is not a failed TLS exchange. These probes do not exercise mutual TLS.
+- **advertise** (4). Check CLI and file-specified client_advertise using a literal IPv4 loopback address and the hostname localhost. The advertised port differs intentionally from the bound port. The client still connects and sends its message on the bound one. Its INFO and the same broker's /varz must expose the advertised spelling and port.
+- **logging** (23). Run a fixed subscription and synthetic plain and header-bearing publications to check debug, trace, verbose system subjects, bounded payload, header-only mode, CLI precedence, disabled and UTC timestamps, append over two separate process lifetimes, file rollover/retention, and a private loopback UDP collector. The log size fixture compares observable retention, not exact byte count or file names. In the pinned Go release, a maximum of three means the active log plus two archived logs. UDP checks require receipt of a readiness record, not general delivery guarantees. No host syslog service is configured.
+
+The trace checks use only disposable, known fixtures. They compare whether synthetic header keys and values are visible; a stricter policy that suppresses header values is a real difference, not a reason to disable redaction in production. The probes do not compare entire log lines, implementation-specific debug content, or production secrets. They use ephemeral child processes and disposable private directories. The JSON report identifies the pinned Go reference, frozen candidate, baseline harness and live script by SHA-256; the exit status follows parity.py. Keep mismatches even when intentional.

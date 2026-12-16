@@ -1,0 +1,7 @@
+Compatible format definitions and test expectations derived from
+nats-io/nats-server source at v2.15.4
+(0045630c9d65e23d6173642b071d4c5d78d0de87),
+primarily server/filestore.go, server/store.go and server/avl/seqset.go.
+Copyright The NATS Authors, Apache-2.0; see LICENSE.
+Native read-only Rust implementation, bounded parser and tests.
+Not an official NATS project and not a general on-disk compatibility claim.

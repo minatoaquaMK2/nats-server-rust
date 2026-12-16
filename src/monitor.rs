@@ -2,18 +2,33 @@
 //! is rendered: no options object, credentials, or message payloads.
 use crate::{broker::Subscription, subject, Broker, Shared};
 use chrono::{DateTime, Utc};
+use nats_rust_transports::BoxIo;
 use serde_json::{json, Value};
 use std::{collections::BTreeMap, sync::atomic::Ordering};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
-    net::{TcpListener, TcpStream},
+    net::TcpListener,
     time::{timeout, Duration},
 };
 pub async fn run(listener: TcpListener, s: Shared) {
+    let mut tasks = tokio::task::JoinSet::new();
     while let Ok((stream, _)) = listener.accept().await {
+        while tasks.try_join_next().is_some() {}
         let s = s.clone();
-        tokio::spawn(async move {
-            let _ = timeout(Duration::from_secs(5), serve(stream, s)).await;
+        tasks.spawn(async move {
+            let _ = timeout(Duration::from_secs(5), async move {
+                let cfg = s.lock().unwrap().cfg.clone();
+                let socket: BoxIo = if cfg.https {
+                    let Some(tls) = &cfg.transports.tls else {
+                        return Ok(());
+                    };
+                    tls.wrap(stream).await?
+                } else {
+                    Box::new(stream)
+                };
+                serve(socket, s).await
+            })
+            .await;
         });
     }
 }
@@ -115,7 +130,7 @@ pub fn report(b: &Broker, target: &str) -> Option<Value> {
         "/varz" => {
             let mut v = b.info();
             let more = json!({"now":now,"start":b.start,"uptime":uptime(now-b.start),"max_connections":b.cfg.max_clients,
-    "http_host":b.cfg.http_host.as_ref().unwrap_or(&b.cfg.host),"http_port":b.cfg.monitor.unwrap_or(0),"write_deadline":b.cfg.timeout.as_nanos() as u64,
+    "http_host":b.cfg.http_host.as_ref().unwrap_or(&b.cfg.host),"http_port":if b.cfg.https { 0 } else { b.cfg.monitor.unwrap_or(0) },"https_port":if b.cfg.https { b.cfg.monitor.unwrap_or(0) } else { 0 },"write_deadline":b.cfg.timeout.as_nanos() as u64,
     "max_pending":b.cfg.max_pending,"max_control_line":b.cfg.max_line,"connections":connections,"total_connections":b.total,
     "subscriptions":subscriptions,"in_msgs":b.stats.in_msgs,"in_bytes":b.stats.in_bytes,"out_msgs":b.stats.out_msgs,"out_bytes":b.stats.out_bytes,
     "slow_consumers":b.slow,"routes":route_count,"remotes":route_count,"ping_interval":b.cfg.ping_interval.as_nanos() as u64,"ping_max":b.cfg.max_pings,
@@ -124,8 +139,11 @@ pub fn report(b: &Broker, target: &str) -> Option<Value> {
             v.as_object_mut()
                 .unwrap()
                 .extend(more.as_object().unwrap().clone());
+            if !b.cfg.http_base.is_empty() {
+                v["http_base_path"] = json!(&b.cfg.http_base);
+            }
             if let Some(c) = &b.cfg.cluster {
-                v["cluster"] = json!({"name":c.cluster_name,"host":c.listen.ip().to_string(),"port":b.routes.as_ref().map(|r|r.local_addr().port()).unwrap_or(c.listen.port())})
+                v["cluster"] = json!({"name":b.cluster_name(),"addr":c.listen.ip().to_string(),"cluster_port":b.routes.as_ref().map(|r|r.local_addr().port()).unwrap_or(c.listen.port()),"pool_size":b.cfg.route_options.pool_size.map(|n|n as i32).unwrap_or(-1)})
             }
             if b.cfg.jetstream {
                 v["jetstream"] = json!({"stats":js_stats(b,account,false,false)})
@@ -218,9 +236,11 @@ pub fn report(b: &Broker, target: &str) -> Option<Value> {
         "/routez" => {
             let rows=b.routes.as_ref().filter(|r|!r.is_leaf() && !r.is_gateway()).map(|r|r.peers()).unwrap_or_default().into_iter().map(|p|{
     let start=DateTime::<Utc>::from(p.start);let last=DateTime::<Utc>::from(p.last_activity);
-    json!({"rid":p.rid,"remote_id":p.server_id,"remote_name":p.server_name,"did_solicit":p.dialed,"is_configured":p.configured,
+    let mut row=json!({"rid":p.rid,"remote_id":p.server_id,"remote_name":p.server_name,"did_solicit":p.dialed,"is_configured":p.configured,
       "ip":p.addr.ip().to_string(),"port":p.addr.port(),"start":start,"last_activity":last,"uptime":uptime(now-start),"idle":uptime(now-last),"pending_size":p.pending_bytes,
-      "subscriptions":p.subscriptions,"in_msgs":p.in_msgs,"out_msgs":p.out_msgs,"in_bytes":p.in_bytes,"out_bytes":p.out_bytes})
+      "subscriptions":p.subscriptions,"in_msgs":p.in_msgs,"out_msgs":p.out_msgs,"in_bytes":p.in_bytes,"out_bytes":p.out_bytes});
+    if let Some(account)=p.account {row["account"]=json!(account);}
+    row
    }).collect::<Vec<_>>();
             json!({"server_id":b.id,"server_name":b.name,"now":now,"num_routes":rows.len(),"routes":rows})
         }
@@ -334,7 +354,7 @@ fn js_stats(b: &Broker, account: &str, streams: bool, consumers: bool) -> Value 
     }
     v
 }
-async fn serve(mut stream: TcpStream, s: Shared) -> std::io::Result<()> {
+async fn serve(mut stream: BoxIo, s: Shared) -> std::io::Result<()> {
     let mut buf = [0u8; 8192];
     let mut n = 0;
     while n < buf.len() && !buf[..n].windows(4).any(|w| w == b"\r\n\r\n") {
@@ -391,5 +411,5 @@ async fn serve(mut stream: TcpStream, s: Shared) -> std::io::Result<()> {
     if method != "HEAD" {
         stream.write_all(body.as_bytes()).await?
     }
-    Ok(())
+    stream.shutdown().await
 }

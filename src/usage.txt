@@ -6,21 +6,42 @@ Native Rust port targeting NATS v2.15.4 (partial, see compatibility notes)
     -n, --name, --server_name <name>
     -P, --pid <file>           File for process ID
     -m, --http_port <port>     Monitoring listener
+    -ms,--https_port  <port>   TLS-protected monitoring listener
+        --profile <port>      Native CPU pprof, loopback Linux x86-64 only
     -c, --config <file>        NATS configuration file
     -t                         Validate configuration and exit
         --test_reload <file>   With -t, compare a candidate (3 if restart required)
+    -sl,--signal  <cmd>=<pid>  Linux: reload, reopen, ldm, quit, term, stop
+                                Explicit PID or pidfile of this executable
         --ports_file_dir <dir> Write a JSON endpoint list
+    -l, --log <file>           Append server diagnostics to a local file
+    -T, --logtime              Prefix timestamps (default: true)
+        --logtime_utc          Use UTC rather than local time
+    -s, --syslog               Send to the local Unix syslog service
+    -r, --remote_syslog <url>  Send syslog to udp://host:port or tcp://host:port
+    -D, --debug                Include connection and lifecycle diagnostics
+    -V, --trace                Trace protocol, ordinary headers and payloads
+    -VV                        Include system-account clients and advisories
+    -DV                        Enable debug and trace
+    -DVV                       Enable debug and verbose trace
+        --log_size_limit <n>   Rotate files after this many bytes
+        --max_traced_msg_len <n>  Limit traced payload bytes (0: unlimited)
     -js, --jetstream           Enable single-node JetStream
     -sd, --store_dir <dir>     Storage root (Rust-native storage format)
         --user <user> --pass <password>
         --auth <token>
     -h, --help                 Display options
     -v, --version              Display build version
+        --help_tls               TLS and client certificate help
         --tls                    Enable TLS
         --tlscert <pem>          Server certificate chain
         --tlskey <pem>           Server private key
         --tlsverify              Require client certificate
         --tlscacert <pem>        Verification CA bundle
         --cluster, --cluster_listen <URL>
-        --cluster_name <name>    Named, unpooled trusted loopback cluster
+        --client_advertise <addr>  Advertised loopback client address
+        --cluster_advertise <addr> Advertised loopback route address
+        --no_advertise           Suppress cluster URL advertisements
+        --connect_retries <n>    Retry limit for implicit route dials
+        --cluster_name <name>    Trusted loopback cluster name
         --routes <URLs>          Comma-separated loopback route seeds

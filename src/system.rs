@@ -1,15 +1,80 @@
-//! Read-only subset of system request subjects. Authorization is based on the
+//! System client lifecycle advisories and a read-only subset of system request subjects. Authorization is based on the
 //! authenticated connection, never on account names supplied in the body.
-use crate::{broker::Broker, monitor, proto::Publication, VERSION};
+use crate::{
+    broker::{Broker, Client},
+    monitor,
+    proto::Publication,
+    VERSION,
+};
 use chrono::Utc;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
+/// The authenticated principal is the only source of account/user fields.
+/// Never attach CONNECT or INFO directly: those can contain sensitive data.
+pub fn lifecycle(b: &Broker, id: u64, c: &Client, closed: bool, seq: u64) -> Publication {
+    use rand::{distributions::Alphanumeric, Rng};
+    let now = Utc::now();
+    let verb = if closed { "DISCONNECT" } else { "CONNECT" };
+    let subject = format!("$SYS.ACCOUNT.{}.{verb}", c.identity.account);
+    let client_type = if c.mqtt {
+        "mqtt"
+    } else if c.ws {
+        "websocket"
+    } else {
+        "nats"
+    };
+    let event_id: String = rand::thread_rng()
+        .sample_iter(&Alphanumeric)
+        .take(22)
+        .map(char::from)
+        .collect();
+    let mut event = json!({
+        "type":format!("io.nats.server.advisory.v1.client_{}",verb.to_ascii_lowercase()),
+        "id":event_id,"timestamp":now,
+        "server":{"name":b.name,"host":b.cfg.host,"id":b.id,"ver":VERSION,
+            "jetstream":b.cfg.jetstream,"flags":u8::from(b.cfg.jetstream),"seq":seq,"time":now},
+        "client":{"start":c.start,"host":c.peer.ip().to_string(),"id":id,"acc":c.identity.account,
+                  "kind":"Client","client_type":client_type}
+    });
+    if let Some(cluster) = b.cluster_name() {
+        event["server"]["cluster"] = cluster.into();
+    }
+    for (key, value) in [
+        ("user", &c.identity.name),
+        ("name", &c.opts.name),
+        ("lang", &c.opts.lang),
+        ("ver", &c.opts.version),
+    ] {
+        if !value.is_empty() {
+            event["client"][key] = json!(value);
+        }
+    }
+    if c.identity.account != "$G" {
+        event["client"]["name_tag"] = json!(c.identity.account);
+    }
+    if c.mqtt && !c.opts.name.is_empty() {
+        event["client"]["mqtt_id"] = json!(c.opts.name);
+    }
+    if closed {
+        event["client"]["stop"] = json!(now);
+        event["sent"] = json!({"msgs":c.stats.in_msgs,"bytes":c.stats.in_bytes});
+        event["received"] = json!({"msgs":c.stats.out_msgs,"bytes":c.stats.out_bytes});
+        event["reason"] = json!("Client Closed");
+    }
+    Publication {
+        subject,
+        reply: None,
+        headers: Default::default(),
+        payload: event.to_string().into(),
+    }
+}
 pub fn answer(b: &Broker, id: u64, p: &Publication) -> Option<Value> {
     let system = b.cfg.sys.as_ref()?;
     let client = b.clients.get(&id)?;
     let mut server = json!({"name":b.name,"host":b.cfg.host,"id":b.id,"ver":VERSION,"jetstream":b.cfg.jetstream,"flags":u8::from(b.cfg.jetstream),"seq":b.stats.in_msgs,"time":Utc::now()});
-    if let Some(c) = &b.cfg.cluster {
-        server["cluster"] = c.cluster_name.clone().into()
+    let cluster_name = b.cluster_name();
+    if let Some(c) = &cluster_name {
+        server["cluster"] = c.clone().into()
     }
     if p.subject == "$SYS.REQ.USER.INFO" {
         let mut data = json!({"user":client.identity.name,"account":client.identity.account});
@@ -42,14 +107,7 @@ pub fn answer(b: &Broker, id: u64, p: &Publication) -> Option<Value> {
     for (key, value) in [
         ("server_name", &b.name),
         ("host", &b.cfg.host),
-        (
-            "cluster",
-            b.cfg
-                .cluster
-                .as_ref()
-                .map(|c| &c.cluster_name)
-                .unwrap_or(&String::new()),
-        ),
+        ("cluster", cluster_name.as_ref().unwrap_or(&String::new())),
     ] {
         if let Some(pattern) = options[key].as_str().filter(|s| !s.is_empty()) {
             if exact && pattern != value || !exact && !value.contains(pattern) {

@@ -1,7 +1,7 @@
 {
   "binary_sha256": {
     "go": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
-    "rust": "b22c1fc9420c307388db5e7b8c4a34aec88876a777b404607f28efc801c27e62"
+    "rust": "cbe492250587f4663b2845c435ecdce8db34d2d99b4047c409b9cb161d9d2a2d"
   },
   "client_versions": {
     "nats-py": "2.17.0",
@@ -10,8 +10,9 @@
   },
   "harness_sha256": {
     "client_interop.py": "ead867a3303051f0965a18731bf92af20fb6e2606c029b29d45b7827b801f008",
-    "mqtt_interop.py": "2b193b369993ef5b06ad47477d5e3be0002a356816c9b7f441b6dc17fa35bd7a",
-    "transport_boundaries.py": "b8bf45cdcbd6dc1a94c10b3bbcd01534e8a76a54b93ef53b4e2eb96bf603b669"
+    "mqtt_interop.py": "580eb600f49861d17ab9031205a4a2619b4e0111851d837884117b53bb2ff973",
+    "transport_boundaries.py": "b8bf45cdcbd6dc1a94c10b3bbcd01534e8a76a54b93ef53b4e2eb96bf603b669",
+    "persistent_interop.py": "884c32ba03ef9e88870cfb445e6fda23b45877367aceda36d5bb2bf3b843c1ad"
   },
   "payload_bytes_each_way": 196864,
   "release_client_runs": {
@@ -65,9 +66,25 @@
       "reason": "Success"
     },
     "rust": {
-      "accepted": false,
-      "reason": "Client identifier not valid"
+      "accepted": true,
+      "reason": "Success"
     }
   },
-  "scope": "Standalone clean MQTT sessions. Retained snapshots are Rust-local. Repeated runs are not additional features; wire cases are a subset of the full parity harness."
+  "persistent_checks": {
+    "lifecycle": "MATCH",
+    "offline": "MATCH",
+    "outgoing_qos1": "MATCH",
+    "outgoing_qos2_publish": "MATCH",
+    "outgoing_qos2_pubrel": "MATCH",
+    "outgoing_qos1_restart": "MATCH",
+    "outgoing_qos2_pubrel_restart": "MATCH",
+    "incoming_qos2_reconnect": "MATCH",
+    "incoming_qos2_restart": "MATCH",
+    "offline_restart": "MATCH",
+    "offline_hard_stop": "MATCH",
+    "overlapping_offline": "MATCH",
+    "clean_reset": "MATCH",
+    "paho_nonclean": "MATCH"
+  },
+  "scope": "Standalone clean and bounded persistent MQTT 3.1.1. Retained and session snapshots are Rust-local. Repeated runs are not additional features; wire cases are a subset of the full parity harness."
 }

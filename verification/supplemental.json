@@ -1,0 +1,92 @@
+{
+  "rust_sha256": "cbe492250587f4663b2845c435ecdce8db34d2d99b4047c409b9cb161d9d2a2d",
+  "oracle_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "scope": "Supplemental fixtures only. Do not add these counts to the 137-case matrix.",
+  "validation": {
+    "harness_sha256": "827a7047c9f27175da2df1724050dd1d4f172afc01f3f1b3575dd92860ad4e0a",
+    "counts": {
+      "MATCH": 133,
+      "CANDIDATE_ERROR": 33
+    },
+    "by_suite": {
+      "options": {
+        "MATCH": 65
+      },
+      "settings": {
+        "MATCH": 68,
+        "CANDIDATE_ERROR": 33
+      }
+    },
+    "option_surface_sha256": "fadf94b10b3dca4bcfaf0fbbd2d302c7c316b150733b391753899b6c965bc584",
+    "config_surface_sha256": "5bceabe3a40c42a4b817b29c626ad9076f8daf87ebf41e12b9096cabfb637a1a",
+    "inventory_sha256": "e4e41422cffce61f13a8b3e7eb374843bf3043262d36b671d70fb0210528e54c"
+  },
+  "alias_effects": {
+    "harness_sha256": "827a7047c9f27175da2df1724050dd1d4f172afc01f3f1b3575dd92860ad4e0a",
+    "counts": {
+      "MATCH": 13
+    },
+    "by_suite": {
+      "effect": {
+        "MATCH": 13
+      }
+    },
+    "alias_runtime_sha256": "6f2fbca6c5ae9e102f4e4ee7b34a39441f8a8d5a06a7b71e41e6e93207980580"
+  },
+  "live_effects": {
+    "harness_sha256": "827a7047c9f27175da2df1724050dd1d4f172afc01f3f1b3575dd92860ad4e0a",
+    "counts": {
+      "MATCH": 31
+    },
+    "by_suite": {
+      "secure_monitor": {
+        "MATCH": 4
+      },
+      "advertise": {
+        "MATCH": 4
+      },
+      "logging": {
+        "MATCH": 23
+      }
+    },
+    "live_options_sha256": "856d0bf7c8170e1581969cbe6778ff38ef3bc020120357452d9b803f3339e489"
+  },
+  "monitor_shape": {
+    "harness_sha256": "827a7047c9f27175da2df1724050dd1d4f172afc01f3f1b3575dd92860ad4e0a",
+    "counts": {
+      "DIFFERENT": 7,
+      "MATCH": 4,
+      "CANDIDATE_ERROR": 2
+    },
+    "by_suite": {
+      "shape": {
+        "DIFFERENT": 7,
+        "MATCH": 4,
+        "CANDIDATE_ERROR": 2
+      }
+    },
+    "monitor_shape_sha256": "b164cd44430c4f83d600dd96db302cbfaf4b29ca25de42ad85a5e284ce0fa64c",
+    "inventory_sha256": "e4e41422cffce61f13a8b3e7eb374843bf3043262d36b671d70fb0210528e54c",
+    "unscored_attempt": {
+      "counts": {
+        "DIFFERENT": 7,
+        "MATCH": 3,
+        "ORACLE_ERROR": 1,
+        "CANDIDATE_ERROR": 2
+      },
+      "reason": "Go fixture returned a transient 404 No Messages to the initial pull before querying leafz. Repeated all paths with unchanged settings."
+    }
+  },
+  "snapshot": {
+    "harness_sha256": "827a7047c9f27175da2df1724050dd1d4f172afc01f3f1b3575dd92860ad4e0a",
+    "counts": {
+      "CANDIDATE_ERROR": 3
+    },
+    "by_suite": {
+      "snapshot": {
+        "CANDIDATE_ERROR": 3
+      }
+    },
+    "snapshot_check_sha256": "4fa2afdb7c84f8b69a1fb7609a27dd0d679c54466ab26378fc366865df9d8b26"
+  }
+}

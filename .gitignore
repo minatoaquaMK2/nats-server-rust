@@ -13,3 +13,5 @@ crates/*/proof-*/verify-run*/
 /parity/reports/
 /verification/delivery/proof-run*/
 crates/*/proof-*/proof-run*/
+
+maintenance/**/target/

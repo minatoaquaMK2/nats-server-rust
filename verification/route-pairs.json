@@ -1,0 +1,143 @@
+{
+  "rust_sha256": "cbe492250587f4663b2845c435ecdce8db34d2d99b4047c409b9cb161d9d2a2d",
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "script_sha256": "74d1496edd9dc62935a57e7c13dd8f4eb04bafca2fe48ebfcc4a15f3dd917f3d",
+  "results": [
+    {
+      "topology": "go-go control",
+      "accept_to_dial": {
+        "local": 34,
+        "remote": 94,
+        "ordinary": 128
+      },
+      "dial_to_accept": {
+        "local": 46,
+        "remote": 82,
+        "ordinary": 128
+      },
+      "accounts": true,
+      "request_reply": true,
+      "auto_unsub_503": true,
+      "routez": true,
+      "restart": true
+    },
+    {
+      "topology": "leaf: go-go control",
+      "queues": true,
+      "request_reply": true,
+      "auto_unsub_503": true,
+      "leafz": true,
+      "restart": true
+    },
+    {
+      "topology": "gateway: go-go control",
+      "queues": true,
+      "request_reply": true,
+      "auto_unsub_503": true,
+      "gatewayz": true,
+      "restart": true
+    },
+    {
+      "topology": "go accepts rust",
+      "accept_to_dial": {
+        "local": 46,
+        "remote": 82,
+        "ordinary": 128
+      },
+      "dial_to_accept": {
+        "local": 45,
+        "remote": 83,
+        "ordinary": 128
+      },
+      "accounts": true,
+      "request_reply": true,
+      "auto_unsub_503": true,
+      "routez": true,
+      "restart": true
+    },
+    {
+      "topology": "leaf: go accepts rust",
+      "queues": true,
+      "request_reply": true,
+      "auto_unsub_503": true,
+      "leafz": true,
+      "restart": true
+    },
+    {
+      "topology": "gateway: go accepts rust",
+      "queues": true,
+      "request_reply": true,
+      "auto_unsub_503": true,
+      "gatewayz": true,
+      "restart": true
+    },
+    {
+      "topology": "rust accepts go",
+      "accept_to_dial": {
+        "local": 37,
+        "remote": 91,
+        "ordinary": 128
+      },
+      "dial_to_accept": {
+        "local": 46,
+        "remote": 82,
+        "ordinary": 128
+      },
+      "accounts": true,
+      "request_reply": true,
+      "auto_unsub_503": true,
+      "routez": true,
+      "restart": true
+    },
+    {
+      "topology": "leaf: rust accepts go",
+      "queues": true,
+      "request_reply": true,
+      "auto_unsub_503": true,
+      "leafz": true,
+      "restart": true
+    },
+    {
+      "topology": "gateway: rust accepts go",
+      "queues": true,
+      "request_reply": true,
+      "auto_unsub_503": true,
+      "gatewayz": true,
+      "restart": true
+    },
+    {
+      "topology": "rust-rust",
+      "accept_to_dial": {
+        "local": 42,
+        "remote": 86,
+        "ordinary": 128
+      },
+      "dial_to_accept": {
+        "local": 37,
+        "remote": 91,
+        "ordinary": 128
+      },
+      "accounts": true,
+      "request_reply": true,
+      "auto_unsub_503": true,
+      "routez": true,
+      "restart": true
+    },
+    {
+      "topology": "leaf: rust-rust",
+      "queues": true,
+      "request_reply": true,
+      "auto_unsub_503": true,
+      "leafz": true,
+      "restart": true
+    },
+    {
+      "topology": "gateway: rust-rust",
+      "queues": true,
+      "request_reply": true,
+      "auto_unsub_503": true,
+      "gatewayz": true,
+      "restart": true
+    }
+  ]
+}

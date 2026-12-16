@@ -17,12 +17,15 @@ mod accounts;
 mod auth;
 mod broker;
 mod config;
+mod control;
 mod delivery;
 mod fields;
 mod gateway_config;
 mod leaf_config;
+mod logging;
 mod monitor;
 mod mqtt_server;
+mod profile;
 mod proto;
 mod route_config;
 mod storage_guard;
@@ -196,9 +199,14 @@ fn ports_file(
     let name = exe.file_name().unwrap().to_string_lossy();
     let path = dir.join(format!("{name}_{}.ports", std::process::id()));
     let mut data = serde_json::json!({"nats":[format!("{}://{}:{}",if cfg.transports.tls.is_some(){"tls"}else{"nats"},cfg.host,cfg.port)]});
+    if let Some(port) = cfg.profile {
+        let addr = SocketAddr::new(profile::profile_host(&cfg.host)?, port);
+        data["profile"] = serde_json::json!([format!("http://{addr}")]);
+    }
     if let Some(port) = cfg.monitor {
         data["monitoring"] = serde_json::json!([format!(
-            "http://{}:{}",
+            "{}://{}:{}",
+            if cfg.https { "https" } else { "http" },
             cfg.http_host.as_ref().unwrap_or(&cfg.host),
             port
         )])
@@ -295,14 +303,19 @@ pub struct Server {
     state: Shared,
     addr: SocketAddr,
     http: Option<SocketAddr>,
+    profile_addr: Option<SocketAddr>,
     ws: Option<SocketAddr>,
     mqtt: Option<SocketAddr>,
     stop: tokio::sync::oneshot::Sender<()>,
+    drain: Arc<tokio::sync::Notify>,
     join: tokio::task::JoinHandle<Result<(), Error>>,
 }
 impl Server {
     pub fn local_addr(&self) -> SocketAddr {
         self.addr
+    }
+    pub fn profiler_addr(&self) -> Option<SocketAddr> {
+        self.profile_addr
     }
     pub fn monitoring_addr(&self) -> Option<SocketAddr> {
         self.http
@@ -326,11 +339,19 @@ impl Server {
         if cfg.port == 0 {
             cfg.port = b.cfg.port
         }
+        if cfg.profile == Some(0) {
+            cfg.profile = b.cfg.profile;
+        }
         if cfg.monitor == Some(0) {
             cfg.monitor = b.cfg.monitor
         }
         b.reload(cfg)?;
         Ok(())
+    }
+    /// Enter lame-duck mode: stop accepting new client connections, notify
+    /// existing protocol-1 clients and spread disconnects over the drain window.
+    pub fn begin_drain(&self) {
+        self.drain.notify_one();
     }
     pub async fn shutdown(self) -> Result<(), Error> {
         let _ = self.stop.send(());
@@ -342,6 +363,15 @@ impl Server {
         let listener = TcpListener::bind((cfg.host.as_str(), cfg.port)).await?;
         let addr = listener.local_addr()?;
         cfg.port = addr.port();
+        let profiler = if let Some(port) = cfg.profile {
+            let m =
+                TcpListener::bind(SocketAddr::new(profile::profile_host(&cfg.host)?, port)).await?;
+            cfg.profile = Some(m.local_addr()?.port());
+            Some(m)
+        } else {
+            None
+        };
+        let profile_addr = profiler.as_ref().map(|p| p.local_addr()).transpose()?;
         let mon = if let Some(port) = cfg.monitor {
             let m =
                 TcpListener::bind((cfg.http_host.as_deref().unwrap_or(&cfg.host), port)).await?;
@@ -364,7 +394,10 @@ impl Server {
         if let Some(mut cluster) = broker.cfg.cluster.clone() {
             cluster.server_id = broker.id.clone();
             cluster.server_name = broker.name.clone();
-            broker.routes = Some(Routes::start_advertised(cluster, tx, addr).await?);
+            broker.routes = Some(
+                Routes::start_with_options(cluster, tx, addr, broker.cfg.route_options.clone())
+                    .await?,
+            );
         } else if let Some(mut leaf) = broker.cfg.leaf.clone() {
             leaf.server_id = broker.id.clone();
             leaf.server_name = broker.name.clone();
@@ -387,7 +420,13 @@ impl Server {
         let shared = Arc::new(Mutex::new(broker));
         let state = shared.clone();
         let (stop, mut stopped) = tokio::sync::oneshot::channel();
+        let drain = Arc::new(tokio::sync::Notify::new());
+        let draining = drain.clone();
         let join = tokio::spawn(async move {
+            let mut listener = Some(listener);
+            let mut ws_listener = ws_listener;
+            let mut next_close = Instant::now();
+            let mut delay = Duration::ZERO;
             let mut tasks = tokio::task::JoinSet::new();
             if let Some(mut updates) = route_updates {
                 let s = shared.clone();
@@ -396,6 +435,9 @@ impl Server {
                         s.lock().unwrap().broadcast_discovery()
                     }
                 });
+            }
+            if let Some(listener) = profiler {
+                tasks.spawn(profile::run(listener));
             }
             if let Some(mon) = mon {
                 tasks.spawn(monitor::run(mon, shared.clone()));
@@ -408,10 +450,28 @@ impl Server {
             let result: Result<(), Error> = loop {
                 tokio::select! {
                  _=&mut stopped=>break Ok(()),
+                 _=draining.notified(), if listener.is_some()=>{
+                    drop(listener.take());
+                    drop(ws_listener.take());
+                    let mut b=shared.lock().unwrap();
+                    b.log.event("INF",format_args!("Entering lame duck mode"));
+                    b.begin_drain();
+                    if b.clients.is_empty(){break Ok(())}
+                    next_close=Instant::now()+b.cfg.grace;
+                    delay=((b.cfg.lame_duck-b.cfg.grace)/b.clients.len().max(1) as u32).min(Duration::from_secs(1));
+                 }
+                 _=time::sleep_until(next_close), if listener.is_none()=>{
+                    let mut b=shared.lock().unwrap();
+                    let Some((&id,c))=b.clients.first_key_value() else {break Ok(())};
+                    c.stop.notify_one();
+                    b.remove(id);
+                    if b.clients.is_empty(){break Ok(())}
+                    next_close=Instant::now()+delay;
+                 }
                  Some(msg)=inbound.recv()=>shared.lock().unwrap().inbound(msg),
                  _=tick.tick()=>shared.lock().unwrap().tick(),
                  Some(exit)=tasks.join_next(),if !tasks.is_empty()=>if let Err(e)=exit{if e.is_panic(){break Err(e.into())}},
-                 incoming=listener.accept()=>match incoming{
+                 incoming=async{listener.as_ref().unwrap().accept().await},if listener.is_some()=>match incoming{
                   Ok((stream,addr))=>{let s=shared.clone();tasks.spawn(async move{let _=client(stream,addr,s,false).await;});}
                   Err(e)=>break Err(e.into())
                  },
@@ -448,10 +508,12 @@ impl Server {
         Ok(Self {
             addr,
             http,
+            profile_addr,
             ws,
             mqtt,
             state,
             stop,
+            drain,
             join,
         })
     }
@@ -463,36 +525,58 @@ pub async fn run_cli() -> Result<(), Error> {
     };
     #[cfg(unix)]
     let mut hup = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::hangup())?;
+    #[cfg(unix)]
+    let mut reopen = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::user_defined1())?;
+    #[cfg(unix)]
+    let mut ldm = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::user_defined2())?;
+    let protocol = if cfg.https { "https" } else { "http" };
     let mut server = Server::start(Options(cfg)).await?;
+    let log = server.state.lock().unwrap().log.clone();
+    log.event("INF", format_args!("Starting nats-server Rust v{VERSION}"));
+    if let Some(addr) = server.profiler_addr() {
+        log.event("INF", format_args!("profiling port: {}", addr.port()));
+    }
     if let Some(addr) = server.monitoring_addr() {
-        eprintln!("Starting http monitor on {addr}")
+        log.event("INF", format_args!("Starting {protocol} monitor on {addr}"))
     }
     if let Some(addr) = server.mqtt_addr() {
-        eprintln!("Listening for MQTT connections on {addr}")
+        log.event(
+            "INF",
+            format_args!("Listening for MQTT connections on {addr}"),
+        )
     }
     if let Some(addr) = server.websocket_addr() {
-        eprintln!("Listening for WebSocket connections on {addr}")
+        log.event(
+            "INF",
+            format_args!("Listening for WebSocket connections on {addr}"),
+        )
     }
     if let Some(routes) = &server.state.lock().unwrap().routes {
         if let Some(address) = routes.listener_addr() {
-            eprintln!(
-                "Listening for {} connections on {}",
-                if routes.is_gateway() {
-                    "gateway"
-                } else if routes.is_leaf() {
-                    "leaf"
-                } else {
-                    "route"
-                },
-                address
+            log.event(
+                "INF",
+                format_args!(
+                    "Listening for {} connections on {}",
+                    if routes.is_gateway() {
+                        "gateway"
+                    } else if routes.is_leaf() {
+                        "leaf"
+                    } else {
+                        "route"
+                    },
+                    address
+                ),
             )
         }
     }
-    eprintln!(
-        "Listening for client connections on {}",
-        server.local_addr()
+    log.event(
+        "INF",
+        format_args!(
+            "Listening for client connections on {}",
+            server.local_addr()
+        ),
     );
-    eprintln!("Server is ready");
+    log.event("INF", format_args!("Server is ready"));
     let signal = shutdown_signal();
     tokio::pin!(signal);
     loop {
@@ -500,22 +584,39 @@ pub async fn run_cli() -> Result<(), Error> {
          _=&mut signal=>break,
          terminated=&mut server.join=>return terminated?,
          _=async{
+          #[cfg(unix)]{reopen.recv().await;}
+          #[cfg(not(unix))]std::future::pending::<()>().await;
+         }=>{
+          let options=server.state.lock().unwrap().cfg.log.clone();
+          match log.update(&options,true){
+            Ok(())=>log.event("INF",format_args!("File log re-opened")),
+            Err(e)=>log.event("ERR",format_args!("Log reopen failed: {e}")),
+          }
+         }
+         _=async{
+          #[cfg(unix)]{ldm.recv().await;}
+          #[cfg(not(unix))]std::future::pending::<()>().await;
+         }=>server.begin_drain(),
+         _=async{
           #[cfg(unix)]{hup.recv().await;}
           #[cfg(not(unix))]std::future::pending::<()>().await;
          }=>{
           let result=tokio::task::spawn_blocking(Config::parse).await?;
           match result{
            Ok(Some(cfg))=>match server.reload(Options(cfg)){
-            Ok(())=>eprintln!("Reloaded server configuration"),
-            Err(e)=>eprintln!("Reload failed: {e}"),
+            Ok(())=>log.event("INF",format_args!("Reloaded server configuration")),
+            Err(e)=>log.event("ERR",format_args!("Reload failed: {e}")),
            }
-           Ok(None)=>eprintln!("Reload failed"),
-           Err(e)=>eprintln!("Reload failed: {e}"),
+           Ok(None)=>log.event("ERR",format_args!("Reload failed")),
+           Err(e)=>log.event("ERR",format_args!("Reload failed: {e}")),
           }
          }
         }
     }
-    server.shutdown().await
+    log.event("INF", format_args!("Initiating Shutdown..."));
+    server.shutdown().await?;
+    log.event("INF", format_args!("Server Exiting.."));
+    Ok(())
 }
 async fn shutdown_signal() {
     #[cfg(unix)]

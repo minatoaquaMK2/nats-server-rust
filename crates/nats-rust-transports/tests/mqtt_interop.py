@@ -25,7 +25,7 @@ WAIT = 7
 
 
 @asynccontextmanager
-async def broker(exe, directory, token, secure=False, ack_wait=None):
+async def broker(exe, directory, token, secure=False, ack_wait=None, hard_stop=False):
     tcp, port = ports()
     config = [f'listen: "{HOST}:{tcp}"', 'server_name: "mqtt-interop"',
               'jetstream { store_dir: "store" }', f'authorization {{ token: "{token}" }}']
@@ -49,7 +49,7 @@ async def broker(exe, directory, token, secure=False, ack_wait=None):
         yield tcp, port
     finally:
         if proc.returncode is None:
-            proc.terminate()
+            (proc.kill if hard_stop else proc.terminate)()
             try:
                 await asyncio.wait_for(proc.wait(), 5)
             except TimeoutError:
