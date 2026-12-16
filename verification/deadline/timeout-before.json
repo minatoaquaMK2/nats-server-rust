@@ -1,0 +1,96 @@
+{
+  "cases": {
+    "flow.close": {
+      "error": "server exited before ready (1)\nserver log: nats-server: unknown or unsupported field \"write_timeout\"",
+      "expected": {
+        "count": "one",
+        "event": "partial+closed",
+        "policy": "close",
+        "reason": "Slow Consumer (Write Deadline)"
+      },
+      "status": "CANDIDATE_ERROR"
+    },
+    "flow.default": {
+      "error": "server exited before ready (1)\nserver log: nats-server: unknown or unsupported field \"write_timeout\"",
+      "expected": {
+        "count": "one",
+        "event": "partial+closed",
+        "policy": null,
+        "reason": "Slow Consumer (Write Deadline)"
+      },
+      "status": "CANDIDATE_ERROR"
+    },
+    "flow.implicit": {
+      "error": "no client deadline event within the observation window",
+      "expected": {
+        "count": "one",
+        "event": "partial+closed",
+        "policy": null,
+        "reason": "Slow Consumer (Write Deadline)"
+      },
+      "status": "CANDIDATE_ERROR"
+    },
+    "flow.retry": {
+      "error": "server exited before ready (1)\nserver log: nats-server: unknown or unsupported field \"write_timeout\"",
+      "expected": {
+        "event": "resume",
+        "ordered_bytes": 6291460,
+        "policy": "retry"
+      },
+      "status": "CANDIDATE_ERROR"
+    },
+    "flow.stalled_retry": {
+      "error": "server exited before ready (1)\nserver log: nats-server: unknown or unsupported field \"write_timeout\"",
+      "expected": {
+        "count": "multiple",
+        "event": "partial+closed",
+        "policy": "retry",
+        "reason": "Slow Consumer (Write Deadline)"
+      },
+      "status": "CANDIDATE_ERROR"
+    },
+    "reload.close_restart": {
+      "error": "reload validation: got 1, expected 3",
+      "expected": 3,
+      "status": "CANDIDATE_ERROR"
+    },
+    "reload.explicit_default": {
+      "error": "reload validation: got 1, expected 0",
+      "expected": 0,
+      "status": "CANDIDATE_ERROR"
+    },
+    "reload.not_text": {
+      "actual": 1,
+      "expected": 1,
+      "status": "MATCH"
+    },
+    "reload.retry_restart": {
+      "error": "reload validation: got 1, expected 3",
+      "expected": 3,
+      "status": "CANDIDATE_ERROR"
+    },
+    "reload.unknown": {
+      "actual": 1,
+      "expected": 1,
+      "status": "MATCH"
+    },
+    "reload.wrong_case": {
+      "actual": 1,
+      "expected": 1,
+      "status": "MATCH"
+    }
+  },
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "65fbf18383b25b033bd8e71792068dd2e48dd109f776f50aaf2fd55d888106ee",
+  "scripts": {
+    "config_effects.py": "a1628a07267490ce5a368683174a22dfa2c44ca8988236cf5b89b797622de6ac",
+    "lifecycle.py": "49815bc8c7827fd35ec541fb629f0fd16756d37a6f94eb9daad3b6f4094b5957",
+    "ops_cases.py": "cec6c4dec2aeb878c75d482821dd1241a2bf1db575fc565cd50d600f8fb1db37",
+    "wire.py": "89682f83034854e46167aa0ab2408484131af65ffecdbda1d321c3bdbcb723dd",
+    "write_timeout.py": "213270926517ddd31985bb3a0b7289a40c4a85e8237d463fff1f9e66ad07cbf0"
+  },
+  "summary": {
+    "CANDIDATE_ERROR": 8,
+    "MATCH": 3
+  }
+}

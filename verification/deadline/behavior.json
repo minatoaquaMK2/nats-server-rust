@@ -1,0 +1,368 @@
+{
+  "schema": 2,
+  "harness_sha256": "827a7047c9f27175da2df1724050dd1d4f172afc01f3f1b3575dd92860ad4e0a",
+  "tag_object": "13a6ce7eca8cbbe13beb27d85e6c63ba3cbed3af",
+  "reference": "v2.15.4",
+  "commit": "0045630c9d65e23d6173642b071d4c5d78d0de87",
+  "oracle_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "eafd12760c72fd33d7cce55a1b609cde476c9277cbc6b10be5d3278d19516007",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "mode": "differential",
+  "cases": {
+    "behavior.no_nodes": {
+      "reference": {
+        "observed": [
+          404,
+          "text/plain",
+          {
+            "b64": "Tm8gUmFmdCBub2RlcyByZWdpc3RlcmVk"
+          }
+        ],
+        "elapsed_ms": 21
+      },
+      "candidate": {
+        "observed": [
+          404,
+          "text/plain",
+          {
+            "b64": "Tm8gUmFmdCBub2RlcyByZWdpc3RlcmVk"
+          }
+        ],
+        "elapsed_ms": 20
+      },
+      "verdict": "MATCH"
+    },
+    "behavior.queue_selection": {
+      "reference": {
+        "observed": {
+          "SendQ": {
+            "pending": 0
+          }
+        },
+        "elapsed_ms": 34
+      },
+      "candidate": {
+        "observed": {
+          "SendQ": {
+            "pending": 0
+          }
+        },
+        "elapsed_ms": 23
+      },
+      "verdict": "MATCH"
+    },
+    "behavior.process_telemetry": {
+      "reference": {
+        "observed": {
+          "metrics": [
+            "cpu",
+            "rss",
+            "tls_timeout",
+            "key_algorithms",
+            "requests",
+            "wire_volume"
+          ]
+        },
+        "elapsed_ms": 20
+      },
+      "candidate": {
+        "observed": {
+          "metrics": [
+            "cpu",
+            "rss",
+            "tls_timeout",
+            "key_algorithms",
+            "requests",
+            "wire_volume"
+          ]
+        },
+        "elapsed_ms": 26
+      },
+      "verdict": "MATCH"
+    },
+    "behavior.consumer_configuration": {
+      "reference": {
+        "observed": [
+          "CASE",
+          "C",
+          {
+            "_nats.req.level": "0",
+            "project": "monitor"
+          }
+        ],
+        "elapsed_ms": 46
+      },
+      "candidate": {
+        "observed": [
+          "CASE",
+          "C",
+          {
+            "_nats.req.level": "0",
+            "project": "monitor"
+          }
+        ],
+        "elapsed_ms": 42
+      },
+      "verdict": "MATCH"
+    },
+    "behavior.account_imports": {
+      "reference": {
+        "observed": {
+          "$SYS.REQ.ACCOUNT.PING.CONNZ": [
+            "$SYS.REQ.ACCOUNT.A.CONNZ",
+            false
+          ],
+          "$SYS.REQ.ACCOUNT.PING.STATZ": [
+            "$SYS.REQ.ACCOUNT.A.STATZ",
+            false
+          ],
+          "$SYS.REQ.SERVER.PING.CONNZ": [
+            "$SYS.REQ.ACCOUNT.A.CONNZ",
+            false
+          ],
+          "$SYS.REQ.USER.INFO": [
+            "$SYS.REQ.USER.A.INFO",
+            true
+          ]
+        },
+        "elapsed_ms": 36
+      },
+      "candidate": {
+        "observed": {
+          "$SYS.REQ.ACCOUNT.PING.CONNZ": [
+            "$SYS.REQ.ACCOUNT.A.CONNZ",
+            false
+          ],
+          "$SYS.REQ.ACCOUNT.PING.STATZ": [
+            "$SYS.REQ.ACCOUNT.A.STATZ",
+            false
+          ],
+          "$SYS.REQ.SERVER.PING.CONNZ": [
+            "$SYS.REQ.ACCOUNT.A.CONNZ",
+            false
+          ],
+          "$SYS.REQ.USER.INFO": [
+            "$SYS.REQ.USER.A.INFO",
+            true
+          ]
+        },
+        "elapsed_ms": 25
+      },
+      "verdict": "MATCH"
+    },
+    "behavior.tenant_connection_visibility": {
+      "reference": {
+        "observed": [
+          "CONNZ",
+          "STATZ",
+          "local-only",
+          "opt-in-user"
+        ],
+        "elapsed_ms": 23
+      },
+      "candidate": {
+        "observed": [
+          "CONNZ",
+          "STATZ",
+          "local-only",
+          "opt-in-user"
+        ],
+        "elapsed_ms": 25
+      },
+      "verdict": "MATCH"
+    },
+    "behavior.explicit_imports": {
+      "reference": {
+        "observed": {
+          "service": [
+            "answer",
+            "remote.answer"
+          ],
+          "stream": [
+            "feed.>",
+            "other.feed.>"
+          ]
+        },
+        "elapsed_ms": 19
+      },
+      "candidate": {
+        "observed": {
+          "service": [
+            "answer",
+            "remote.answer"
+          ],
+          "stream": [
+            "feed.>",
+            "other.feed.>"
+          ]
+        },
+        "elapsed_ms": 23
+      },
+      "verdict": "MATCH"
+    },
+    "behavior.active_cache": {
+      "reference": {
+        "observed": [
+          "no-interest",
+          "added",
+          "two-deliveries",
+          "auto-unsub",
+          "tenant-isolation",
+          "resubscribe",
+          "removed"
+        ],
+        "elapsed_ms": 23
+      },
+      "candidate": {
+        "observed": [
+          "no-interest",
+          "added",
+          "two-deliveries",
+          "auto-unsub",
+          "tenant-isolation",
+          "resubscribe",
+          "removed"
+        ],
+        "elapsed_ms": 26
+      },
+      "verdict": "MATCH"
+    },
+    "behavior.disable_sublist_cache": {
+      "reference": {
+        "observed": [
+          0,
+          0
+        ],
+        "elapsed_ms": 34
+      },
+      "candidate": {
+        "observed": [
+          0,
+          0.0
+        ],
+        "elapsed_ms": 22
+      },
+      "verdict": "MATCH"
+    },
+    "behavior.no_sublist_cache": {
+      "reference": {
+        "observed": [
+          0,
+          0
+        ],
+        "elapsed_ms": 35
+      },
+      "candidate": {
+        "observed": [
+          0,
+          0.0
+        ],
+        "elapsed_ms": 21
+      },
+      "verdict": "MATCH"
+    },
+    "behavior.wire_counter_route": {
+      "reference": {
+        "observed": {
+          "received": [
+            8,
+            240
+          ],
+          "sent": [
+            8,
+            240
+          ]
+        },
+        "elapsed_ms": 127
+      },
+      "candidate": {
+        "observed": {
+          "received": [
+            8,
+            240
+          ],
+          "sent": [
+            8,
+            240
+          ]
+        },
+        "elapsed_ms": 159
+      },
+      "verdict": "MATCH"
+    },
+    "behavior.wire_counter_gateway": {
+      "reference": {
+        "observed": {
+          "received": [
+            8,
+            240
+          ],
+          "sent": [
+            8,
+            240
+          ]
+        },
+        "elapsed_ms": 1101
+      },
+      "candidate": {
+        "observed": {
+          "received": [
+            8,
+            240
+          ],
+          "sent": [
+            8,
+            240
+          ]
+        },
+        "elapsed_ms": 118
+      },
+      "verdict": "MATCH"
+    },
+    "behavior.wire_counter_leaf": {
+      "reference": {
+        "observed": {
+          "received": [
+            8,
+            240
+          ],
+          "sent": [
+            8,
+            240
+          ]
+        },
+        "elapsed_ms": 157
+      },
+      "candidate": {
+        "observed": {
+          "received": [
+            8,
+            240
+          ],
+          "sent": [
+            8,
+            240
+          ]
+        },
+        "elapsed_ms": 130
+      },
+      "verdict": "MATCH"
+    }
+  },
+  "counts": {
+    "MATCH": 13
+  },
+  "by_suite": {
+    "behavior": {
+      "MATCH": 13
+    }
+  },
+  "monitor_behavior_sha256": "a87ccf216faee2d757612598a548065bfab1f0aca17955f220cf3d673d0c37e8",
+  "dependencies": {
+    "wire.py": "89682f83034854e46167aa0ab2408484131af65ffecdbda1d321c3bdbcb723dd",
+    "ops_cases.py": "cec6c4dec2aeb878c75d482821dd1241a2bf1db575fc565cd50d600f8fb1db37",
+    "topology_cases.py": "10f3b2bb30c59522a7c0d98364872dd9c8448bb1dc0ce0a8beca52e7011bb13e",
+    "js_cases.py": "d0580439ba76c99a61659033d080f99e479085f67e43f584ca69c204a525dfc7",
+    "parity.py": "e80a215c556e666aa2ee4e8dc56b28feb8112a7cd775d3a5ec687bfeac154070"
+  }
+}
