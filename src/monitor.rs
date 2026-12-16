@@ -218,7 +218,7 @@ pub fn report(b: &Broker, target: &str) -> Option<Value> {
         "/routez" => {
             let rows=b.routes.as_ref().filter(|r|!r.is_leaf() && !r.is_gateway()).map(|r|r.peers()).unwrap_or_default().into_iter().map(|p|{
     let start=DateTime::<Utc>::from(p.start);let last=DateTime::<Utc>::from(p.last_activity);
-    json!({"rid":p.rid,"remote_id":p.server_id,"remote_name":p.server_name,"did_solicit":p.dialed,"is_configured":p.dialed,
+    json!({"rid":p.rid,"remote_id":p.server_id,"remote_name":p.server_name,"did_solicit":p.dialed,"is_configured":p.configured,
       "ip":p.addr.ip().to_string(),"port":p.addr.port(),"start":start,"last_activity":last,"uptime":uptime(now-start),"idle":uptime(now-last),"pending_size":p.pending_bytes,
       "subscriptions":p.subscriptions,"in_msgs":p.in_msgs,"out_msgs":p.out_msgs,"in_bytes":p.in_bytes,"out_bytes":p.out_bytes})
    }).collect::<Vec<_>>();

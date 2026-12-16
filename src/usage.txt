@@ -22,5 +22,5 @@ Native Rust port targeting NATS v2.15.4 (partial, see compatibility notes)
         --tlsverify              Require client certificate
         --tlscacert <pem>        Verification CA bundle
         --cluster, --cluster_listen <URL>
-        --cluster_name <name>    Explicit, unpooled trusted loopback cluster
-        --routes <URLs>          Comma-separated loopback peers
+        --cluster_name <name>    Named, unpooled trusted loopback cluster
+        --routes <URLs>          Comma-separated loopback route seeds
