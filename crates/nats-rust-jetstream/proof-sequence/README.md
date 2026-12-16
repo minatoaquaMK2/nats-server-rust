@@ -42,9 +42,22 @@ On the original test computer the strict run stopped at **sandbox**. The
 documented, explicitly selected local experiment on reviewed source returned
 **tainted_selected_unit_verified**, not an assurance result. Exact type and
 con-ron replay succeeded, with zero proof holes. Both mutations failed during
-proof checking. A local diagnostic is not safe for untrusted input; the
-optional diagnostic mode deliberately exits 3 even when replay succeeds.
+proof checking. The distributed runner does not offer an uncontained diagnostic mode.
 Never interpret a tainted receipt as a clean proof or bypass CI on its basis.
 
 Proof scaffolding: Apache-2.0, based on the Anneal scalar starter,
 Copyright 2026 The Fuchsia Authors.
+
+## Independent inspection policy
+
+The strict default permits **no** experimental Anneal features. The pinned
+alpha capture currently declares three, so even a contained replay is not
+a strict production result. A separate, explicitly lower-assurance research
+policy permits only capture_alpha, mir_ast and mir_semantics:
+
+    python3 verify.py --contained-alpha-profile proof-run-alpha
+
+Both policies require the pinned tool, exact input and theorem checks,
+untainted OS containment, con-ron kernel replay, no proof holes, and semantic
+rejection of the isolated mutant(s). Neither accepts a sandbox setup failure
+or an uncontained replay as successful verification.

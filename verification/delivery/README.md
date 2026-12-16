@@ -45,3 +45,17 @@ The trace text in Proof.lean is checked against Captured.body_0. Optionally
 run emit-trace.py to regenerate the trace section when reviewing changes.
 Proof scaffold is adapted from the official pinned scalar starter
 (Copyright 2026 The Fuchsia Authors, Apache-2.0).
+
+## Independent inspection policy
+
+The strict default permits **no** experimental Anneal features. The pinned
+alpha capture currently declares three, so even a contained replay is not
+a strict production result. A separate, explicitly lower-assurance research
+policy permits only capture_alpha, mir_ast and mir_semantics:
+
+    python3 verify.py --contained-alpha-profile proof-run-alpha
+
+Both policies require the pinned tool, exact input and theorem checks,
+untainted OS containment, con-ron kernel replay, no proof holes, and semantic
+rejection of the isolated mutant(s). Neither accepts a sandbox setup failure
+or an uncontained replay as successful verification.
