@@ -1,6 +1,6 @@
 use crate::{
     accounts::{self, Account},
-    auth::{Auth, Permissions, DEFAULT_ACCOUNT},
+    auth::{Auth, Authority, Listener, Permissions, DEFAULT_ACCOUNT},
     fields::*,
 };
 use nats_conf::{Map, Value as V};
@@ -207,6 +207,40 @@ impl Config {
     pub fn requires_auth(&self) -> bool {
         self.auth.required()
     }
+    pub fn auth_for(&self, listener: Listener) -> &Arc<Auth> {
+        match listener {
+            Listener::Tcp => &self.auth,
+            Listener::WebSocket => self
+                .transports
+                .ws_auth
+                .policy
+                .as_ref()
+                .unwrap_or(&self.auth),
+            Listener::Mqtt => self
+                .transports
+                .mqtt_auth
+                .policy
+                .as_ref()
+                .unwrap_or(&self.auth),
+        }
+    }
+
+    pub fn auth_timeout_for(&self, listener: Listener) -> Duration {
+        match listener {
+            Listener::Tcp => None,
+            Listener::WebSocket => self.transports.ws_auth.timeout,
+            Listener::Mqtt => self.transports.mqtt_auth.timeout,
+        }
+        .unwrap_or(self.auth_timeout)
+    }
+
+    pub fn authority_for(&self, listener: Listener) -> Authority {
+        match listener {
+            Listener::Tcp => Authority::Inherited,
+            Listener::WebSocket => self.transports.ws_auth.authority,
+            Listener::Mqtt => self.transports.mqtt_auth.authority,
+        }
+    }
     pub fn load(path: &str) -> Res<Self> {
         let parsed = nats_conf::parse_file_with_checks(path).map_err(|e| e.to_string())?;
         let digest = format!(
@@ -263,7 +297,8 @@ impl Config {
                     .map(text)
                     .transpose()?
                     .unwrap_or_default();
-                auth.add(text(user)?, pass, false, DEFAULT_ACCOUNT, defaults.clone())?
+                auth.add(text(user)?, pass, false, DEFAULT_ACCOUNT, defaults.clone())?;
+                auth.simple_user = true;
             } else if field(a, &["pass", "password"]).is_some() {
                 return Err("password requires user".into());
             }
@@ -431,6 +466,7 @@ impl Config {
         {
             return Err("no_auth_user does not exist".into());
         }
+        self.transports.resolve_authorization(&self.auth)?;
         if self.max_line > i32::MAX as usize || self.max_connect_line > i32::MAX as usize {
             return Err(
                 "max_control_line and max_connect_line must fit a signed 32-bit integer".into(),
@@ -743,8 +779,14 @@ impl Config {
             let secret = pass
                 .or_else(|| auth.users.values().next().map(|l| l.secret.clone()))
                 .unwrap_or_default();
+            let allowed = auth.users.values().next().and_then(|l| l.allowed.clone());
+            let was_list = auth.has_user_list();
             auth.users.clear();
-            auth.add(u, secret, false, DEFAULT_ACCOUNT, permissions)?;
+            auth.add(u.clone(), secret, false, DEFAULT_ACCOUNT, permissions)?;
+            if let Some(login) = auth.users.get_mut(&u) {
+                login.allowed = allowed;
+            }
+            auth.simple_user = !was_list;
         } else if pass.is_some() {
             return Err("--pass requires --user".into());
         }

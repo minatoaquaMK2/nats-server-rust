@@ -2,13 +2,13 @@
 //! the same authenticated Broker as native clients. No socket back-channel,
 //! privileged internal user or second MQTT server is involved.
 use crate::{
-    auth::Principal,
+    auth::{Listener as AuthListener, Principal},
     broker::{Broker, Client},
     config::Config,
     proto::{Command, Connect, Publication},
     subject,
     transport_config::MqttOptions,
-    Session, Shared,
+    verify_login, Session, Shared,
 };
 use bytes::Bytes;
 use nats_rust_transports::{
@@ -26,7 +26,7 @@ use tokio::{
     io::AsyncWriteExt,
     net::{TcpListener, TcpStream},
     sync::{mpsc, Mutex, Notify},
-    time::{self, timeout, Instant},
+    time::{self, timeout, timeout_at, Instant},
 };
 
 #[path = "mqtt_store.rs"]
@@ -169,7 +169,13 @@ async fn serve(
     let pending = client.pending.clone();
     let queue = client.send_queue.clone();
     let stop = client.stop.clone();
-    let (id, _) = shared.lock().unwrap().register(client).ok_or_else(closed)?;
+    let (id, _) = {
+        let mut broker = shared.lock().unwrap();
+        if !Arc::ptr_eq(&cfg, &broker.cfg) {
+            return Err(closed());
+        }
+        broker.register(client).ok_or_else(closed)?
+    };
     let _guard = Session {
         shared: shared.clone(),
         id,
@@ -179,8 +185,9 @@ async fn serve(
         None => Box::new(stream),
     };
     let mut decoder = Decoder::new(cfg.max_payload);
-    let Packet::Connect(mut hello) = timeout(cfg.auth_timeout, decoder.next(&mut io)).await??
-    else {
+    // Begin the application authentication window only after TLS completes.
+    let expires = Instant::now() + cfg.auth_timeout_for(AuthListener::Mqtt);
+    let Packet::Connect(mut hello) = timeout_at(expires, decoder.next(&mut io)).await?? else {
         return Err(invalid());
     };
     if hello.protocol != Protocol::V4 || !hello.clean_session && hello.client_id.is_empty() {
@@ -205,9 +212,9 @@ async fn serve(
         opts.auth_token = login.password.clone();
         opts.pass = login.password;
     }
-    let auth = cfg.auth.clone();
-    let (identity, opts) =
-        tokio::task::spawn_blocking(move || (auth.authenticate(&opts, ""), opts)).await?;
+    let auth = cfg.auth_for(AuthListener::Mqtt).clone();
+    let (opts, identity) =
+        verify_login(opts, String::new(), auth, AuthListener::Mqtt, expires).await?;
     let Some(identity) = identity else {
         return write(&mut io, cfg.timeout, &[0x20, 2, 0, 5]).await;
     };
@@ -239,9 +246,12 @@ async fn serve(
             let stored = state.durable.view().map_err(|_| 3)?.get(&owner);
             // A client ID is not a credential. Same-account users with
             // different permissions must not inherit cached messages.
-            let token_protected = broker.cfg.auth.token.is_some();
+            let token_protected = broker.cfg.auth_for(AuthListener::Mqtt).token.is_some();
+            let authority = broker.cfg.authority_for(AuthListener::Mqtt);
             if stored.is_some_and(|s| {
-                s.principal != identity.name || s.token_protected != token_protected
+                s.principal != identity.name
+                    || s.token_protected != token_protected
+                    || s.authority != authority
             }) {
                 return Err(5);
             }
@@ -271,7 +281,7 @@ async fn serve(
                     .durable
                     .edit(|records| {
                         if persistent {
-                            records.add(&owner, identity.name.clone(), token_protected)
+                            records.add(&owner, identity.name.clone(), token_protected, authority)
                         } else {
                             records.remove(&owner);
                             Ok(())
@@ -424,15 +434,19 @@ fn durable_policy(cfg: &Config) -> bool {
 }
 
 fn stored_principal(cfg: &Config, account: &str, name: &str) -> Option<Arc<Principal>> {
+    let policy = cfg.auth_for(AuthListener::Mqtt);
     if name.is_empty()
-        && (cfg.auth.token.is_some() || cfg.auth.users.is_empty())
+        && (policy.token.is_some() || policy.users.is_empty())
         && account == crate::auth::DEFAULT_ACCOUNT
     {
         return Some(Arc::default());
     }
-    let user = cfg.auth.users.get(name)?;
-    (!user.nkey && cfg.auth.token.is_none() && user.identity.account == account)
-        .then(|| user.identity.clone())
+    let user = policy.users.get(name)?;
+    (!user.nkey
+        && policy.token.is_none()
+        && user.identity.account == account
+        && user.permits(AuthListener::Mqtt))
+    .then(|| user.identity.clone())
 }
 
 fn permitted_filter(cfg: &Config, identity: &Principal, patterns: &[String]) -> bool {
@@ -781,7 +795,10 @@ impl Connection {
                     let mut queued = Vec::new();
                     if let Some(sessions) = records.accounts.get_mut(&self.account) {
                         for (client_id, saved) in sessions.iter_mut() {
-                            if saved.token_protected != cfg.auth.token.is_some() {
+                            if saved.token_protected
+                                != cfg.auth_for(AuthListener::Mqtt).token.is_some()
+                                || saved.authority != cfg.authority_for(AuthListener::Mqtt)
+                            {
                                 continue;
                             }
                             let Some(principal) =

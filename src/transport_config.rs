@@ -1,7 +1,11 @@
 //! Broker-side TLS / WebSocket option conversion. Only explicitly supported
 //! options are accepted: never silently omit an access policy or TLS setting.
-use crate::config::listen;
 use crate::fields::{boolean, check, duration, object, required, strings, text, Res};
+use crate::{
+    auth::{Auth, Listener},
+    config::listen,
+    listener_auth::ListenerAuth,
+};
 use nats_conf::{Map, Value as V};
 use nats_rust_transports::{Tls, TlsConfig, TlsOptions, WsConfig};
 use std::collections::BTreeMap;
@@ -14,6 +18,8 @@ pub struct TransportOptions {
     pub tls: Option<Tls>,
     pub ws: Option<(String, u16, WsConfig)>,
     pub mqtt: Option<MqttOptions>,
+    pub ws_auth: ListenerAuth,
+    pub mqtt_auth: ListenerAuth,
 }
 
 // Reject ambiguous spellings like both "verify" and "Verify". Case folding
@@ -140,6 +146,9 @@ fn websocket(map: &Map, host: &str, max_payload: usize) -> Res<Option<(String, u
             "headers",
             "compression",
             "compress",
+            "authorization",
+            "authentication",
+            "no_auth_user",
         ],
     )?;
     let address = option(map, &["listen", "port"])?
@@ -207,9 +216,18 @@ impl TransportOptions {
         let mut tls = option(top, &["tls"])?
             .map(|v| load_tls(object(v)?))
             .transpose()?;
-        let ws = match option(top, &["websocket", "ws"])? {
-            Some(value) => websocket(object(value)?, default_host, max_payload)?,
-            None => None,
+        let (ws, ws_auth) = match option(top, &["websocket", "ws"])? {
+            Some(value) => {
+                let map = object(value)?;
+                let ws = websocket(map, default_host, max_payload)?;
+                let auth = if ws.is_some() {
+                    ListenerAuth::parse(map)?
+                } else {
+                    ListenerAuth::default()
+                };
+                (ws, auth)
+            }
+            None => (None, ListenerAuth::default()),
         };
         let mut enabled = None;
         let mut overrides = Map::new();
@@ -242,11 +260,36 @@ impl TransportOptions {
         } else if enabled == Some(true) || !overrides.is_empty() {
             tls = Some(load_tls(&overrides)?);
         }
-        let mqtt = match option(top, &["mqtt"])? {
-            Some(value) => mqtt(object(value)?, default_host)?,
-            None => None,
+        let (mqtt, mqtt_auth) = match option(top, &["mqtt"])? {
+            Some(value) => {
+                let map = object(value)?;
+                let mqtt = mqtt(map, default_host)?;
+                let auth = if mqtt.is_some() {
+                    ListenerAuth::parse(map)?
+                } else {
+                    ListenerAuth::default()
+                };
+                (mqtt, auth)
+            }
+            None => (None, ListenerAuth::default()),
         };
-        *self = Self { tls, ws, mqtt };
+        *self = Self {
+            tls,
+            ws,
+            mqtt,
+            ws_auth,
+            mqtt_auth,
+        };
+        Ok(())
+    }
+
+    pub fn resolve_authorization(&mut self, global: &Auth) -> Res<()> {
+        self.ws_auth
+            .resolve(global, Listener::WebSocket)
+            .map_err(|e| format!("websocket: {e}"))?;
+        self.mqtt_auth
+            .resolve(global, Listener::Mqtt)
+            .map_err(|e| format!("mqtt: {e}"))?;
         Ok(())
     }
 }
@@ -278,6 +321,9 @@ fn mqtt(map: &Map, default_host: &str) -> Res<Option<MqttOptions>> {
             "max_inflight",
             "reject_qos2_publish",
             "downgrade_qos2_subscribe",
+            "authorization",
+            "authentication",
+            "no_auth_user",
         ],
     )?;
     let address = option(map, &["listen", "port"])?
