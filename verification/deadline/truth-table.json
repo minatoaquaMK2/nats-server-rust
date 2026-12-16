@@ -1,0 +1,52 @@
+{
+  "method": "compiled exhaustive truth table; NOT Anneal",
+  "script_sha256": "eed2500e217f42191505f3ce4f28c4cb7e9e487eaa5a2f1335a4a70563f8cb89",
+  "compiler": "rustc 1.85.1 (4eb161250 2025-03-15) (built from a source tarball)",
+  "inputs": [
+    [
+      false,
+      false
+    ],
+    [
+      false,
+      true
+    ],
+    [
+      true,
+      false
+    ],
+    [
+      true,
+      true
+    ]
+  ],
+  "expected": [
+    "false",
+    "false",
+    "false",
+    "true"
+  ],
+  "production": {
+    "source_sha256": "9fb621b56929f125acb0f607f8b68f4babc9ec3d94eb565ae4c2b9a998d182d6",
+    "outputs": [
+      "false",
+      "false",
+      "false",
+      "true"
+    ],
+    "mismatches": []
+  },
+  "mutation": {
+    "source_sha256": "6e8d2ba47edf2837edc0b002cc621608a2d0625cd02682ab3bd1d30432fd7c98",
+    "outputs": [
+      "false",
+      "true",
+      "true",
+      "true"
+    ],
+    "mismatches": [
+      1,
+      2
+    ]
+  }
+}

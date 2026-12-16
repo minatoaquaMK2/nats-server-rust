@@ -2,6 +2,8 @@
 
 Independent, **partial** implementation targeting [nats-io/nats-server v2.15.4](https://github.com/nats-io/nats-server/tree/0045630c9d65e23d6173642b071d4c5d78d0de87) (peeled source commit `0045630c9d65e23d6173642b071d4c5d78d0de87`). Apache-2.0; see [NOTICE](NOTICE). The broker is Rust, not a Go sidecar, FFI binding, protocol forwarder, or fork of a Go binary. The reference executable is needed only for differential tests. This is **not a drop-in or production replacement**.
 
+**[Client write deadlines](verification/deadline/README.md)**: the default is to close on timeout. An explicit retry policy resumes only the unaccepted suffix after partial progress and closes on a stalled attempt.
+
 **[Client CONNECT limits and server properties](verification/config-behavior/README.md)**: a separate byte budget for CONNECT, reloadable tags and metadata in monitoring and SYS advisories, and tag-based filtering on supported system requests.
 
 **[Public stream backup and restore](parity/SNAPSHOT-TRANSFER.md)** · [tests and limitations](verification/snapshot-durable/README.md): standalone file-stream subset with optional portable explicit-ACK pull durables and one designated same-account receiver. No direct store import. The [earlier same-connection revision](verification/snapshot/README.md) predates this durable support.
