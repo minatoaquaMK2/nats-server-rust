@@ -75,6 +75,9 @@ impl Store {
         };
         Ok((Self { dir, _lock: l }, state))
     }
+    pub(crate) fn scratch(&self) -> io::Result<File> {
+        tempfile::tempfile_in(&self.dir)
+    }
     pub fn save(&self, state: &State) -> io::Result<()> {
         let mut durable = state.files();
         for stream in durable.streams.values_mut() {

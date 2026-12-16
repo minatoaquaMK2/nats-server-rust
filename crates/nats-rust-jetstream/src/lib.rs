@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Native single-node JetStream engine. No code from the Go runtime is used.
 mod flow;
+mod go_snapshot;
 mod sequence_step;
+mod snapshot;
 mod subject;
 mod transform;
 mod ttl;
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Message {
+    /// Zero for ordinary account routing; otherwise only the owning client.
+    pub target_client: u64,
     pub subject: String,
     pub original_subject: Option<String>,
     pub reply: Option<String>,
@@ -190,6 +194,7 @@ impl State {
 pub struct Engine {
     state: State,
     store: Store,
+    transfers: snapshot::Transfers,
     leader: String,
     api_total: u64,
     api_errors: u64,
@@ -207,6 +212,7 @@ impl Engine {
         let (store, state) = Store::open(store_dir.as_ref())?;
         Ok(Self {
             store,
+            transfers: snapshot::Transfers::default(),
             state,
             leader: "NATIVE-RUST".into(),
             api_total: 0,
@@ -262,6 +268,20 @@ impl Engine {
         headers: &[u8],
         payload: &[u8],
     ) -> Outcome {
+        self.publish_from(0, subject, reply, headers, payload)
+    }
+
+    pub fn publish_from(
+        &mut self,
+        owner: u64,
+        subject: &str,
+        reply: Option<&str>,
+        headers: &[u8],
+        payload: &[u8],
+    ) -> Outcome {
+        if let Some(x) = self.transfer(owner, subject, reply, headers, payload) {
+            return x;
+        }
         let api = subject.strip_prefix("$JS.API.");
         let ack = subject.strip_prefix("$JS.ACK.");
         let flow_control = subject.strip_prefix("$JS.FC.");
@@ -332,6 +352,7 @@ impl Engine {
         self.tick_at(now())
     }
     fn tick_at(&mut self, now: u64) -> Vec<Message> {
+        let mut transfers = self.transfers.poll();
         if self.fault.is_some()
             || !self.state.streams.values().any(|s| {
                 s.expiration_due(now)
@@ -340,13 +361,14 @@ impl Engine {
                         .any(|c| c.ready(&s.messages, now) || c.expired(now))
             })
         {
-            return vec![];
+            return transfers;
         }
         let before = self.state.files();
         self.state.expire(now);
         let out = self.state.pump(now);
         if self.persist(before) {
-            out
+            transfers.extend(out);
+            transfers
         } else {
             vec![]
         }

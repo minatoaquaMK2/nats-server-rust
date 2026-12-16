@@ -392,6 +392,9 @@ impl Broker {
     }
     pub fn remove(&mut self, id: u64) {
         if let Some(mut c) = self.clients.remove(&id) {
+            if let Some(e) = self.engines.get_mut(&c.identity.account) {
+                e.transfer_disconnect(id);
+            }
             self.log.event(
                 "DBG",
                 format_args!("{} - cid:{id} - Client connection closed", c.peer),
@@ -467,6 +470,10 @@ impl Broker {
         opts.sig = String::new();
         opts.jwt = String::new();
         if client.connected {
+            // A second CONNECT reuses the socket ID, not the prior transfer owner.
+            if let Some(e) = self.engines.get_mut(&client.identity.account) {
+                e.transfer_disconnect(id);
+            }
             client.clear(self.routes.as_ref(), &mut self.interest)
         }
         client.system = self.cfg.sys.as_ref() == Some(&identity.account);
@@ -640,19 +647,23 @@ impl Broker {
         }
     }
     fn update_interest(clients: &BTreeMap<u64, Client>, account: &str, e: &mut Engine) {
-        e.update_interest(|subj| {
-            clients.values().any(|c| {
-                c.identity.account == account
-                    && c.subs.values().any(|s| {
-                        subject::matches(&s.pattern, subj)
-                            && !c
-                                .identity
-                                .permissions
-                                .subscribe
-                                .denied(subj, s.queue.as_deref())
-                    })
-            })
-        })
+        fn interested(c: &Client, account: &str, subj: &str) -> bool {
+            c.identity.account == account
+                && c.subs.values().any(|s| {
+                    subject::matches(&s.pattern, subj)
+                        && !c
+                            .identity
+                            .permissions
+                            .subscribe
+                            .denied(subj, s.queue.as_deref())
+                })
+        }
+        e.update_interest(|s| clients.values().any(|c| interested(c, account, s)));
+        e.refresh_transfer_interest(|owner, s| {
+            clients
+                .get(&owner)
+                .is_some_and(|c| interested(c, account, s))
+        });
     }
     pub fn tick(&mut self) {
         let now = Instant::now();
@@ -677,10 +688,25 @@ impl Broker {
                 headers: msg.headers.into(),
                 payload: msg.payload.into(),
             };
-            self.dispatch(0, account, &p, msg.original_subject.as_deref(), None);
+            self.dispatch_inner(
+                0,
+                account,
+                &p,
+                msg.original_subject.as_deref(),
+                None,
+                msg.target_client,
+            );
         }
     }
     fn publish(&mut self, id: u64, acct: &str, p: &Publication) -> bool {
+        if Engine::is_transfer_frame(&p.subject) {
+            if let Some(e) = self.engines.get_mut(acct) {
+                let result =
+                    e.publish_from(id, &p.subject, p.reply.as_deref(), &p.headers, &p.payload);
+                self.generated(acct, result.messages);
+                return result.handled;
+            }
+        }
         if p.subject.starts_with("_R_.") {
             if let Some(r) = self.responses.remove(&(acct.into(), p.subject.clone())) {
                 if r.expires > Instant::now() {
@@ -707,7 +733,7 @@ impl Broker {
         }
         if let Some(e) = self.engines.get_mut(acct) {
             Self::update_interest(&self.clients, acct, e);
-            let result = e.publish(&p.subject, p.reply.as_deref(), &p.headers, &p.payload);
+            let result = e.publish_from(id, &p.subject, p.reply.as_deref(), &p.headers, &p.payload);
             sent |= result.handled;
             self.generated(acct, result.messages);
         }
@@ -776,6 +802,17 @@ impl Broker {
         wire: Option<&str>,
         remote: Option<&[String]>,
     ) -> bool {
+        self.dispatch_inner(from, account, p, wire, remote, 0)
+    }
+    fn dispatch_inner(
+        &mut self,
+        from: u64,
+        account: &str,
+        p: &Publication,
+        wire: Option<&str>,
+        remote: Option<&[String]>,
+        target: u64,
+    ) -> bool {
         let mut groups: HashMap<String, Vec<(u64, String)>> = HashMap::new();
         let mut recipients = Vec::new();
         let candidates = self.interest.lookup(
@@ -785,6 +822,11 @@ impl Broker {
             self.cfg.disable_sublist_cache,
         );
         for (cid, sid) in candidates.iter() {
+            // The cached lookup is account-wide; transfers are connection-local.
+            // Filter after the lookup so ordinary delivery retains the full set.
+            if target != 0 && *cid != target {
+                continue;
+            }
             let Some(c) = self.clients.get(cid) else {
                 continue;
             };
@@ -808,7 +850,7 @@ impl Broker {
             }
         }
         let mut sent = false;
-        if remote.is_none() {
+        if target == 0 && remote.is_none() {
             if let Some(r) = &self.routes {
                 let count = groups
                     .iter()

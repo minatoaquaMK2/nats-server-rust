@@ -110,6 +110,30 @@ fn pass(config: &Value, s: &str) -> bool {
     true
 }
 impl Consumer {
+    pub(crate) fn valid_for_snapshot(&self, last: u64, first: u64) -> bool {
+        let floor_limit = if self.config["deliver_policy"] == "by_start_sequence" {
+            self.config["opt_start_seq"]
+                .as_u64()
+                .unwrap_or(first)
+                .saturating_sub(1)
+                .max(last)
+        } else {
+            last
+        };
+        self.cursor <= floor_limit
+            && self.floor <= self.delivery
+            && self.stream_floor <= self.cursor
+            && self.pending.len() <= 65_536
+            && self.pending.iter().all(|(&seq, p)| {
+                seq > 0
+                    && seq <= last
+                    && p.first_delivery > 0
+                    && p.first_delivery <= self.delivery
+                    && p.deliveries > 0
+            })
+            && self.skips.len() <= 65_536
+            && self.skips.iter().all(|seq| *seq > 0 && *seq <= last)
+    }
     pub fn new(config: Value, stream: &Stream, now: u64) -> Self {
         let mut skips = BTreeSet::new();
         let start = stream.first().saturating_sub(1);
@@ -401,6 +425,7 @@ impl Consumer {
                     self.advance_floor();
                 }
                 out.push(Message {
+                    target_client: 0,
                     subject: req.reply.clone(),
                     original_subject: Some(record.subject.clone()),
                     reply: Some(ack),
