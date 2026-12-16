@@ -1,0 +1,73 @@
+{
+  "binary_sha256": {
+    "go": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+    "rust": "8209987ec6000063f7c28efb4af7fa2a094ccd5101c5ab2ab5350fa3d8a6abdb"
+  },
+  "client_versions": {
+    "nats-py": "2.17.0",
+    "aiohttp": "3.14.5",
+    "paho-mqtt": "2.1.0"
+  },
+  "harness_sha256": {
+    "client_interop.py": "ead867a3303051f0965a18731bf92af20fb6e2606c029b29d45b7827b801f008",
+    "mqtt_interop.py": "b4ebe6d567d95d75eae2b2e98c0a7c9f67eae7700ee29ce8ba8095c5d0b4f1f3",
+    "transport_boundaries.py": "b8bf45cdcbd6dc1a94c10b3bbcd01534e8a76a54b93ef53b4e2eb96bf603b669"
+  },
+  "payload_bytes_each_way": 196864,
+  "release_client_runs": {
+    "go": {
+      "tls_ws": [
+        8,
+        8,
+        8
+      ],
+      "mqtt": [
+        9,
+        9,
+        9
+      ]
+    },
+    "rust": {
+      "tls_ws": [
+        8,
+        8,
+        8
+      ],
+      "mqtt": [
+        9,
+        9,
+        9
+      ]
+    }
+  },
+  "wire_cases": {
+    "transport.tls_after_info": "MATCH",
+    "transport.tls_first": "MATCH",
+    "transport.websocket": "MATCH",
+    "transport.websocket_tls": "MATCH",
+    "mqtt.bridge_qos0": "MATCH",
+    "mqtt.bridge_qos1": "MATCH",
+    "mqtt.bridge_qos2": "MATCH",
+    "mqtt.subscribe": "MATCH",
+    "mqtt.retained": "MATCH"
+  },
+  "config_admission_differences": [
+    "tls_certificate_mapping",
+    "tls_mixed_plaintext",
+    "ws_custom_response_headers",
+    "ws_compression",
+    "ws_separate_authorization",
+    "mqtt_separate_authorization"
+  ],
+  "non_clean_session": {
+    "go": {
+      "accepted": true,
+      "reason": "Success"
+    },
+    "rust": {
+      "accepted": false,
+      "reason": "Client identifier not valid"
+    }
+  },
+  "scope": "Standalone clean MQTT sessions. Retained snapshots are Rust-local. Repeated runs are not additional features; wire cases are a subset of the full parity harness."
+}

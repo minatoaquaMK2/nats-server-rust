@@ -1,0 +1,78 @@
+{
+  "sha256": {
+    "go": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+    "rust": "8209987ec6000063f7c28efb4af7fa2a094ccd5101c5ab2ab5350fa3d8a6abdb"
+  },
+  "config": {
+    "tls_minimum_13": {
+      "go": true,
+      "rust": true
+    },
+    "tls_info_fallback": {
+      "go": true,
+      "rust": true
+    },
+    "tls_optional_client_auth": {
+      "go": true,
+      "rust": true
+    },
+    "tls_certificate_mapping": {
+      "go": true,
+      "rust": false
+    },
+    "tls_mixed_plaintext": {
+      "go": true,
+      "rust": false
+    },
+    "tls_missing_server_key": {
+      "go": false,
+      "rust": false
+    },
+    "ws_requires_explicit_security_mode": {
+      "go": false,
+      "rust": false
+    },
+    "ws_origin_policy": {
+      "go": true,
+      "rust": true
+    },
+    "ws_origin_wrong_scheme": {
+      "go": false,
+      "rust": false
+    },
+    "ws_custom_response_headers": {
+      "go": true,
+      "rust": false
+    },
+    "ws_compression": {
+      "go": true,
+      "rust": false
+    },
+    "ws_separate_authorization": {
+      "go": true,
+      "rust": false
+    },
+    "mqtt_requires_jetstream": {
+      "go": false,
+      "rust": false
+    },
+    "mqtt_ack_settings": {
+      "go": true,
+      "rust": true
+    },
+    "mqtt_separate_authorization": {
+      "go": true,
+      "rust": false
+    }
+  },
+  "non_clean": {
+    "go": {
+      "accepted": true,
+      "reason": "Success"
+    },
+    "rust": {
+      "accepted": false,
+      "reason": "Client identifier not valid"
+    }
+  }
+}

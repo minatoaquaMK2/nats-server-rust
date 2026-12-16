@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Check the production MIR theorem and two independently captured negative controls.
 
-The normal path requires a clean contained receipt. An explicitly selected
-local diagnostic on reviewed files is never a passing assurance gate (exit 3).
+Both profiles require a clean contained receipt. The optional contained-alpha
+inspection profile admits exactly three experimental features, not taint.
 """
 import argparse
 import hashlib
@@ -26,24 +26,18 @@ def require(condition, reason):
         raise SystemExit(reason)
 
 
-def run(tool, output, name, request, local):
+def run(tool, output, name, request):
     receipt = output / f"{name}.json"
     cmd = [tool, "verify", "--request", request, "--color", "never",
            "--receipt-out", receipt, "--artifacts", output / f"{name}-artifacts"]
-    if local:
-        cmd.append("--allow-unsandboxed-elaboration")
     proc = subprocess.run(cmd, check=False)
     require(receipt.exists(), f"{name}: no receipt, tool exit {proc.returncode}")
     result = json.loads(receipt.read_text())
     require(result["schema_version"] == 3, "unsupported receipt schema")
     if result.get("phase") == "sandbox":
         raise SystemExit("Containment unavailable. No assurance result.")
-    if local:
-        require(result["taint_reasons"] == ["unsandboxed_elaboration"] and
-                result["elaboration_sandbox"] == "none", "unexpected diagnostic environment")
-    else:
-        require(not result["taint_reasons"] and result["elaboration_sandbox"] in SANDBOXES,
-                "containment not established")
+    require(result["taint_reasons"] == [] and result["elaboration_sandbox"] in SANDBOXES,
+            "containment not established")
     return proc.returncode, result
 
 
@@ -51,8 +45,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("output", type=Path, help="fresh output directory")
     p.add_argument("--tool", default="cargo-anneal")
-    p.add_argument("--local-diagnostic", action="store_true",
-                   help="only for audited local inputs: no elaborator containment; exits 3")
+    p.add_argument("--contained-alpha-profile", action="store_true",
+                     help="admit only capture_alpha, mir_ast, mir_semantics; still require "
+                          "OS containment, an untainted receipt and kernel replay")
     args = p.parse_args()
     version = subprocess.check_output([args.tool, "--version"], text=True).split()[-1]
     require(version == PIN, f"expected cargo-anneal {PIN}; got {version}")
@@ -63,9 +58,8 @@ def main():
     src = here.parent / SOURCE
     original = src.read_bytes()
     sha = hashlib.sha256(original).hexdigest()
-    rc, result = run(args.tool, output, "production", request, args.local_diagnostic)
-    status = "tainted_selected_unit_verified" if args.local_diagnostic else "selected_unit_verified"
-    require(rc == 0 and result["status"] == status, f"production: {result['status']}")
+    rc, result = run(args.tool, output, "production", request)
+    require(rc == 0 and result["status"] == "selected_unit_verified", f"production: {result['status']}")
     require(result["scope"] == {"kind": "selected_unit", "roots": [ENTRY]}, "wrong scope")
     require([r["path"] for r in result["selected"]] == [ENTRY], "wrong selected unit")
     require(result["sources"] == [{"relative_path": SOURCE, "sha256": sha}], "source mismatch")
@@ -73,6 +67,21 @@ def main():
     require(audit["replay"] and audit["exactType"] and not audit["sorryDeclarations"],
             "missing exact kernel replay or proof contains a hole")
     require("con-ron" in audit["kernelsPassed"], "expected con-ron replay")
+    lean = {m: hashlib.sha256((here / f"{m}.lean").read_bytes()).hexdigest()
+            for m in ("Spec", "Proof")}
+    require({s["module"]: s["sourceSha256"] for s in audit["sources"]
+          if s["module"] in lean} == lean, "verified Lean inputs differ")
+    require(audit["theorem"] == "Proof.verify" and audit["expected"] == "Expected.claim"
+         and audit["specification"] == "Spec.specs"
+         and audit["canonicalRoot"] == "Trusted.MirSemantics.UnitTheorem",
+         "wrong theorem or specification")
+    inspect = [args.tool, "inspect", output / "production.json", "--require-containment",
+               "--require-untainted", "--require-kernel-replay", "1",
+               "--allowed-axioms", "Quot.sound,propext", "--section", "summary"]
+    if args.contained_alpha_profile:
+        inspect.append("--allow-anneal-unstable=capture_alpha,mir_ast,mir_semantics")
+    require(subprocess.run(inspect).returncode == 0, "inspection policy rejected receipt")
+    print("Inspection policy:", "contained alpha" if args.contained_alpha_profile else "strict")
     for name, (good, bad, evidence) in MUTATIONS.items():
         d = output / f"{name}-input"
         mutated = d / SOURCE
@@ -87,7 +96,7 @@ def main():
             (d / path).write_bytes((here / path).read_bytes())
         fixture = d / "request.json"
         fixture.write_text(json.dumps(tpl, indent=2) + "\n")
-        rc, rejected = run(args.tool, output, name, fixture, args.local_diagnostic)
+        rc, rejected = run(args.tool, output, name, fixture)
         require(rc == 1 and rejected["status"] == "proof_failed" and
                 rejected["phase"] in {"compile-Proof", "audit"} and
                 "Proof.lean" in rejected["detail"] and evidence in rejected["detail"],
@@ -95,9 +104,6 @@ def main():
         print(f"Negative control {name}: rejected during proof checking.")
     require(src.read_bytes() == original, "production input changed")
     print(f"Source {sha}; actual replay kernels: {audit['kernelsPassed']}.")
-    if args.local_diagnostic:
-        print("TAINTED local experiment. Not a passing assurance gate.")
-        raise SystemExit(3)
     print("Contained selected-unit verification and both mutation checks passed.")
 
 

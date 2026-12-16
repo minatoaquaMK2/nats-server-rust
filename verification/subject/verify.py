@@ -42,6 +42,9 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--tool", default="cargo-anneal", help="path to pinned cargo-anneal")
     cli.add_argument("output", type=Path, help="fresh output directory")
+    cli.add_argument("--contained-alpha-profile", action="store_true",
+                     help="admit only capture_alpha, mir_ast, mir_semantics; still require "
+                          "OS containment, an untainted receipt and kernel replay")
     args = cli.parse_args()
     version = subprocess.check_output([args.tool, "--version"], text=True).strip()
     gate(version.split()[-1] == VERSION, f"expected {VERSION}; got {version}")
@@ -71,10 +74,21 @@ def main():
          "exact statement kernel replay not demonstrated")
     kernels = set(audit.get("kernelsPassed", []))
     gate("con-ron" in kernels, "expected pinned con-ron kernel replay")
-    subprocess.run([
-        args.tool, "inspect", output / "production.json", "--require-containment",
-        "--require-untainted", "--require-kernel-replay", "1", "--section", "summary",
-    ], check=True)
+    lean = {m: hashlib.sha256((here / f"{m}.lean").read_bytes()).hexdigest()
+            for m in ("Spec", "Proof")}
+    gate({s["module"]: s["sourceSha256"] for s in audit["sources"]
+          if s["module"] in lean} == lean, "verified Lean inputs differ")
+    gate(audit["theorem"] == "Proof.verify" and audit["expected"] == "Expected.claim"
+         and audit["specification"] == "Spec.specs"
+         and audit["canonicalRoot"] == "Trusted.MirSemantics.UnitTheorem",
+         "wrong theorem or specification")
+    inspect = [args.tool, "inspect", output / "production.json", "--require-containment",
+               "--require-untainted", "--require-kernel-replay", "1",
+               "--allowed-axioms", "propext", "--section", "summary"]
+    if args.contained_alpha_profile:
+        inspect.append("--allow-anneal-unstable=capture_alpha,mir_ast,mir_semantics")
+    gate(subprocess.run(inspect).returncode == 0, "inspection policy rejected receipt")
+    print("Inspection policy:", "contained alpha" if args.contained_alpha_profile else "strict")
 
     # Change one outcome in an isolated copy, never in the product file.
     mutation = output / "mutation"
@@ -96,6 +110,7 @@ def main():
     gate(code == 1 and rejected.get("status") == "proof_failed"
          and rejected.get("phase") in {"compile-Proof", "audit"}
          and rejected.get("elaboration_sandbox") in SANDBOXES
+         and rejected.get("taint_reasons") == []
          and "Proof.lean" in rejected.get("detail", "")
          and "rfl" in rejected.get("detail", ""),
          f"wanted theorem rejection, observed {rejected.get('status')} / {rejected.get('phase')}")
