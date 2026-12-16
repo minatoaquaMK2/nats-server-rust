@@ -46,9 +46,24 @@ async def server(binary, *options, listen=None):
                     proc.kill()
                     await asyncio.to_thread(proc.wait)
 
+async def subscription_barrier(client):
+    # nats-py 2.17 queues SUB in _pending, but flush() can send a PING
+    # directly ahead of that queue. Wait until a same-client message behind
+    # all subscriptions has actually traversed the server. Application
+    # publications still use a separate client and the original assertions.
+    topic = client.new_inbox()
+    ready = await client.subscribe(topic)
+    try:
+        await client.publish(topic, b"ready")
+        marker = await ready.next_msg(timeout=1)
+        if marker.subject != topic or marker.data != b"ready":
+            raise AssertionError("unexpected subscription readiness marker")
+    finally:
+        await ready.unsubscribe()
+
 async def wildcard_binary(pub, sub):
     a = await sub.subscribe("pycore.wild.*")
-    await sub.flush()
+    await subscription_barrier(sub)
     await pub.publish("pycore.wild.one", b"line\r\n\0\xff")
     await pub.publish("pycore.wild.one.two", b"not matched")
     await pub.flush()
@@ -67,7 +82,7 @@ async def headers_request(pub, sub):
         await msg.respond(msg.data + b"/ok")
     a = await sub.subscribe("pycore.request", cb=echo)
     b = await sub.subscribe("pycore.header")
-    await sub.flush()
+    await subscription_barrier(sub)
     answer = await pub.request("pycore.request", b"hello", timeout=2)
     assert answer.data == b"hello/ok"
     await pub.publish("pycore.header", b"body", headers={"X-Test": "yes"})
@@ -92,8 +107,8 @@ async def queues(pub, sub, third):
             complete.set()
     workers = [await c.subscribe("pycore.queue", queue="workers", cb=worker) for c in (sub, third)]
     fanout = await sub.subscribe("pycore.queue")
-    await sub.flush()
-    await third.flush()
+    await subscription_barrier(sub)
+    await subscription_barrier(third)
     for i in range(12):
         await pub.publish("pycore.queue", str(i).encode())
     await pub.flush()
@@ -129,6 +144,8 @@ async def run(binary):
     return bool(failures)
 
 if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("official client tests rely on Python assertions")
     p = argparse.ArgumentParser()
     p.add_argument("server")
     args = p.parse_args()

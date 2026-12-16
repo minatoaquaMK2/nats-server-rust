@@ -548,7 +548,7 @@ impl Routes {
     /// Omit groups already served locally. Use publish_weighted before
     /// committing to a local queue winner if peers can compete with locals.
     pub fn publish_skipping(&self, p: Publication, local_groups: &[String]) -> bool {
-        self.select(p, local_groups, &HashMap::new()).0
+        self.select(p, local_groups, &HashMap::new()).0 != 0
     }
 
     /// Select local and remote queue members with the same per-member weight.
@@ -560,6 +560,17 @@ impl Routes {
         p: Publication,
         local_counts: &HashMap<String, usize>,
     ) -> (bool, BTreeSet<String>) {
+        let (sent, groups) = self.publish_counted(p, local_counts);
+        (sent != 0, groups)
+    }
+
+    /// As publish_weighted, with the number of frames admitted to peer
+    /// writers. Multiple subscriptions on one peer still count as one frame.
+    pub fn publish_counted(
+        &self,
+        p: Publication,
+        local_counts: &HashMap<String, usize>,
+    ) -> (usize, BTreeSet<String>) {
         self.select(p, &[], local_counts)
     }
 
@@ -568,10 +579,10 @@ impl Routes {
         mut p: Publication,
         local_groups: &[String],
         local_counts: &HashMap<String, usize>,
-    ) -> (bool, BTreeSet<String>) {
+    ) -> (usize, BTreeSet<String>) {
         let mut sent_groups = BTreeSet::new();
         if p.payload.len().saturating_add(p.headers.len()) > self.0.inner.config.max_payload {
-            return (false, sent_groups);
+            return (0, sent_groups);
         }
         let state = self.0.inner.state();
         let mut selected: BTreeMap<&str, Vec<String>> = BTreeMap::new();
@@ -581,7 +592,7 @@ impl Routes {
                 || gateway::reserved(&p.subject)
                 || p.reply.as_deref().is_some_and(gateway::reserved)
             {
-                return (false, sent_groups);
+                return (0, sent_groups);
             }
             let now = Instant::now();
             let config = &self.0.inner.config;
@@ -644,7 +655,7 @@ impl Routes {
                 selected.entry(id).or_default().push(group.into());
             }
         }
-        let mut sent = false;
+        let mut sent = 0;
         for (id, queues) in selected {
             let peer = &state.peers[id];
             if let Ok(frame) = wire::message(
@@ -660,7 +671,7 @@ impl Routes {
                             .get()
                             .saturating_add((p.headers.len() + p.payload.len()) as u64),
                     );
-                    sent = true;
+                    sent += 1;
                     sent_groups.extend(queues);
                 }
             }

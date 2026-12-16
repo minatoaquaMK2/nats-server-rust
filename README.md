@@ -2,6 +2,8 @@
 
 Independent, **partial** implementation targeting [nats-io/nats-server v2.15.4](https://github.com/nats-io/nats-server/tree/0045630c9d65e23d6173642b071d4c5d78d0de87) (peeled source commit `0045630c9d65e23d6173642b071d4c5d78d0de87`). Apache-2.0; see [NOTICE](NOTICE). The broker is Rust, not a Go sidecar, FFI binding, protocol forwarder, or fork of a Go binary. The reference executable is needed only for differential tests. This is **not a drop-in or production replacement**.
 
+**Standalone monitoring update**: [current scope and reproduction](verification/monitor/README.md) · [11/13 sampled field shapes](parity/MONITOR_INCREMENT.md) · [13 separate behavior checks](verification/monitor/behavior.json). Two schema differences and the five existing baseline failures remain. Prior results below identify the earlier CLI checkpoint.
+
 ## Try it locally
 
 Linux x86-64 was tested using Rust 1.85.1, Cargo, a C compiler and build tools for AWS-LC. The server has both a CLI and an embeddable Tokio API. Use an isolated test machine and a fresh data directory. The sample listens on loopback, with **no authentication**. Upstream-style CLI defaults can bind all interfaces. Do not expose the HTTP monitoring listener, which is unauthenticated.
@@ -42,7 +44,7 @@ Tracing is disabled by default. `-V` and `-VV` expose application message data i
 | JetStream | Standalone memory/file streams, consumers, retention, acknowledgements, selected KV/object operations and restart recovery | No Raft, quorum, distributed failover or direct upstream file-store compatibility. Explicit offline conversion is a separate utility. Snapshot writes are synchronous. Local mirror/transform support covers selected cases only |
 | Transports | TLS, mTLS, WebSocket, WSS, MQTT 3.1.1, QoS 0/1/2 and retained messages | [Bounded local MQTT session resumption](crates/nats-rust-transports/MQTT-PERSISTENT.md). No distributed session state or complete upstream transport options |
 | Topology | TCP routes with [single-seed discovery](verification/route-mesh.json), leaf and gateway paths exercised with real Go peers | **Trusted loopback only**. Legacy unpooled by default; explicit equal-size pools, one seed per dialer. No compression. Leaf or reciprocal gateway pair: one link topology, global account only. No TLS or auth on these inter-server links. No simultaneous topologies or clustered JetStream |
-| Observability | HTTP/HTTPS monitoring, logging, native CPU sampling, selected system requests and connection advisories | Incomplete [schemas](parity/MONITOR_RESULT.md), event and logging coverage. No Go runtime emulation |
+| Observability | HTTP/HTTPS monitoring, logging, native CPU sampling, selected system requests and connection advisories | Incomplete [schemas](parity/MONITOR_INCREMENT.md), event and logging coverage. No Go runtime emulation |
 
 **Loopback routing:** an explicitly configured seed can announce additional route endpoints on the same numeric loopback IP and unprivileged ports. These are trusted development links only. Traffic between two spokes survives seed replacement because they establish a direct connection. This is not replicated message storage or JetStream leader failover. See the [protocol boundaries](crates/nats-rust-routes/README.md).
 

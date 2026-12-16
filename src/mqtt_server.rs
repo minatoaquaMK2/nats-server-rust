@@ -167,6 +167,7 @@ async fn serve(
     );
     client.mqtt = true;
     let pending = client.pending.clone();
+    let queue = client.send_queue.clone();
     let stop = client.stop.clone();
     let (id, _) = shared.lock().unwrap().register(client).ok_or_else(closed)?;
     let _guard = Session {
@@ -323,6 +324,7 @@ async fn serve(
         }
         let mut expires = keep.map(|d| Instant::now() + d);
         loop {
+            let mut _writing = None;
             let frames = tokio::select! {
                 _=stop.notified() => return Err(closed()),
                 _=wait(expires) => return Err(io::ErrorKind::TimedOut.into()),
@@ -337,6 +339,7 @@ async fn serve(
                 }
                 bytes=rx.recv() => {
                     let bytes=bytes.ok_or_else(closed)?;
+                    _writing = Some(queue.begin_write());
                     pending.fetch_sub(bytes.len(),Ordering::Relaxed);
                     connection.delivery(bytes)?.into_iter().collect()
                 }

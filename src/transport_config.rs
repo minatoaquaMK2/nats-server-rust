@@ -6,6 +6,8 @@ use nats_conf::{Map, Value as V};
 use nats_rust_transports::{Tls, TlsConfig, TlsOptions, WsConfig};
 use std::time::Duration;
 
+pub const DEFAULT_TLS_TIMEOUT: Duration = Duration::from_secs(2);
+
 #[derive(Clone, Default)]
 pub struct TransportOptions {
     pub tls: Option<Tls>,
@@ -101,7 +103,7 @@ fn load_tls(map: &Map) -> Res<Tls> {
         timeout: option(map, &["timeout"])?
             .map(duration)
             .transpose()?
-            .unwrap_or(Duration::from_secs(2)),
+            .unwrap_or(DEFAULT_TLS_TIMEOUT),
     };
     Tls::with_options(&config, extra).map_err(|e| format!("TLS configuration: {e}"))
 }

@@ -22,6 +22,7 @@ pub struct Config {
     pub max_line: usize,
     pub max_pending: usize,
     pub max_subs: usize,
+    pub disable_sublist_cache: bool,
     pub max_clients: usize,
     pub max_tokens: usize,
     pub auth: Arc<Auth>,
@@ -68,6 +69,7 @@ impl Default for Config {
             max_line: 4096,
             max_pending: 64 << 20,
             max_subs: 0,
+            disable_sublist_cache: false,
             max_clients: 65536,
             max_tokens: 0,
             auth: Arc::default(),
@@ -136,6 +138,8 @@ const KEYS: &[&str] = &[
     "max_control_line",
     "max_pending",
     "max_subscriptions",
+    "disable_sublist_cache",
+    "no_sublist_cache",
     "max_subs",
     "max_connections",
     "max_conn",
@@ -273,6 +277,9 @@ impl Config {
                 "max_control_line" => c.max_line = number(v)?,
                 "max_pending" => c.max_pending = number(v)?,
                 "max_subscriptions" | "max_subs" => c.max_subs = number(v)?,
+                "disable_sublist_cache" | "no_sublist_cache" => {
+                    c.disable_sublist_cache = boolean(v)?
+                }
                 "max_connections" | "max_conn" => c.max_clients = number(v)?,
                 "max_subscription_tokens" | "max_sub_tokens" => c.max_tokens = number(v)?,
                 "ping_interval" => c.ping_interval = duration(v)?,
