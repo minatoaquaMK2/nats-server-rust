@@ -1,0 +1,146 @@
+{
+  "schema": 2,
+  "harness_sha256": "827a7047c9f27175da2df1724050dd1d4f172afc01f3f1b3575dd92860ad4e0a",
+  "tag_object": "13a6ce7eca8cbbe13beb27d85e6c63ba3cbed3af",
+  "reference": "v2.15.4",
+  "commit": "0045630c9d65e23d6173642b071d4c5d78d0de87",
+  "oracle_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "b748d3f2f428c2b192c542898f9a0bb79453a668371e70856502d84896de8e42",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "mode": "differential",
+  "cases": {
+    "pull_bytes.count_completion": {
+      "reference": {
+        "observed": {
+          "body_and_header_cost": "exact",
+          "completion": 409,
+          "count": 2,
+          "remainder": "positive"
+        },
+        "elapsed_ms": 42
+      },
+      "candidate": {
+        "observed": {
+          "body_and_header_cost": "exact",
+          "completion": 409,
+          "count": 2,
+          "remainder": "positive"
+        },
+        "elapsed_ms": 27
+      },
+      "verdict": "MATCH"
+    },
+    "pull_bytes.exact_exhaustion": {
+      "reference": {
+        "observed": {
+          "first": 1,
+          "next_request": 2,
+          "zero_budget_terminal_frames": 0
+        },
+        "elapsed_ms": 36
+      },
+      "candidate": {
+        "observed": {
+          "first": 1,
+          "next_request": 2,
+          "zero_budget_terminal_frames": 0
+        },
+        "elapsed_ms": 28
+      },
+      "verdict": "MATCH"
+    },
+    "pull_bytes.too_small": {
+      "reference": {
+        "observed": {
+          "initial_remaining_count": 2,
+          "partial_remaining_bytes": 73,
+          "partial_remaining_count": 1,
+          "retry_cursor": 2,
+          "too_small": 409
+        },
+        "elapsed_ms": 41
+      },
+      "candidate": {
+        "observed": {
+          "initial_remaining_count": 2,
+          "partial_remaining_bytes": 73,
+          "partial_remaining_count": 1,
+          "retry_cursor": 2,
+          "too_small": 409
+        },
+        "elapsed_ms": 36
+      },
+      "verdict": "MATCH"
+    },
+    "pull_bytes.remaining_on_expiry": {
+      "reference": {
+        "observed": {
+          "bytes_cost_exact": true,
+          "expired": 408,
+          "pending_batch": 2
+        },
+        "elapsed_ms": 498
+      },
+      "candidate": {
+        "observed": {
+          "bytes_cost_exact": true,
+          "expired": 408,
+          "pending_batch": 2
+        },
+        "elapsed_ms": 475
+      },
+      "verdict": "MATCH"
+    },
+    "pull_bytes.headers_only": {
+      "reference": {
+        "observed": {
+          "completion": 409,
+          "headers_only": true,
+          "original_bytes": 1024,
+          "projected_body": 0
+        },
+        "elapsed_ms": 23
+      },
+      "candidate": {
+        "observed": {
+          "completion": 409,
+          "headers_only": true,
+          "original_bytes": 1024,
+          "projected_body": 0
+        },
+        "elapsed_ms": 27
+      },
+      "verdict": "MATCH"
+    },
+    "pull_bytes.independent_requests": {
+      "reference": {
+        "observed": {
+          "first_status": "too small",
+          "requests": 2,
+          "second_seq": 1,
+          "second_status": "complete"
+        },
+        "elapsed_ms": 109
+      },
+      "candidate": {
+        "observed": {
+          "first_status": "too small",
+          "requests": 2,
+          "second_seq": 1,
+          "second_status": "complete"
+        },
+        "elapsed_ms": 146
+      },
+      "verdict": "MATCH"
+    }
+  },
+  "counts": {
+    "MATCH": 6
+  },
+  "by_suite": {
+    "pull_bytes": {
+      "MATCH": 6
+    }
+  },
+  "byte_budget_probe_sha256": "6acdaece61c5d3e1a7c54ed9c28ecb046b129da132ec9073945430b36518c588"
+}

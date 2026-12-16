@@ -1,0 +1,220 @@
+{
+  "schema": 2,
+  "harness_sha256": "827a7047c9f27175da2df1724050dd1d4f172afc01f3f1b3575dd92860ad4e0a",
+  "tag_object": "13a6ce7eca8cbbe13beb27d85e6c63ba3cbed3af",
+  "reference": "v2.15.4",
+  "commit": "0045630c9d65e23d6173642b071d4c5d78d0de87",
+  "oracle_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "86fa0c3ea2979ee3d591af1b2169bb490445049542d810bf40c972ff4e88d6cd",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "mode": "differential",
+  "cases": {
+    "level.read_headers": {
+      "reference": {
+        "observed": {
+          "absent": "accepted",
+          "empty": "accepted",
+          "explicit": "accepted",
+          "first_ok": "accepted",
+          "first_reject": "412/10185",
+          "float": "412/10185",
+          "future": "412/10185",
+          "lowercase": "accepted",
+          "malformed": "412/10185",
+          "negative": "accepted",
+          "other_key": "accepted",
+          "overflow": "412/10185",
+          "plus": "accepted",
+          "prefix_spaces": "accepted",
+          "signed_floor": "accepted",
+          "spaces": "accepted",
+          "tab": "412/10185",
+          "trailing_space": "412/10185",
+          "underflow": "412/10185"
+        },
+        "elapsed_ms": 72
+      },
+      "candidate": {
+        "observed": {
+          "absent": "accepted",
+          "empty": "accepted",
+          "explicit": "accepted",
+          "first_ok": "accepted",
+          "first_reject": "412/10185",
+          "float": "412/10185",
+          "future": "412/10185",
+          "lowercase": "accepted",
+          "malformed": "412/10185",
+          "negative": "accepted",
+          "other_key": "accepted",
+          "overflow": "412/10185",
+          "plus": "accepted",
+          "prefix_spaces": "accepted",
+          "signed_floor": "accepted",
+          "spaces": "accepted",
+          "tab": "412/10185",
+          "trailing_space": "412/10185",
+          "underflow": "412/10185"
+        },
+        "elapsed_ms": 96
+      },
+      "verdict": "MATCH"
+    },
+    "level.management_reads": {
+      "reference": {
+        "observed": {
+          "CONSUMER.INFO.CASE.C": [
+            "consumer_info",
+            5,
+            412,
+            10185
+          ],
+          "CONSUMER.LIST.CASE": [
+            "consumer_list",
+            5,
+            412,
+            10185
+          ],
+          "CONSUMER.NAMES.CASE": [
+            "consumer_names",
+            5,
+            412,
+            10185
+          ],
+          "INFO": [
+            "account_info",
+            5,
+            412,
+            10185
+          ],
+          "STREAM.INFO.CASE": [
+            "stream_info",
+            5,
+            412,
+            10185
+          ],
+          "STREAM.LIST": [
+            "stream_list",
+            5,
+            412,
+            10185
+          ],
+          "STREAM.MSG.GET.CASE": [
+            "stream_msg_get",
+            5,
+            412,
+            10185
+          ],
+          "STREAM.NAMES": [
+            "stream_names",
+            5,
+            412,
+            10185
+          ]
+        },
+        "elapsed_ms": 181
+      },
+      "candidate": {
+        "observed": {
+          "CONSUMER.INFO.CASE.C": [
+            "consumer_info",
+            5,
+            412,
+            10185
+          ],
+          "CONSUMER.LIST.CASE": [
+            "consumer_list",
+            5,
+            412,
+            10185
+          ],
+          "CONSUMER.NAMES.CASE": [
+            "consumer_names",
+            5,
+            412,
+            10185
+          ],
+          "INFO": [
+            "account_info",
+            5,
+            412,
+            10185
+          ],
+          "STREAM.INFO.CASE": [
+            "stream_info",
+            5,
+            412,
+            10185
+          ],
+          "STREAM.LIST": [
+            "stream_list",
+            5,
+            412,
+            10185
+          ],
+          "STREAM.MSG.GET.CASE": [
+            "stream_msg_get",
+            5,
+            412,
+            10185
+          ],
+          "STREAM.NAMES": [
+            "stream_names",
+            5,
+            412,
+            10185
+          ]
+        },
+        "elapsed_ms": 90
+      },
+      "verdict": "MATCH"
+    },
+    "level.direct_get": {
+      "reference": {
+        "observed": {
+          "accepted_record_length": 256,
+          "direct_get": 412,
+          "last_by_subject": 412
+        },
+        "elapsed_ms": 26
+      },
+      "candidate": {
+        "observed": {
+          "accepted_record_length": 256,
+          "direct_get": 412,
+          "last_by_subject": 412
+        },
+        "elapsed_ms": 27
+      },
+      "verdict": "MATCH"
+    },
+    "level.read_precedence": {
+      "reference": {
+        "observed": {
+          "consumer_empty": 10185,
+          "consumer_nonempty": 10038,
+          "stream_bad_json": 10185
+        },
+        "elapsed_ms": 53
+      },
+      "candidate": {
+        "observed": {
+          "consumer_empty": 10185,
+          "consumer_nonempty": 10038,
+          "stream_bad_json": 10185
+        },
+        "elapsed_ms": 61
+      },
+      "verdict": "MATCH"
+    }
+  },
+  "counts": {
+    "MATCH": 4
+  },
+  "by_suite": {
+    "level": {
+      "MATCH": 4
+    }
+  },
+  "level_probe_sha256": "82b5f1cfc9ea899fb7a754d881732597af49a502950d8f566388d03abe16d178"
+}

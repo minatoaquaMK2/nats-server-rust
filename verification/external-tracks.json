@@ -1,0 +1,18 @@
+{
+  "raw-filestore-lab": {
+    "scope": "Detached read/write fixtures on stopped synthetic Go raw stores only; ordinary server raw reopen is unsupported, not implied by public archive transfer.",
+    "required": ["exact local experiment source bundle or commit", "Go release SHA-256", "candidate SHA-256", "synthetic stopped copy", "independent scoped replay"]
+  },
+  "mixed-go-raft": {
+    "scope": "Detached Go protocol experiment, distinct from mixed Core NATS routes and from stock restarted JetStream failover.",
+    "required": ["exact detached source bundle or commit", "binary hashes", "ordered application and quorum witnesses"]
+  },
+  "openraft": {
+    "scope": "Independent native replication/storage proof-of-concept, not regular Rust server or drop-in Go Raft compatibility.",
+    "required": ["exact detached source bundle or commit", "native executable hash", "fresh isolated multi-process harness"]
+  },
+  "anneal-mac": {
+    "scope": "No proof is run by this entrypoint. Strict formal verification is a separate contained Mac mini guest run on exact source, toolchain, theorem and mutation.",
+    "required": ["pinned Anneal CLI and archive hashes", "source hashes", "separate strict clean proof and prescribed rejection", "Mac mini guest repeat evidence"]
+  }
+}

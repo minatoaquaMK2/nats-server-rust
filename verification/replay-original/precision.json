@@ -1,0 +1,168 @@
+{
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "b748d3f2f428c2b192c542898f9a0bb79453a668371e70856502d84896de8e42",
+  "source_sha256": "0dd1e03711152ee2eb23196ab19cf90e91388c055aa4254f8472eff30fdb7b28",
+  "helper_sha256": "dec8f805b8ad6b26e7574f84eb17ddd108ba9f84b6690e9eb5f26de81acde5c3",
+  "rows": [
+    {
+      "round": 1,
+      "case": "short_gaps",
+      "go": {
+        "messages": 8,
+        "preserved_short_history": true
+      },
+      "go_timing": {
+        "stored_ms": 118,
+        "delivered_ms": 122
+      },
+      "rust": {
+        "messages": 8,
+        "preserved_short_history": true
+      },
+      "rust_timing": {
+        "stored_ms": 124,
+        "delivered_ms": 136
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "independent_core",
+      "go": {
+        "independent_core_completed_before_historical_message": true
+      },
+      "go_timing": {
+        "core_ms": 2,
+        "historic_ms": 433
+      },
+      "rust": {
+        "independent_core_completed_before_historical_message": true
+      },
+      "rust_timing": {
+        "core_ms": 3,
+        "historic_ms": 433
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "short_gaps",
+      "go": {
+        "messages": 8,
+        "preserved_short_history": true
+      },
+      "go_timing": {
+        "stored_ms": 116,
+        "delivered_ms": 121
+      },
+      "rust": {
+        "messages": 8,
+        "preserved_short_history": true
+      },
+      "rust_timing": {
+        "stored_ms": 118,
+        "delivered_ms": 127
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "independent_core",
+      "go": {
+        "independent_core_completed_before_historical_message": true
+      },
+      "go_timing": {
+        "core_ms": 2,
+        "historic_ms": 432
+      },
+      "rust": {
+        "independent_core_completed_before_historical_message": true
+      },
+      "rust_timing": {
+        "core_ms": 6,
+        "historic_ms": 430
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "short_gaps",
+      "go": {
+        "messages": 8,
+        "preserved_short_history": true
+      },
+      "go_timing": {
+        "stored_ms": 117,
+        "delivered_ms": 122
+      },
+      "rust": {
+        "messages": 8,
+        "preserved_short_history": true
+      },
+      "rust_timing": {
+        "stored_ms": 120,
+        "delivered_ms": 129
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "independent_core",
+      "go": {
+        "independent_core_completed_before_historical_message": true
+      },
+      "go_timing": {
+        "core_ms": 2,
+        "historic_ms": 437
+      },
+      "rust": {
+        "independent_core_completed_before_historical_message": true
+      },
+      "rust_timing": {
+        "core_ms": 2,
+        "historic_ms": 433
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 4,
+      "case": "short_gaps",
+      "go": {
+        "messages": 8,
+        "preserved_short_history": true
+      },
+      "go_timing": {
+        "stored_ms": 116,
+        "delivered_ms": 120
+      },
+      "rust": {
+        "messages": 8,
+        "preserved_short_history": true
+      },
+      "rust_timing": {
+        "stored_ms": 119,
+        "delivered_ms": 127
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 4,
+      "case": "independent_core",
+      "go": {
+        "independent_core_completed_before_historical_message": true
+      },
+      "go_timing": {
+        "core_ms": 2,
+        "historic_ms": 434
+      },
+      "rust": {
+        "independent_core_completed_before_historical_message": true
+      },
+      "rust_timing": {
+        "core_ms": 2,
+        "historic_ms": 433
+      },
+      "status": "MATCH"
+    }
+  ]
+}

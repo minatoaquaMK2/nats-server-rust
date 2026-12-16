@@ -1,0 +1,40 @@
+{
+  "rust_sha256": "03066cacfcb813e72deff01d4e2df8be8f75301e3cc61c47dd83d2678901bc69",
+  "nats_py": "2.17.0",
+  "fixture_sha256": "38414b7454ce53e60af886865567986cf242f754812a99f472ba126a4e6b4cf2",
+  "rows": [
+    {
+      "round": 1,
+      "observed": {
+        "receipt_boundary": "terminal_restore_ack_then_sigkill",
+        "default": "native-v1",
+        "explicit_go_error": 10063,
+        "attempt_after_restore": 3,
+        "ack_floor": 1
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 2,
+      "observed": {
+        "receipt_boundary": "terminal_restore_ack_then_sigkill",
+        "default": "native-v1",
+        "explicit_go_error": 10063,
+        "attempt_after_restore": 3,
+        "ack_floor": 1
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 3,
+      "observed": {
+        "receipt_boundary": "terminal_restore_ack_then_sigkill",
+        "default": "native-v1",
+        "explicit_go_error": 10063,
+        "attempt_after_restore": 3,
+        "ack_floor": 1
+      },
+      "status": "PASS"
+    }
+  ]
+}

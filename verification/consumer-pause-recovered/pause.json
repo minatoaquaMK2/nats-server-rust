@@ -1,0 +1,387 @@
+{
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "f09052513e372ca9325440795172c1454ebbf8d49688737c433744f7bea40dd6",
+  "source_sha256": "efcaf1208a32d313ea0c5f15fe01109850abeb04820b7193603d294042c6b60d",
+  "helper_sha256": "b1ab8e186b7351f86e82e8adf85ed21459bc1aa463b70b2c8c750198d841edc8",
+  "nats_py": "2.17.0",
+  "rows": [
+    {
+      "round": 1,
+      "case": "manual",
+      "go": {
+        "transitions": [
+          true,
+          false
+        ],
+        "first_seq": 1,
+        "ack_floor": 1
+      },
+      "rust": {
+        "transitions": [
+          true,
+          false
+        ],
+        "first_seq": 1,
+        "ack_floor": 1
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "timer",
+      "go": {
+        "automatic": true,
+        "once_only": true,
+        "deadline_retained": true,
+        "first_seq": 1
+      },
+      "rust": {
+        "automatic": true,
+        "once_only": true,
+        "deadline_retained": true,
+        "first_seq": 1
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "push_heartbeat",
+      "go": {
+        "heartbeat": 100,
+        "data_after_resume": 1
+      },
+      "rust": {
+        "heartbeat": 100,
+        "data_after_resume": 1
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "pull_status",
+      "go": {
+        "no_wait": 404,
+        "heartbeat": 100,
+        "expires": 408,
+        "last_delivered": 0
+      },
+      "rust": {
+        "no_wait": 404,
+        "heartbeat": 100,
+        "expires": 408,
+        "last_delivered": 0
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "ordinary_update",
+      "go": {
+        "normal_updates": 3,
+        "retained_pause": true,
+        "epoch_different_from_zero": true
+      },
+      "rust": {
+        "normal_updates": 3,
+        "retained_pause": true,
+        "epoch_different_from_zero": true
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "cancelled_pull",
+      "go": {
+        "cancelled_inbox_advanced_cursor": false,
+        "first_seq": 1
+      },
+      "rust": {
+        "cancelled_inbox_advanced_cursor": false,
+        "first_seq": 1
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "ack_redelivery",
+      "go": {
+        "ack_while_paused": 1,
+        "retry_after_resume": 2,
+        "attempt": 2
+      },
+      "rust": {
+        "ack_while_paused": 1,
+        "retry_after_resume": 2,
+        "attempt": 2
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "sigkill_restart",
+      "go": {
+        "durable_deadline": true,
+        "stale_waiters": 0,
+        "first_seq": 1
+      },
+      "rust": {
+        "durable_deadline": true,
+        "stale_waiters": 0,
+        "first_seq": 1
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "manual",
+      "go": {
+        "transitions": [
+          true,
+          false
+        ],
+        "first_seq": 1,
+        "ack_floor": 1
+      },
+      "rust": {
+        "transitions": [
+          true,
+          false
+        ],
+        "first_seq": 1,
+        "ack_floor": 1
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "timer",
+      "go": {
+        "automatic": true,
+        "once_only": true,
+        "deadline_retained": true,
+        "first_seq": 1
+      },
+      "rust": {
+        "automatic": true,
+        "once_only": true,
+        "deadline_retained": true,
+        "first_seq": 1
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "push_heartbeat",
+      "go": {
+        "heartbeat": 100,
+        "data_after_resume": 1
+      },
+      "rust": {
+        "heartbeat": 100,
+        "data_after_resume": 1
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "pull_status",
+      "go": {
+        "no_wait": 404,
+        "heartbeat": 100,
+        "expires": 408,
+        "last_delivered": 0
+      },
+      "rust": {
+        "no_wait": 404,
+        "heartbeat": 100,
+        "expires": 408,
+        "last_delivered": 0
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "ordinary_update",
+      "go": {
+        "normal_updates": 3,
+        "retained_pause": true,
+        "epoch_different_from_zero": true
+      },
+      "rust": {
+        "normal_updates": 3,
+        "retained_pause": true,
+        "epoch_different_from_zero": true
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "cancelled_pull",
+      "go": {
+        "cancelled_inbox_advanced_cursor": false,
+        "first_seq": 1
+      },
+      "rust": {
+        "cancelled_inbox_advanced_cursor": false,
+        "first_seq": 1
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "ack_redelivery",
+      "go": {
+        "ack_while_paused": 1,
+        "retry_after_resume": 2,
+        "attempt": 2
+      },
+      "rust": {
+        "ack_while_paused": 1,
+        "retry_after_resume": 2,
+        "attempt": 2
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "sigkill_restart",
+      "go": {
+        "durable_deadline": true,
+        "stale_waiters": 0,
+        "first_seq": 1
+      },
+      "rust": {
+        "durable_deadline": true,
+        "stale_waiters": 0,
+        "first_seq": 1
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "manual",
+      "go": {
+        "transitions": [
+          true,
+          false
+        ],
+        "first_seq": 1,
+        "ack_floor": 1
+      },
+      "rust": {
+        "transitions": [
+          true,
+          false
+        ],
+        "first_seq": 1,
+        "ack_floor": 1
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "timer",
+      "go": {
+        "automatic": true,
+        "once_only": true,
+        "deadline_retained": true,
+        "first_seq": 1
+      },
+      "rust": {
+        "automatic": true,
+        "once_only": true,
+        "deadline_retained": true,
+        "first_seq": 1
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "push_heartbeat",
+      "go": {
+        "heartbeat": 100,
+        "data_after_resume": 1
+      },
+      "rust": {
+        "heartbeat": 100,
+        "data_after_resume": 1
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "pull_status",
+      "go": {
+        "no_wait": 404,
+        "heartbeat": 100,
+        "expires": 408,
+        "last_delivered": 0
+      },
+      "rust": {
+        "no_wait": 404,
+        "heartbeat": 100,
+        "expires": 408,
+        "last_delivered": 0
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "ordinary_update",
+      "go": {
+        "normal_updates": 3,
+        "retained_pause": true,
+        "epoch_different_from_zero": true
+      },
+      "rust": {
+        "normal_updates": 3,
+        "retained_pause": true,
+        "epoch_different_from_zero": true
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "cancelled_pull",
+      "go": {
+        "cancelled_inbox_advanced_cursor": false,
+        "first_seq": 1
+      },
+      "rust": {
+        "cancelled_inbox_advanced_cursor": false,
+        "first_seq": 1
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "ack_redelivery",
+      "go": {
+        "ack_while_paused": 1,
+        "retry_after_resume": 2,
+        "attempt": 2
+      },
+      "rust": {
+        "ack_while_paused": 1,
+        "retry_after_resume": 2,
+        "attempt": 2
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "sigkill_restart",
+      "go": {
+        "durable_deadline": true,
+        "stale_waiters": 0,
+        "first_seq": 1
+      },
+      "rust": {
+        "durable_deadline": true,
+        "stale_waiters": 0,
+        "first_seq": 1
+      },
+      "status": "MATCH"
+    }
+  ]
+}

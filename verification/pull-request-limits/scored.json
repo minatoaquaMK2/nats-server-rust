@@ -1,0 +1,1357 @@
+{
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "ffc6d3a9dc81c9473c456eaf28911e1287fddaf9a6ff5280082db435fb141c21",
+  "nats_py": "2.17.0",
+  "fixture_sha256": "c4c78d65a681650dee0b833cb4b6bea6f9cc487366876f12691685f14e7e6c72",
+  "helper_sha256": "b1ab8e186b7351f86e82e8adf85ed21459bc1aa463b70b2c8c750198d841edc8",
+  "rows": [
+    {
+      "round": 1,
+      "case": "batch",
+      "go": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 2"
+        },
+        "legacy_count": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 2"
+        },
+        "exact_batch": [
+          1,
+          2
+        ],
+        "resume": [
+          3
+        ],
+        "final": [
+          3,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 2"
+        },
+        "legacy_count": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 2"
+        },
+        "exact_batch": [
+          1,
+          2
+        ],
+        "resume": [
+          3
+        ],
+        "final": [
+          3,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "expires",
+      "go": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestExpires of 250ms"
+        },
+        "exact": 1,
+        "omitted": 2,
+        "timed_out": {
+          "Status": "408",
+          "Description": "Request Timeout",
+          "Nats-Pending-Messages": "1",
+          "Nats-Pending-Bytes": "0"
+        },
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestExpires of 250ms"
+        },
+        "exact": 1,
+        "omitted": 2,
+        "timed_out": {
+          "Status": "408",
+          "Description": "Request Timeout",
+          "Nats-Pending-Messages": "1",
+          "Nats-Pending-Bytes": "0"
+        },
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "bytes",
+      "go": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestMaxBytes of 4096"
+        },
+        "record_too_big": "Message Size Exceeds MaxBytes",
+        "normal_completion": "Batch Completed",
+        "budget_after_count_is_exact": true,
+        "omitted_budget": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestMaxBytes of 4096"
+        },
+        "record_too_big": "Message Size Exceeds MaxBytes",
+        "normal_completion": "Batch Completed",
+        "budget_after_count_is_exact": true,
+        "omitted_budget": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "precedence",
+      "go": {
+        "precedence": [
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestBatch of 2"
+          },
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 250ms"
+          },
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestMaxBytes of 4096"
+          }
+        ],
+        "bad_input_status": "400",
+        "good": 1,
+        "final": [
+          1,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "precedence": [
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestBatch of 2"
+          },
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 250ms"
+          },
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestMaxBytes of 4096"
+          }
+        ],
+        "bad_input_status": "400",
+        "good": 1,
+        "final": [
+          1,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "duration_format",
+      "go": {
+        "formats": [
+          {
+            "limit_ns": 1234000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1.234ms"
+          },
+          {
+            "limit_ns": 1250000000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1.25s"
+          },
+          {
+            "limit_ns": 60300004005,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1m0.300004005s"
+          },
+          {
+            "limit_ns": 3661000000000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1h1m1s"
+          },
+          {
+            "limit_ns": 3600000000001,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1h0m0.000000001s"
+          }
+        ]
+      },
+      "rust": {
+        "formats": [
+          {
+            "limit_ns": 1234000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1.234ms"
+          },
+          {
+            "limit_ns": 1250000000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1.25s"
+          },
+          {
+            "limit_ns": 60300004005,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1m0.300004005s"
+          },
+          {
+            "limit_ns": 3661000000000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1h1m1s"
+          },
+          {
+            "limit_ns": 3600000000001,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1h0m0.000000001s"
+          }
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "waiting_unchanged",
+      "go": {
+        "ordinary_wait_bound": {
+          "Status": "409",
+          "Description": "Exceeded MaxWaiting"
+        },
+        "existing_waiter_received": 1,
+        "quota_reusable": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "ordinary_wait_bound": {
+          "Status": "409",
+          "Description": "Exceeded MaxWaiting"
+        },
+        "existing_waiter_received": 1,
+        "quota_reusable": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "ack_then_next",
+      "go": {
+        "chained_pull": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 1"
+        },
+        "resume": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "chained_pull": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 1"
+        },
+        "resume": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "batch",
+      "go": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 2"
+        },
+        "legacy_count": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 2"
+        },
+        "exact_batch": [
+          1,
+          2
+        ],
+        "resume": [
+          3
+        ],
+        "final": [
+          3,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 2"
+        },
+        "legacy_count": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 2"
+        },
+        "exact_batch": [
+          1,
+          2
+        ],
+        "resume": [
+          3
+        ],
+        "final": [
+          3,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "expires",
+      "go": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestExpires of 250ms"
+        },
+        "exact": 1,
+        "omitted": 2,
+        "timed_out": {
+          "Status": "408",
+          "Description": "Request Timeout",
+          "Nats-Pending-Messages": "1",
+          "Nats-Pending-Bytes": "0"
+        },
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestExpires of 250ms"
+        },
+        "exact": 1,
+        "omitted": 2,
+        "timed_out": {
+          "Status": "408",
+          "Description": "Request Timeout",
+          "Nats-Pending-Messages": "1",
+          "Nats-Pending-Bytes": "0"
+        },
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "bytes",
+      "go": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestMaxBytes of 4096"
+        },
+        "record_too_big": "Message Size Exceeds MaxBytes",
+        "normal_completion": "Batch Completed",
+        "budget_after_count_is_exact": true,
+        "omitted_budget": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestMaxBytes of 4096"
+        },
+        "record_too_big": "Message Size Exceeds MaxBytes",
+        "normal_completion": "Batch Completed",
+        "budget_after_count_is_exact": true,
+        "omitted_budget": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "precedence",
+      "go": {
+        "precedence": [
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestBatch of 2"
+          },
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 250ms"
+          },
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestMaxBytes of 4096"
+          }
+        ],
+        "bad_input_status": "400",
+        "good": 1,
+        "final": [
+          1,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "precedence": [
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestBatch of 2"
+          },
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 250ms"
+          },
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestMaxBytes of 4096"
+          }
+        ],
+        "bad_input_status": "400",
+        "good": 1,
+        "final": [
+          1,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "duration_format",
+      "go": {
+        "formats": [
+          {
+            "limit_ns": 1234000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1.234ms"
+          },
+          {
+            "limit_ns": 1250000000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1.25s"
+          },
+          {
+            "limit_ns": 60300004005,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1m0.300004005s"
+          },
+          {
+            "limit_ns": 3661000000000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1h1m1s"
+          },
+          {
+            "limit_ns": 3600000000001,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1h0m0.000000001s"
+          }
+        ]
+      },
+      "rust": {
+        "formats": [
+          {
+            "limit_ns": 1234000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1.234ms"
+          },
+          {
+            "limit_ns": 1250000000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1.25s"
+          },
+          {
+            "limit_ns": 60300004005,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1m0.300004005s"
+          },
+          {
+            "limit_ns": 3661000000000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1h1m1s"
+          },
+          {
+            "limit_ns": 3600000000001,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1h0m0.000000001s"
+          }
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "waiting_unchanged",
+      "go": {
+        "ordinary_wait_bound": {
+          "Status": "409",
+          "Description": "Exceeded MaxWaiting"
+        },
+        "existing_waiter_received": 1,
+        "quota_reusable": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "ordinary_wait_bound": {
+          "Status": "409",
+          "Description": "Exceeded MaxWaiting"
+        },
+        "existing_waiter_received": 1,
+        "quota_reusable": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "ack_then_next",
+      "go": {
+        "chained_pull": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 1"
+        },
+        "resume": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "chained_pull": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 1"
+        },
+        "resume": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "batch",
+      "go": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 2"
+        },
+        "legacy_count": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 2"
+        },
+        "exact_batch": [
+          1,
+          2
+        ],
+        "resume": [
+          3
+        ],
+        "final": [
+          3,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 2"
+        },
+        "legacy_count": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 2"
+        },
+        "exact_batch": [
+          1,
+          2
+        ],
+        "resume": [
+          3
+        ],
+        "final": [
+          3,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "expires",
+      "go": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestExpires of 250ms"
+        },
+        "exact": 1,
+        "omitted": 2,
+        "timed_out": {
+          "Status": "408",
+          "Description": "Request Timeout",
+          "Nats-Pending-Messages": "1",
+          "Nats-Pending-Bytes": "0"
+        },
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestExpires of 250ms"
+        },
+        "exact": 1,
+        "omitted": 2,
+        "timed_out": {
+          "Status": "408",
+          "Description": "Request Timeout",
+          "Nats-Pending-Messages": "1",
+          "Nats-Pending-Bytes": "0"
+        },
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "bytes",
+      "go": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestMaxBytes of 4096"
+        },
+        "record_too_big": "Message Size Exceeds MaxBytes",
+        "normal_completion": "Batch Completed",
+        "budget_after_count_is_exact": true,
+        "omitted_budget": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestMaxBytes of 4096"
+        },
+        "record_too_big": "Message Size Exceeds MaxBytes",
+        "normal_completion": "Batch Completed",
+        "budget_after_count_is_exact": true,
+        "omitted_budget": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "precedence",
+      "go": {
+        "precedence": [
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestBatch of 2"
+          },
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 250ms"
+          },
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestMaxBytes of 4096"
+          }
+        ],
+        "bad_input_status": "400",
+        "good": 1,
+        "final": [
+          1,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "precedence": [
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestBatch of 2"
+          },
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 250ms"
+          },
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestMaxBytes of 4096"
+          }
+        ],
+        "bad_input_status": "400",
+        "good": 1,
+        "final": [
+          1,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "duration_format",
+      "go": {
+        "formats": [
+          {
+            "limit_ns": 1234000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1.234ms"
+          },
+          {
+            "limit_ns": 1250000000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1.25s"
+          },
+          {
+            "limit_ns": 60300004005,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1m0.300004005s"
+          },
+          {
+            "limit_ns": 3661000000000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1h1m1s"
+          },
+          {
+            "limit_ns": 3600000000001,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1h0m0.000000001s"
+          }
+        ]
+      },
+      "rust": {
+        "formats": [
+          {
+            "limit_ns": 1234000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1.234ms"
+          },
+          {
+            "limit_ns": 1250000000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1.25s"
+          },
+          {
+            "limit_ns": 60300004005,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1m0.300004005s"
+          },
+          {
+            "limit_ns": 3661000000000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1h1m1s"
+          },
+          {
+            "limit_ns": 3600000000001,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1h0m0.000000001s"
+          }
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "waiting_unchanged",
+      "go": {
+        "ordinary_wait_bound": {
+          "Status": "409",
+          "Description": "Exceeded MaxWaiting"
+        },
+        "existing_waiter_received": 1,
+        "quota_reusable": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "ordinary_wait_bound": {
+          "Status": "409",
+          "Description": "Exceeded MaxWaiting"
+        },
+        "existing_waiter_received": 1,
+        "quota_reusable": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "ack_then_next",
+      "go": {
+        "chained_pull": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 1"
+        },
+        "resume": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "chained_pull": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 1"
+        },
+        "resume": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 4,
+      "case": "batch",
+      "go": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 2"
+        },
+        "legacy_count": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 2"
+        },
+        "exact_batch": [
+          1,
+          2
+        ],
+        "resume": [
+          3
+        ],
+        "final": [
+          3,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 2"
+        },
+        "legacy_count": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 2"
+        },
+        "exact_batch": [
+          1,
+          2
+        ],
+        "resume": [
+          3
+        ],
+        "final": [
+          3,
+          3,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 4,
+      "case": "expires",
+      "go": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestExpires of 250ms"
+        },
+        "exact": 1,
+        "omitted": 2,
+        "timed_out": {
+          "Status": "408",
+          "Description": "Request Timeout",
+          "Nats-Pending-Messages": "1",
+          "Nats-Pending-Bytes": "0"
+        },
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestExpires of 250ms"
+        },
+        "exact": 1,
+        "omitted": 2,
+        "timed_out": {
+          "Status": "408",
+          "Description": "Request Timeout",
+          "Nats-Pending-Messages": "1",
+          "Nats-Pending-Bytes": "0"
+        },
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 4,
+      "case": "bytes",
+      "go": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestMaxBytes of 4096"
+        },
+        "record_too_big": "Message Size Exceeds MaxBytes",
+        "normal_completion": "Batch Completed",
+        "budget_after_count_is_exact": true,
+        "omitted_budget": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "request": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestMaxBytes of 4096"
+        },
+        "record_too_big": "Message Size Exceeds MaxBytes",
+        "normal_completion": "Batch Completed",
+        "budget_after_count_is_exact": true,
+        "omitted_budget": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 4,
+      "case": "precedence",
+      "go": {
+        "precedence": [
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestBatch of 2"
+          },
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 250ms"
+          },
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestMaxBytes of 4096"
+          }
+        ],
+        "bad_input_status": "400",
+        "good": 1,
+        "final": [
+          1,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "precedence": [
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestBatch of 2"
+          },
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 250ms"
+          },
+          {
+            "Status": "409",
+            "Description": "Exceeded MaxRequestMaxBytes of 4096"
+          }
+        ],
+        "bad_input_status": "400",
+        "good": 1,
+        "final": [
+          1,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 4,
+      "case": "duration_format",
+      "go": {
+        "formats": [
+          {
+            "limit_ns": 1234000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1.234ms"
+          },
+          {
+            "limit_ns": 1250000000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1.25s"
+          },
+          {
+            "limit_ns": 60300004005,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1m0.300004005s"
+          },
+          {
+            "limit_ns": 3661000000000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1h1m1s"
+          },
+          {
+            "limit_ns": 3600000000001,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1h0m0.000000001s"
+          }
+        ]
+      },
+      "rust": {
+        "formats": [
+          {
+            "limit_ns": 1234000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1.234ms"
+          },
+          {
+            "limit_ns": 1250000000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1.25s"
+          },
+          {
+            "limit_ns": 60300004005,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1m0.300004005s"
+          },
+          {
+            "limit_ns": 3661000000000,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1h1m1s"
+          },
+          {
+            "limit_ns": 3600000000001,
+            "Status": "409",
+            "Description": "Exceeded MaxRequestExpires of 1h0m0.000000001s"
+          }
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 4,
+      "case": "waiting_unchanged",
+      "go": {
+        "ordinary_wait_bound": {
+          "Status": "409",
+          "Description": "Exceeded MaxWaiting"
+        },
+        "existing_waiter_received": 1,
+        "quota_reusable": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "ordinary_wait_bound": {
+          "Status": "409",
+          "Description": "Exceeded MaxWaiting"
+        },
+        "existing_waiter_received": 1,
+        "quota_reusable": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 4,
+      "case": "ack_then_next",
+      "go": {
+        "chained_pull": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 1"
+        },
+        "resume": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "rust": {
+        "chained_pull": {
+          "Status": "409",
+          "Description": "Exceeded MaxRequestBatch of 1"
+        },
+        "resume": [
+          2
+        ],
+        "final": [
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "MATCH"
+    }
+  ]
+}

@@ -466,6 +466,7 @@ impl Server {
             .filter(|_| broker.cfg.cluster.is_some())
             .map(Routes::changes);
         let js = !broker.engines.is_empty();
+        let replay_wake = broker.replay_wake.clone();
         let shared = Arc::new(Mutex::new(broker));
         let state = shared.clone();
         let (stop, mut stopped) = tokio::sync::oneshot::channel();
@@ -496,7 +497,12 @@ impl Server {
             }
             let mut tick = time::interval(Duration::from_millis(if js { 50 } else { 1000 }));
             tick.set_missed_tick_behavior(time::MissedTickBehavior::Skip);
+            let mut replay_at = None;
             let result: Result<(), Error> = loop {
+                // The ordinary tick still handles expiration and heartbeats.
+                // Active historical replays can request a nearer wake without
+                // increasing timer frequency for other traffic.
+                let scheduled = replay_at;
                 tokio::select! {
                  _=&mut stopped=>break Ok(()),
                  _=draining.notified(), if listener.is_some()=>{
@@ -518,7 +524,21 @@ impl Server {
                     next_close=Instant::now()+delay;
                  }
                  Some(msg)=inbound.recv()=>shared.lock().unwrap().inbound(msg),
-                 _=tick.tick()=>shared.lock().unwrap().tick(),
+                 _=replay_wake.notified(), if js=>{
+                    replay_at = shared.lock().unwrap().next_replay_tick();
+                 },
+                 _=async { time::sleep_until(scheduled.unwrap()).await }, if scheduled.is_some()=>{
+                    let mut b = shared.lock().unwrap();
+                    b.tick();
+                    replay_at = b.next_replay_tick();
+                 },
+                 _=tick.tick()=>{
+                    let mut b = shared.lock().unwrap();
+                    b.tick();
+                    if js {
+                        replay_at = b.next_replay_tick();
+                    }
+                 },
                  Some(exit)=tasks.join_next(),if !tasks.is_empty()=>if let Err(e)=exit{if e.is_panic(){break Err(e.into())}},
                  incoming=async{listener.as_ref().unwrap().accept().await},if listener.is_some()=>match incoming{
                   Ok((stream,addr))=>{let s=shared.clone();tasks.spawn(async move{let _=client(stream,addr,s,false).await;});}

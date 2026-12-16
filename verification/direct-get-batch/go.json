@@ -1,0 +1,585 @@
+{
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": null,
+  "nats_py": "2.17.0",
+  "fixture_sha256": "0f22d25a7314a7149604f0f1b66ef582eed981dd07fceb69d6665ebc209e29ea",
+  "helper_sha256": "b1ab8e186b7351f86e82e8adf85ed21459bc1aa463b70b2c8c750198d841edc8",
+  "rows": [
+    {
+      "round": 1,
+      "case": "wildcard_resume",
+      "go": {
+        "inclusive_filtered": {
+          "records": [
+            {
+              "stream_seq": 3,
+              "topic": "events.keep.b",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 3,
+              "previous": 0
+            },
+            {
+              "stream_seq": 4,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 2,
+              "previous": 3
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "2",
+            "Nats-Last-Sequence": "4"
+          }
+        },
+        "resumed": {
+          "records": [
+            {
+              "stream_seq": 7,
+              "topic": "events.keep.c",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 1,
+              "previous": 0
+            },
+            {
+              "stream_seq": 8,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 0,
+              "previous": 7
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "8"
+          }
+        },
+        "unchanged": true
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 1,
+      "case": "compacted_holes",
+      "go": {
+        "exact_hole": {
+          "records": [],
+          "terminal": {
+            "Status": "404",
+            "Description": "Message Not Found"
+          }
+        },
+        "skips_compacted_holes": {
+          "records": [
+            {
+              "stream_seq": 3,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 3,
+              "previous": 0
+            },
+            {
+              "stream_seq": 4,
+              "topic": "events.keep.b",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 2,
+              "previous": 3
+            },
+            {
+              "stream_seq": 5,
+              "topic": "events.keep.c",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 1,
+              "previous": 4
+            },
+            {
+              "stream_seq": 6,
+              "topic": "events.other",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 0,
+              "previous": 5
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "6"
+          }
+        },
+        "unchanged": true
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 1,
+      "case": "byte_threshold",
+      "go": {
+        "first_cost": 297,
+        "one_byte_budget": {
+          "records": [
+            {
+              "stream_seq": 1,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 3,
+              "previous": 0
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "3",
+            "Nats-Last-Sequence": "1"
+          }
+        },
+        "exact_cost": {
+          "records": [
+            {
+              "stream_seq": 1,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 3,
+              "previous": 0
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "3",
+            "Nats-Last-Sequence": "1"
+          }
+        },
+        "one_above": {
+          "records": [
+            {
+              "stream_seq": 1,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 3,
+              "previous": 0
+            },
+            {
+              "stream_seq": 2,
+              "topic": "events.other",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 2,
+              "previous": 1
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "2",
+            "Nats-Last-Sequence": "2"
+          }
+        }
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 1,
+      "case": "no_results",
+      "go": {
+        "unmatched_filter": {
+          "records": [],
+          "terminal": {
+            "Status": "404",
+            "Description": "Message Not Found"
+          }
+        },
+        "beyond_tail": {
+          "records": [],
+          "terminal": {
+            "Status": "404",
+            "Description": "Message Not Found"
+          }
+        }
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 1,
+      "case": "batch_zero_one",
+      "go": {
+        "stock_unary": 1,
+        "zero": {
+          "records": [
+            {
+              "stream_seq": 1,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet"
+            }
+          ],
+          "terminal": null
+        },
+        "one": {
+          "records": [
+            {
+              "stream_seq": 1,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 2,
+              "previous": 0
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "2",
+            "Nats-Last-Sequence": "1"
+          }
+        }
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 1,
+      "case": "file_restart",
+      "go": {
+        "restart": {
+          "records": [
+            {
+              "stream_seq": 1,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 2,
+              "previous": 0
+            },
+            {
+              "stream_seq": 3,
+              "topic": "events.keep.b",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 1,
+              "previous": 1
+            },
+            {
+              "stream_seq": 4,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 0,
+              "previous": 3
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "4"
+          }
+        },
+        "durable_unchanged": true,
+        "first_normal_pull": 1
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 2,
+      "case": "wildcard_resume",
+      "go": {
+        "inclusive_filtered": {
+          "records": [
+            {
+              "stream_seq": 3,
+              "topic": "events.keep.b",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 3,
+              "previous": 0
+            },
+            {
+              "stream_seq": 4,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 2,
+              "previous": 3
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "2",
+            "Nats-Last-Sequence": "4"
+          }
+        },
+        "resumed": {
+          "records": [
+            {
+              "stream_seq": 7,
+              "topic": "events.keep.c",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 1,
+              "previous": 0
+            },
+            {
+              "stream_seq": 8,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 0,
+              "previous": 7
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "8"
+          }
+        },
+        "unchanged": true
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 2,
+      "case": "compacted_holes",
+      "go": {
+        "exact_hole": {
+          "records": [],
+          "terminal": {
+            "Status": "404",
+            "Description": "Message Not Found"
+          }
+        },
+        "skips_compacted_holes": {
+          "records": [
+            {
+              "stream_seq": 3,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 3,
+              "previous": 0
+            },
+            {
+              "stream_seq": 4,
+              "topic": "events.keep.b",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 2,
+              "previous": 3
+            },
+            {
+              "stream_seq": 5,
+              "topic": "events.keep.c",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 1,
+              "previous": 4
+            },
+            {
+              "stream_seq": 6,
+              "topic": "events.other",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 0,
+              "previous": 5
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "6"
+          }
+        },
+        "unchanged": true
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 2,
+      "case": "byte_threshold",
+      "go": {
+        "first_cost": 297,
+        "one_byte_budget": {
+          "records": [
+            {
+              "stream_seq": 1,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 3,
+              "previous": 0
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "3",
+            "Nats-Last-Sequence": "1"
+          }
+        },
+        "exact_cost": {
+          "records": [
+            {
+              "stream_seq": 1,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 3,
+              "previous": 0
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "3",
+            "Nats-Last-Sequence": "1"
+          }
+        },
+        "one_above": {
+          "records": [
+            {
+              "stream_seq": 1,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 3,
+              "previous": 0
+            },
+            {
+              "stream_seq": 2,
+              "topic": "events.other",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 2,
+              "previous": 1
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "2",
+            "Nats-Last-Sequence": "2"
+          }
+        }
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 2,
+      "case": "no_results",
+      "go": {
+        "unmatched_filter": {
+          "records": [],
+          "terminal": {
+            "Status": "404",
+            "Description": "Message Not Found"
+          }
+        },
+        "beyond_tail": {
+          "records": [],
+          "terminal": {
+            "Status": "404",
+            "Description": "Message Not Found"
+          }
+        }
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 2,
+      "case": "batch_zero_one",
+      "go": {
+        "stock_unary": 1,
+        "zero": {
+          "records": [
+            {
+              "stream_seq": 1,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet"
+            }
+          ],
+          "terminal": null
+        },
+        "one": {
+          "records": [
+            {
+              "stream_seq": 1,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 2,
+              "previous": 0
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "2",
+            "Nats-Last-Sequence": "1"
+          }
+        }
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 2,
+      "case": "file_restart",
+      "go": {
+        "restart": {
+          "records": [
+            {
+              "stream_seq": 1,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 2,
+              "previous": 0
+            },
+            {
+              "stream_seq": 3,
+              "topic": "events.keep.b",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 1,
+              "previous": 1
+            },
+            {
+              "stream_seq": 4,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 0,
+              "previous": 3
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "4"
+          }
+        },
+        "durable_unchanged": true,
+        "first_normal_pull": 1
+      },
+      "status": "ORACLE_OK"
+    }
+  ]
+}

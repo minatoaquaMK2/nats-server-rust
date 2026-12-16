@@ -1,0 +1,969 @@
+{
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": null,
+  "nats_py": "2.17.0",
+  "fixture_sha256": "1c4ebabe4104eb2afe42e4b602bca4477c09e00027931cd9ca0ed44cbb78c5ee",
+  "helper_sha256": "b1ab8e186b7351f86e82e8adf85ed21459bc1aa463b70b2c8c750198d841edc8",
+  "batch_helper_sha256": "0f22d25a7314a7149604f0f1b66ef582eed981dd07fceb69d6665ebc209e29ea",
+  "time_helper_sha256": "e47a780a4bcf8464be270a7385e2ffe289f3dde707b0cd6a421faa2570bca50d",
+  "rows": [
+    {
+      "round": 1,
+      "case": "overlap_latest",
+      "go": {
+        "latest": {
+          "records": [
+            {
+              "sequence": 3,
+              "subject": "events.keep.b",
+              "pending": 3,
+              "previous": 0,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 5,
+              "subject": "events.other",
+              "pending": 2,
+              "previous": 3,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 7,
+              "subject": "events.keep.c",
+              "pending": 1,
+              "previous": 5,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 8,
+              "subject": "events.keep.a",
+              "pending": 0,
+              "previous": 7,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "8",
+            "Nats-UpTo-Sequence": "8"
+          }
+        },
+        "order_independent": true
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 1,
+      "case": "pinned_sequence_resume",
+      "go": {
+        "first": {
+          "records": [
+            {
+              "sequence": 3,
+              "subject": "events.keep.b",
+              "pending": 3,
+              "previous": 0,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 5,
+              "subject": "events.other",
+              "pending": 2,
+              "previous": 3,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "2",
+            "Nats-Last-Sequence": "5",
+            "Nats-UpTo-Sequence": "8"
+          }
+        },
+        "pinned_continuation": {
+          "records": [
+            {
+              "sequence": 7,
+              "subject": "events.keep.c",
+              "pending": 1,
+              "previous": 0,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 8,
+              "subject": "events.keep.a",
+              "pending": 0,
+              "previous": 7,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "8",
+            "Nats-UpTo-Sequence": "8"
+          }
+        },
+        "cursor_after_pinned": {
+          "records": [],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "0",
+            "Nats-UpTo-Sequence": "8"
+          }
+        },
+        "new_snapshot": {
+          "records": [
+            {
+              "sequence": 9,
+              "subject": "events.keep.a",
+              "pending": 2,
+              "previous": 0,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 10,
+              "subject": "events.keep.c",
+              "pending": 1,
+              "previous": 9,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 11,
+              "subject": "events.other",
+              "pending": 0,
+              "previous": 10,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "11",
+            "Nats-UpTo-Sequence": "11"
+          }
+        }
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 1,
+      "case": "upper_ceiling",
+      "go": {
+        "inclusive_seq": {
+          "records": [
+            {
+              "sequence": 2,
+              "subject": "events.other",
+              "pending": 2,
+              "previous": 0,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 3,
+              "subject": "events.keep.b",
+              "pending": 1,
+              "previous": 2,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 4,
+              "subject": "events.keep.a",
+              "pending": 0,
+              "previous": 3,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "4",
+            "Nats-UpTo-Sequence": "4"
+          }
+        },
+        "exclusive_at_stored_time": {
+          "records": [
+            {
+              "sequence": 2,
+              "subject": "events.other",
+              "pending": 2,
+              "previous": 0,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 3,
+              "subject": "events.keep.b",
+              "pending": 1,
+              "previous": 2,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 4,
+              "subject": "events.keep.a",
+              "pending": 0,
+              "previous": 3,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "4",
+            "Nats-UpTo-Sequence": "4"
+          }
+        },
+        "one_ns_later": {
+          "records": [
+            {
+              "sequence": 3,
+              "subject": "events.keep.b",
+              "pending": 2,
+              "previous": 0,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 4,
+              "subject": "events.keep.a",
+              "pending": 1,
+              "previous": 3,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 5,
+              "subject": "events.other",
+              "pending": 0,
+              "previous": 4,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "5",
+            "Nats-UpTo-Sequence": "5"
+          }
+        },
+        "at_first_time": {
+          "records": [],
+          "terminal": {
+            "Status": "404",
+            "Description": "No Results"
+          }
+        },
+        "ceiling_past_head": {
+          "records": [
+            {
+              "sequence": 3,
+              "subject": "events.keep.b",
+              "pending": 3,
+              "previous": 0,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 5,
+              "subject": "events.other",
+              "pending": 2,
+              "previous": 3,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 7,
+              "subject": "events.keep.c",
+              "pending": 1,
+              "previous": 5,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 8,
+              "subject": "events.keep.a",
+              "pending": 0,
+              "previous": 7,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "8",
+            "Nats-UpTo-Sequence": "30"
+          }
+        }
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 1,
+      "case": "soft_byte_limit",
+      "go": {
+        "stored_cost": 297,
+        "one_byte": {
+          "records": [
+            {
+              "sequence": 3,
+              "subject": "events.keep.b",
+              "pending": 2,
+              "previous": 0,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "2",
+            "Nats-Last-Sequence": "3",
+            "Nats-UpTo-Sequence": "8"
+          }
+        },
+        "exact": {
+          "records": [
+            {
+              "sequence": 3,
+              "subject": "events.keep.b",
+              "pending": 2,
+              "previous": 0,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "2",
+            "Nats-Last-Sequence": "3",
+            "Nats-UpTo-Sequence": "8"
+          }
+        },
+        "one_more": {
+          "records": [
+            {
+              "sequence": 3,
+              "subject": "events.keep.b",
+              "pending": 2,
+              "previous": 0,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 7,
+              "subject": "events.keep.c",
+              "pending": 1,
+              "previous": 3,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "1",
+            "Nats-Last-Sequence": "7",
+            "Nats-UpTo-Sequence": "8"
+          }
+        }
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 1,
+      "case": "empty_and_validation",
+      "go": {
+        "empty": {
+          "records": [],
+          "terminal": {
+            "Status": "404",
+            "Description": "No Results"
+          }
+        },
+        "unmatched": {
+          "records": [],
+          "terminal": {
+            "Status": "404",
+            "Description": "No Results"
+          }
+        },
+        "conflicted_bounds": {
+          "records": [],
+          "terminal": {
+            "Status": "408",
+            "Description": "Bad Request"
+          }
+        }
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 1,
+      "case": "file_restart",
+      "go": {
+        "reopened": {
+          "records": [
+            {
+              "sequence": 3,
+              "subject": "events.keep.b",
+              "pending": 4,
+              "previous": 0,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 5,
+              "subject": "events.other",
+              "pending": 3,
+              "previous": 3,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 6,
+              "subject": "events.keep.deep.path",
+              "pending": 2,
+              "previous": 5,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 7,
+              "subject": "events.keep.c",
+              "pending": 1,
+              "previous": 6,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 8,
+              "subject": "events.keep.a",
+              "pending": 0,
+              "previous": 7,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "8",
+            "Nats-UpTo-Sequence": "8"
+          }
+        },
+        "unchanged_consumer": true
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 1,
+      "case": "ordinary_result_cap",
+      "go": {
+        "over_scope": {
+          "records": [],
+          "terminal": {
+            "Status": "413",
+            "Description": "Too Many Results"
+          }
+        },
+        "at_1024_with_batch_one": {
+          "records": [
+            {
+              "sequence": 1,
+              "subject": "events.catalog.key1",
+              "pending": 1023,
+              "previous": 0,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "1023",
+            "Nats-Last-Sequence": "1",
+            "Nats-UpTo-Sequence": "1024"
+          }
+        },
+        "unchanged_catalog": true
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 2,
+      "case": "overlap_latest",
+      "go": {
+        "latest": {
+          "records": [
+            {
+              "sequence": 3,
+              "subject": "events.keep.b",
+              "pending": 3,
+              "previous": 0,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 5,
+              "subject": "events.other",
+              "pending": 2,
+              "previous": 3,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 7,
+              "subject": "events.keep.c",
+              "pending": 1,
+              "previous": 5,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 8,
+              "subject": "events.keep.a",
+              "pending": 0,
+              "previous": 7,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "8",
+            "Nats-UpTo-Sequence": "8"
+          }
+        },
+        "order_independent": true
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 2,
+      "case": "pinned_sequence_resume",
+      "go": {
+        "first": {
+          "records": [
+            {
+              "sequence": 3,
+              "subject": "events.keep.b",
+              "pending": 3,
+              "previous": 0,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 5,
+              "subject": "events.other",
+              "pending": 2,
+              "previous": 3,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "2",
+            "Nats-Last-Sequence": "5",
+            "Nats-UpTo-Sequence": "8"
+          }
+        },
+        "pinned_continuation": {
+          "records": [
+            {
+              "sequence": 7,
+              "subject": "events.keep.c",
+              "pending": 1,
+              "previous": 0,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 8,
+              "subject": "events.keep.a",
+              "pending": 0,
+              "previous": 7,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "8",
+            "Nats-UpTo-Sequence": "8"
+          }
+        },
+        "cursor_after_pinned": {
+          "records": [],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "0",
+            "Nats-UpTo-Sequence": "8"
+          }
+        },
+        "new_snapshot": {
+          "records": [
+            {
+              "sequence": 9,
+              "subject": "events.keep.a",
+              "pending": 2,
+              "previous": 0,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 10,
+              "subject": "events.keep.c",
+              "pending": 1,
+              "previous": 9,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 11,
+              "subject": "events.other",
+              "pending": 0,
+              "previous": 10,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "11",
+            "Nats-UpTo-Sequence": "11"
+          }
+        }
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 2,
+      "case": "upper_ceiling",
+      "go": {
+        "inclusive_seq": {
+          "records": [
+            {
+              "sequence": 2,
+              "subject": "events.other",
+              "pending": 2,
+              "previous": 0,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 3,
+              "subject": "events.keep.b",
+              "pending": 1,
+              "previous": 2,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 4,
+              "subject": "events.keep.a",
+              "pending": 0,
+              "previous": 3,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "4",
+            "Nats-UpTo-Sequence": "4"
+          }
+        },
+        "exclusive_at_stored_time": {
+          "records": [
+            {
+              "sequence": 2,
+              "subject": "events.other",
+              "pending": 2,
+              "previous": 0,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 3,
+              "subject": "events.keep.b",
+              "pending": 1,
+              "previous": 2,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 4,
+              "subject": "events.keep.a",
+              "pending": 0,
+              "previous": 3,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "4",
+            "Nats-UpTo-Sequence": "4"
+          }
+        },
+        "one_ns_later": {
+          "records": [
+            {
+              "sequence": 3,
+              "subject": "events.keep.b",
+              "pending": 2,
+              "previous": 0,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 4,
+              "subject": "events.keep.a",
+              "pending": 1,
+              "previous": 3,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 5,
+              "subject": "events.other",
+              "pending": 0,
+              "previous": 4,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "5",
+            "Nats-UpTo-Sequence": "5"
+          }
+        },
+        "at_first_time": {
+          "records": [],
+          "terminal": {
+            "Status": "404",
+            "Description": "No Results"
+          }
+        },
+        "ceiling_past_head": {
+          "records": [
+            {
+              "sequence": 3,
+              "subject": "events.keep.b",
+              "pending": 3,
+              "previous": 0,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 5,
+              "subject": "events.other",
+              "pending": 2,
+              "previous": 3,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 7,
+              "subject": "events.keep.c",
+              "pending": 1,
+              "previous": 5,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 8,
+              "subject": "events.keep.a",
+              "pending": 0,
+              "previous": 7,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "8",
+            "Nats-UpTo-Sequence": "30"
+          }
+        }
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 2,
+      "case": "soft_byte_limit",
+      "go": {
+        "stored_cost": 297,
+        "one_byte": {
+          "records": [
+            {
+              "sequence": 3,
+              "subject": "events.keep.b",
+              "pending": 2,
+              "previous": 0,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "2",
+            "Nats-Last-Sequence": "3",
+            "Nats-UpTo-Sequence": "8"
+          }
+        },
+        "exact": {
+          "records": [
+            {
+              "sequence": 3,
+              "subject": "events.keep.b",
+              "pending": 2,
+              "previous": 0,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "2",
+            "Nats-Last-Sequence": "3",
+            "Nats-UpTo-Sequence": "8"
+          }
+        },
+        "one_more": {
+          "records": [
+            {
+              "sequence": 3,
+              "subject": "events.keep.b",
+              "pending": 2,
+              "previous": 0,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 7,
+              "subject": "events.keep.c",
+              "pending": 1,
+              "previous": 3,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "1",
+            "Nats-Last-Sequence": "7",
+            "Nats-UpTo-Sequence": "8"
+          }
+        }
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 2,
+      "case": "empty_and_validation",
+      "go": {
+        "empty": {
+          "records": [],
+          "terminal": {
+            "Status": "404",
+            "Description": "No Results"
+          }
+        },
+        "unmatched": {
+          "records": [],
+          "terminal": {
+            "Status": "404",
+            "Description": "No Results"
+          }
+        },
+        "conflicted_bounds": {
+          "records": [],
+          "terminal": {
+            "Status": "408",
+            "Description": "Bad Request"
+          }
+        }
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 2,
+      "case": "file_restart",
+      "go": {
+        "reopened": {
+          "records": [
+            {
+              "sequence": 3,
+              "subject": "events.keep.b",
+              "pending": 4,
+              "previous": 0,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 5,
+              "subject": "events.other",
+              "pending": 3,
+              "previous": 3,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 6,
+              "subject": "events.keep.deep.path",
+              "pending": 2,
+              "previous": 5,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 7,
+              "subject": "events.keep.c",
+              "pending": 1,
+              "previous": 6,
+              "same_timestamp": true
+            },
+            {
+              "sequence": 8,
+              "subject": "events.keep.a",
+              "pending": 0,
+              "previous": 7,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "8",
+            "Nats-UpTo-Sequence": "8"
+          }
+        },
+        "unchanged_consumer": true
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 2,
+      "case": "ordinary_result_cap",
+      "go": {
+        "over_scope": {
+          "records": [],
+          "terminal": {
+            "Status": "413",
+            "Description": "Too Many Results"
+          }
+        },
+        "at_1024_with_batch_one": {
+          "records": [
+            {
+              "sequence": 1,
+              "subject": "events.catalog.key1",
+              "pending": 1023,
+              "previous": 0,
+              "same_timestamp": true
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "1023",
+            "Nats-Last-Sequence": "1",
+            "Nats-UpTo-Sequence": "1024"
+          }
+        },
+        "unchanged_catalog": true
+      },
+      "status": "ORACLE_OK"
+    }
+  ]
+}

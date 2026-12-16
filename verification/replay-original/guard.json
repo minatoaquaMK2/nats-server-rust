@@ -1,0 +1,12 @@
+{
+  "case": "unsupported_go_store_refusal",
+  "rust_sha256": "b748d3f2f428c2b192c542898f9a0bb79453a668371e70856502d84896de8e42",
+  "reference_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "exit": 1,
+  "unchanged_file_contents": 7,
+  "no_added_or_removed_paths": true,
+  "go_ack_floor_before_and_after_rejection": 1,
+  "go_next_delivery_sequence": 2,
+  "go_next_publish_sequence": 3,
+  "raw_interoperability": false
+}

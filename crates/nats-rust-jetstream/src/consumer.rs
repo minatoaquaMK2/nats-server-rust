@@ -4,6 +4,10 @@ use crate::config::{flag, int, only};
 use crate::go_snapshot::{GoConsumerState, GoPending, GoSequencePair};
 use std::collections::{BTreeSet, VecDeque};
 
+mod pull_limit;
+mod replay;
+use replay::{Replay, Selection};
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 struct Pending {
     first_delivery: u64,
@@ -43,17 +47,7 @@ impl Pull {
         if count <= 0 || age < 0 || bytes < 0 || beat < 0 || (beat > 0 && beat > age / 2) {
             return Err(bad("invalid pull request"));
         }
-        for (k, n) in [
-            ("max_batch", count),
-            ("max_expires", age),
-            ("max_bytes", bytes),
-        ] {
-            if let Some(limit) = config[k].as_i64() {
-                if n > limit {
-                    return Err(bad(&format!("exceeded consumer {k}")));
-                }
-            }
-        }
+        pull_limit::enforce(config, count, age, bytes)?;
         Ok(Self {
             reply: reply.into(),
             batch: count as u64,
@@ -97,6 +91,10 @@ pub(crate) struct Consumer {
     pub push_bound: bool,
     #[serde(skip)]
     pub flow: flow::Flow,
+    #[serde(skip)]
+    pub pause: pause::Clock,
+    #[serde(skip)]
+    replay: Replay,
 }
 fn pass(config: &Value, s: &str) -> bool {
     if let Some(f) = config["filter_subject"].as_str() {
@@ -145,6 +143,9 @@ impl Consumer {
             && config["deliver_policy"] == "all"
             && config["ack_policy"] == "explicit"
             && config["replay_policy"] == "instant"
+            // Keep BackOff schedules intact in native images. Portable
+            // cross-format conversions currently exclude their timestamps.
+            && config["backoff"].is_null()
             && config["deliver_subject"].is_null()
             && config["filter_subject"].is_null()
             && config["filter_subjects"].is_null()
@@ -246,6 +247,48 @@ impl Consumer {
         c.valid_for_snapshot(stream.seq, stream.first())
             .then_some(c)
     }
+    fn time_cursor(config: &Value, stream: &Stream) -> u64 {
+        let Some(cutoff) = start_time::nanos(&config["opt_start_time"]) else {
+            // The config decoder and durable image guard validate this
+            // value. None cannot initialize an earlier history cursor.
+            return stream.seq;
+        };
+        let first = stream
+            .messages
+            .iter()
+            .find(|(_, record)| i128::from(record.time) >= cutoff)
+            .map(|(&seq, _)| seq);
+        let Some(next) = first else {
+            // Go clamps future timestamps to the current stream end.
+            // Later publications are not compared to the initial cutoff.
+            return stream.seq;
+        };
+        let filters = config["filter_subject"].as_str().into_iter().chain(
+            config["filter_subjects"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str),
+        );
+        let mut position = stream.seq;
+        for filter in filters {
+            let first_for_filter = stream
+                .messages
+                .iter()
+                .find(|(_, msg)| subject::matches(filter, &msg.subject))
+                .map(|(&seq, _)| seq);
+            if let Some(seq) = first_for_filter.filter(|seq| next <= *seq) {
+                position = position.min(seq);
+            }
+        }
+        let next = if position < stream.seq {
+            position
+        } else {
+            next
+        };
+        next.saturating_sub(1)
+    }
+
     pub fn new(config: Value, stream: &Stream, now: u64) -> Self {
         let mut skips = BTreeSet::new();
         let start = stream.first().saturating_sub(1);
@@ -258,15 +301,30 @@ impl Consumer {
                 .find(|(_, m)| pass(&config, &m.subject))
                 .map(|(k, _)| k - 1)
                 .unwrap_or(stream.seq),
+            // With at most one record per subject, there is no initial
+            // last-per-subject snapshot to skip through.
+            "last_per_subject" if stream.config["max_msgs_per_subject"] == 1 => start,
             "last_per_subject" => {
                 let mut names = BTreeSet::new();
-                for (k, m) in stream.messages.iter().rev() {
-                    if pass(&config, &m.subject) && !names.insert(&m.subject) {
-                        skips.insert(*k);
+                // If no existing subject matches, Go starts at the last
+                // stored sequence (or the stream's lower bound if empty).
+                let mut selected = stream.seq;
+                for (&seq, m) in stream.messages.iter().rev() {
+                    if pass(&config, &m.subject) {
+                        if names.insert(m.subject.as_str()) {
+                            selected = seq;
+                        } else {
+                            skips.insert(seq);
+                        }
                     }
                 }
-                start
+                // Both initial stream positions precede the first selected
+                // record. Consumer delivery and ACK counts remain zero.
+                let cursor = selected.saturating_sub(1).max(start);
+                skips.retain(|seq| *seq > cursor);
+                cursor
             }
+            "by_start_time" => Self::time_cursor(&config, stream),
             "by_start_sequence" => config["opt_start_seq"]
                 .as_u64()
                 .unwrap()
@@ -275,6 +333,8 @@ impl Consumer {
             _ => start,
         };
         Self {
+            replay: Replay::start(config["replay_policy"] == "original", cursor, stream.seq),
+            pause: pause::Clock::from_config(&config, now),
             config,
             created: now,
             cursor,
@@ -313,6 +373,7 @@ impl Consumer {
           "ack_floor":{"consumer_seq":self.floor,"stream_seq":self.stream_floor},
           "num_ack_pending":self.pending.len(),"num_redelivered":self.pending.values().filter(|p|p.deliveries>1).count(),
           "num_waiting":self.waiting.len(),"num_pending":self.tally(records),"ts":timestamp(now)});
+        self.pause.annotate(&mut x, now);
         if self.push_bound {
             x["push_bound"] = json!(true);
         }
@@ -348,19 +409,41 @@ impl Consumer {
             self.advance_floor();
         }
     }
+    /// A confirmation for a delivery already settled by another reader in
+    /// this consumer is a no-op. Require an ordinary ACK and positions
+    /// within this consumer's previously delivered range.
+    pub(crate) fn confirms_settled_ack_all(&self, seq: u64, delivery: u64, payload: &[u8]) -> bool {
+        self.config["ack_policy"] == "all"
+            && matches!(payload, b"" | b"+ACK" | b"+OK")
+            && seq > 0
+            && delivery > 0
+            && seq <= self.cursor
+            && delivery <= self.delivery
+            && (seq <= self.stream_floor || delivery <= self.floor)
+            && !self.pending(seq)
+    }
+
     pub fn ack(&mut self, seq: u64, payload: &[u8], now: u64) -> bool {
         let Some(p) = self.pending.get_mut(&seq) else {
             return false;
         };
         if payload == b"+WPI" {
-            p.deadline =
-                now.saturating_add(self.config["ack_wait"].as_u64().unwrap_or(30_000_000_000));
+            p.deadline = backoff::deadline(&self.config, p.deliveries, now);
         } else if let Some(extra) = payload.strip_prefix(b"-NAK") {
-            let delay = serde_json::from_slice::<Value>(extra)
+            let requested = serde_json::from_slice::<Value>(extra)
                 .ok()
-                .and_then(|v| v["delay"].as_u64())
-                .unwrap_or_default();
-            p.deadline = now.saturating_add(delay);
+                .and_then(|v| v["delay"].as_u64());
+            p.deadline = match requested {
+                // Go translates a delayed NAK to a shifted timestamp,
+                // using the first time step as the configured AckWait.
+                Some(delay) if backoff::has_schedule(&self.config) => {
+                    let first = self.config["ack_wait"].as_u64().unwrap_or_default();
+                    let at = now.saturating_sub(first).saturating_add(delay);
+                    backoff::deadline(&self.config, p.deliveries, at)
+                }
+                Some(delay) => now.saturating_add(delay),
+                None => now,
+            };
         } else if payload.is_empty()
             || matches!(payload, b"+ACK" | b"+OK")
             || payload.starts_with(b"+TERM")
@@ -379,9 +462,49 @@ impl Consumer {
         self.last_seen = now;
         true
     }
+    pub(crate) fn exhausted_backoff_due(&self, now: u64) -> bool {
+        if let Some(cap) = self.config["max_deliver"].as_u64() {
+            backoff::has_schedule(&self.config)
+                && self
+                    .pending
+                    .values()
+                    .any(|p| p.deliveries >= cap && p.deadline <= now)
+        } else {
+            false
+        }
+    }
+
+    pub(crate) fn expire_exhausted_backoff(&mut self, now: u64) {
+        if self.exhausted_backoff_due(now) {
+            let cap = self.config["max_deliver"].as_u64().unwrap();
+            self.pending
+                .retain(|_, p| p.deliveries < cap || p.deadline > now);
+            self.advance_floor();
+        }
+    }
+
+    pub(crate) fn replace_config(&mut self, config: Value, now: u64) {
+        if (self.config["backoff"] != config["backoff"]
+            || self.config["ack_wait"] != config["ack_wait"])
+            && (backoff::has_schedule(&self.config) || backoff::has_schedule(&config))
+        {
+            for p in self.pending.values_mut() {
+                // An already due retry (including immediate NAK) remains
+                // due. Rebase timers still pending from their original base.
+                if p.deadline <= now {
+                    continue;
+                }
+                let at = backoff::delay(&self.config, p.deliveries)
+                    .map_or(now, |wait| p.deadline.saturating_sub(wait));
+                p.deadline = backoff::deadline(&config, p.deliveries, at);
+            }
+        }
+        self.config = config;
+    }
+
     pub fn enqueue(&mut self, pull: Pull, now: u64) -> Answer<()> {
         if self.waiting.len() >= self.config["max_waiting"].as_u64().unwrap_or(512) as usize {
-            return Err(bad("Exceeded MaxWaiting"));
+            return Err(err(409, 0, "Exceeded MaxWaiting"));
         }
         self.last_seen = now;
         self.waiting.push_back(pull);
@@ -408,8 +531,42 @@ impl Consumer {
             .find(|(k, r)| !self.skips.contains(k) && pass(&self.config, &r.subject))
             .map(|(k, _)| (*k, 1))
     }
+    pub fn reset_replay(&mut self, stream_last: u64) {
+        self.replay = Replay::start(
+            self.config["replay_policy"] == "original",
+            self.cursor,
+            stream_last,
+        );
+    }
+    pub fn retain_waiting(&mut self, interested: &mut impl FnMut(&str) -> bool) {
+        self.waiting.retain(|p| interested(&p.reply));
+        if let Some(owner) = self
+            .replay
+            .selected
+            .as_ref()
+            .and_then(|m| m.inbox.as_deref())
+        {
+            if self.waiting.front().map(|r| r.reply.as_str()) != Some(owner) {
+                self.replay.selected = None;
+            }
+        }
+    }
+    pub fn replay_wakeup(&self, now: u64) -> Option<u64> {
+        (!self.pause.paused(now) && !self.flow.stalled())
+            .then(|| self.replay.selected.as_ref().map(|s| s.deadline))
+            .flatten()
+    }
     pub fn set_bound(&mut self, bound: bool, now: u64) {
         if self.push_bound != bound {
+            if !bound
+                && self
+                    .replay
+                    .selected
+                    .as_ref()
+                    .is_some_and(|m| m.inbox.is_none())
+            {
+                self.replay.selected = None;
+            }
             self.push_bound = bound;
             self.last_seen = now;
             self.flow = flow::Flow::default();
@@ -418,6 +575,11 @@ impl Consumer {
         }
     }
     pub fn ready(&self, records: &BTreeMap<u64, Record>, now: u64) -> bool {
+        if let Some(m) = &self.replay.selected {
+            return self
+                .replay_wakeup(now)
+                .is_some_and(|t| t <= now || !records.contains_key(&m.seq));
+        }
         if self
             .waiting
             .iter()
@@ -431,7 +593,7 @@ impl Consumer {
         if self.flow.next_heartbeat <= now {
             return true;
         }
-        if self.flow.stalled() {
+        if !pause_gate::may_emit_data(self.pause.paused(now), self.flow.stalled()) {
             return false;
         }
         self.pending.values().any(|p| p.deadline <= now)
@@ -445,6 +607,12 @@ impl Consumer {
                     .any(|(k, m)| !self.skips.contains(k) && pass(&self.config, &m.subject)))
     }
     pub fn pump(&mut self, name: &str, records: &BTreeMap<u64, Record>, now: u64) -> Vec<Message> {
+        if self.replay.selected.as_ref().is_some_and(|m| {
+            !records.contains_key(&m.seq) || (m.attempt > 1 && !self.pending.contains_key(&m.seq))
+        }) {
+            self.replay.selected = None;
+        }
+        let mut selected = self.replay.selected.take();
         // Push and pull share the same delivery and ack bookkeeping. Push
         // credits are bounded per call and only granted while there is interest.
         if self.push_bound {
@@ -463,16 +631,32 @@ impl Consumer {
         let mut out = Vec::new();
         // Compute filtered backlog once per pump, not once per delivered
         // message. Retransmissions do not advance the stream cursor.
-        let mut backlog = self.tally(records);
+        let paused = self.pause.paused(now);
+        let mut backlog = if paused { 0 } else { self.tally(records) };
         for _ in 0..self.waiting.len() {
             let mut req = self.waiting.pop_front().unwrap();
-            if req.expires <= now {
+            let initial = selected.take();
+            if req.expires <= now && initial.is_none() {
                 out.push(req.status("408 Request Timeout"));
                 continue;
             }
-            let mut sent = 0;
-            while req.batch > 0 && !self.flow.stalled() {
-                let Some((seq, count)) = self.next(records, now) else {
+            let mut prior = initial;
+            let mut sent = usize::from(prior.as_ref().is_some_and(|m| m.received_in_pull));
+            while req.batch > 0 && pause_gate::may_emit_data(paused, self.flow.stalled()) {
+                let scheduled = prior.take();
+                if scheduled.is_none() && req.expires <= now {
+                    out.push(req.status("408 Request Timeout"));
+                    req.batch = 0;
+                    break;
+                }
+                // Like the upstream delivery loop, schedule after choosing the
+                // pull and checking the budget, but do not advance positions
+                // or start ACK timers before the actual delivery.
+                let candidate = scheduled
+                    .as_ref()
+                    .map(|m| (m.seq, m.attempt))
+                    .or_else(|| self.next(records, now));
+                let Some((seq, count)) = candidate else {
                     break;
                 };
                 let record = &records[&seq];
@@ -499,7 +683,7 @@ impl Consumer {
                     seq,
                     delivery,
                     record.time,
-                    pending
+                    scheduled.as_ref().map_or(pending, |m| m.pending)
                 );
                 let n = (headers.len() + payload.len() + record.subject.len() + ack.len()) as u64;
                 if req.max_bytes != 0 && n > req.max_bytes {
@@ -507,6 +691,23 @@ impl Consumer {
                     req.batch = 0;
                     break;
                 }
+                if scheduled.is_none() {
+                    if let Some(deadline) = self.replay.deadline(record.time, now) {
+                        self.replay.selected = Some(Selection {
+                            deadline,
+                            seq,
+                            attempt: count,
+                            inbox: (!self.push_bound).then(|| req.reply.clone()),
+                            pending,
+                            received_in_pull: sent > 0,
+                        });
+                        if !self.push_bound {
+                            self.waiting.push_front(req);
+                        }
+                        return out;
+                    }
+                }
+                self.replay.delivered(record.time);
                 let bytes_done = req.max_bytes > 0 && n == req.max_bytes;
                 req.max_bytes = req.max_bytes.saturating_sub(n);
                 backlog = pending;
@@ -518,8 +719,7 @@ impl Consumer {
                     self.skips.retain(|k| *k > seq);
                 }
                 if self.config["ack_policy"] != "none" {
-                    let deadline = now
-                        .saturating_add(self.config["ack_wait"].as_u64().unwrap_or(30_000_000_000));
+                    let deadline = backoff::deadline(&self.config, count, now);
                     let first_delivery = self
                         .pending
                         .get(&seq)
@@ -560,6 +760,10 @@ impl Consumer {
                 sent += 1;
                 if bytes_done {
                     req.batch = 0;
+                } else if req.batch == 0 && req.max_bytes > 0 {
+                    // Count finished before the byte budget. Report its residue
+                    // after the last data frame, not as a new delivery.
+                    out.push(req.status("409 Batch Completed"));
                 }
             }
             if self.push_bound {
@@ -591,6 +795,20 @@ impl Consumer {
                 req.next_heartbeat = now.saturating_add(req.heartbeat);
             }
             self.waiting.push_back(req);
+        }
+        if let Some(boundary) = self.replay.boundary {
+            if self.cursor >= boundary
+                || !records
+                    .range((
+                        std::ops::Bound::Excluded(self.cursor),
+                        std::ops::Bound::Included(boundary),
+                    ))
+                    .any(|(key, record)| {
+                        !self.skips.contains(key) && pass(&self.config, &record.subject)
+                    })
+            {
+                self.replay = Replay::default();
+            }
         }
         out
     }

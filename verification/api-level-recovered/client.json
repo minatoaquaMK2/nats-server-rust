@@ -1,0 +1,36 @@
+{
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "86fa0c3ea2979ee3d591af1b2169bb490445049542d810bf40c972ff4e88d6cd",
+  "script_sha256": "b495ea14ec974ae426c14a3da080666a2871b39d757d383f4217de6ab015761f",
+  "helper_sha256": "b1ab8e186b7351f86e82e8adf85ed21459bc1aa463b70b2c8c750198d841edc8",
+  "runner_sha256": "efcaf1208a32d313ea0c5f15fe01109850abeb04820b7193603d294042c6b60d",
+  "client": "nats-py 2.17.0",
+  "rows": [
+    {
+      "round": 1,
+      "oracle": {
+        "level_6_stream_and_consumer_reads": 412,
+        "level_5_reads": "accepted",
+        "direct_at_6": 412,
+        "direct_at_5": 2560,
+        "position_retained_after_restart": true,
+        "first_sequence": 1,
+        "attempt": 1,
+        "ack_floor": 1,
+        "data_header": "6"
+      },
+      "candidate": {
+        "level_6_stream_and_consumer_reads": 412,
+        "level_5_reads": "accepted",
+        "direct_at_6": 412,
+        "direct_at_5": 2560,
+        "position_retained_after_restart": true,
+        "first_sequence": 1,
+        "attempt": 1,
+        "ack_floor": 1,
+        "data_header": "6"
+      },
+      "status": "MATCH"
+    }
+  ]
+}

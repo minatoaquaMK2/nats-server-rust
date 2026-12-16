@@ -1,0 +1,77 @@
+{
+  "rust_sha256": "b748d3f2f428c2b192c542898f9a0bb79453a668371e70856502d84896de8e42",
+  "source_sha256": "17b8d4b68107a1bfec572280ceeef9c0829f27901b7bb937ac4df7821cc8ff85",
+  "helper_sha256": "dec8f805b8ad6b26e7574f84eb17ddd108ba9f84b6690e9eb5f26de81acde5c3",
+  "nats_py": "2.17.0",
+  "rows": [
+    {
+      "round": 1,
+      "observed": {
+        "format": "native-v1",
+        "restored_original": true,
+        "resumed": [
+          2,
+          3
+        ],
+        "kept_witness": true,
+        "explicit_portable_error": 10063
+      },
+      "timing": {
+        "actual_ms": [
+          2,
+          228
+        ],
+        "source_ms": [
+          227
+        ]
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 2,
+      "observed": {
+        "format": "native-v1",
+        "restored_original": true,
+        "resumed": [
+          2,
+          3
+        ],
+        "kept_witness": true,
+        "explicit_portable_error": 10063
+      },
+      "timing": {
+        "actual_ms": [
+          1,
+          228
+        ],
+        "source_ms": [
+          227
+        ]
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 3,
+      "observed": {
+        "format": "native-v1",
+        "restored_original": true,
+        "resumed": [
+          2,
+          3
+        ],
+        "kept_witness": true,
+        "explicit_portable_error": 10063
+      },
+      "timing": {
+        "actual_ms": [
+          2,
+          229
+        ],
+        "source_ms": [
+          228
+        ]
+      },
+      "status": "PASS"
+    }
+  ]
+}

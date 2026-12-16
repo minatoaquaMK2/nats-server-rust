@@ -1,0 +1,207 @@
+{
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "f09052513e372ca9325440795172c1454ebbf8d49688737c433744f7bea40dd6",
+  "tools": {
+    "fixture_sha256": "11ddf3ac6269bad24525383bffd4f015788456f4dbfe991f78204b3f79e52388",
+    "helper_sha256": "b1ab8e186b7351f86e82e8adf85ed21459bc1aa463b70b2c8c750198d841edc8",
+    "pause_sha256": "efcaf1208a32d313ea0c5f15fe01109850abeb04820b7193603d294042c6b60d",
+    "nats_py": "2.17.0"
+  },
+  "rows": [
+    {
+      "round": 1,
+      "topology": "GG",
+      "observed": {
+        "absolute_deadline_retained": true,
+        "paused_after_sigkill": true,
+        "initial_pending": 2,
+        "after_resume": 1,
+        "ack_floor": 1,
+        "format": "go-framed"
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 1,
+      "topology": "GR",
+      "observed": {
+        "absolute_deadline_retained": true,
+        "paused_after_sigkill": true,
+        "initial_pending": 2,
+        "after_resume": 1,
+        "ack_floor": 1,
+        "format": "go-framed"
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 1,
+      "topology": "RG",
+      "observed": {
+        "absolute_deadline_retained": true,
+        "paused_after_sigkill": true,
+        "initial_pending": 2,
+        "after_resume": 1,
+        "ack_floor": 1,
+        "format": "go-framed"
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 1,
+      "topology": "RR",
+      "observed": {
+        "absolute_deadline_retained": true,
+        "paused_after_sigkill": true,
+        "initial_pending": 2,
+        "after_resume": 1,
+        "ack_floor": 1,
+        "format": "go-framed"
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 1,
+      "topology": "RR-native",
+      "observed": {
+        "absolute_deadline_retained": true,
+        "paused_after_sigkill": true,
+        "initial_pending": 2,
+        "after_resume": 1,
+        "ack_floor": 1,
+        "format": "native-v1"
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 2,
+      "topology": "GG",
+      "observed": {
+        "absolute_deadline_retained": true,
+        "paused_after_sigkill": true,
+        "initial_pending": 2,
+        "after_resume": 1,
+        "ack_floor": 1,
+        "format": "go-framed"
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 2,
+      "topology": "GR",
+      "observed": {
+        "absolute_deadline_retained": true,
+        "paused_after_sigkill": true,
+        "initial_pending": 2,
+        "after_resume": 1,
+        "ack_floor": 1,
+        "format": "go-framed"
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 2,
+      "topology": "RG",
+      "observed": {
+        "absolute_deadline_retained": true,
+        "paused_after_sigkill": true,
+        "initial_pending": 2,
+        "after_resume": 1,
+        "ack_floor": 1,
+        "format": "go-framed"
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 2,
+      "topology": "RR",
+      "observed": {
+        "absolute_deadline_retained": true,
+        "paused_after_sigkill": true,
+        "initial_pending": 2,
+        "after_resume": 1,
+        "ack_floor": 1,
+        "format": "go-framed"
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 2,
+      "topology": "RR-native",
+      "observed": {
+        "absolute_deadline_retained": true,
+        "paused_after_sigkill": true,
+        "initial_pending": 2,
+        "after_resume": 1,
+        "ack_floor": 1,
+        "format": "native-v1"
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 3,
+      "topology": "GG",
+      "observed": {
+        "absolute_deadline_retained": true,
+        "paused_after_sigkill": true,
+        "initial_pending": 2,
+        "after_resume": 1,
+        "ack_floor": 1,
+        "format": "go-framed"
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 3,
+      "topology": "GR",
+      "observed": {
+        "absolute_deadline_retained": true,
+        "paused_after_sigkill": true,
+        "initial_pending": 2,
+        "after_resume": 1,
+        "ack_floor": 1,
+        "format": "go-framed"
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 3,
+      "topology": "RG",
+      "observed": {
+        "absolute_deadline_retained": true,
+        "paused_after_sigkill": true,
+        "initial_pending": 2,
+        "after_resume": 1,
+        "ack_floor": 1,
+        "format": "go-framed"
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 3,
+      "topology": "RR",
+      "observed": {
+        "absolute_deadline_retained": true,
+        "paused_after_sigkill": true,
+        "initial_pending": 2,
+        "after_resume": 1,
+        "ack_floor": 1,
+        "format": "go-framed"
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 3,
+      "topology": "RR-native",
+      "observed": {
+        "absolute_deadline_retained": true,
+        "paused_after_sigkill": true,
+        "initial_pending": 2,
+        "after_resume": 1,
+        "ack_floor": 1,
+        "format": "native-v1"
+      },
+      "status": "PASS"
+    }
+  ]
+}

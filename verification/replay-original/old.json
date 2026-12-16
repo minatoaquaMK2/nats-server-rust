@@ -1,0 +1,185 @@
+{
+  "fixture_sha256": "dec8f805b8ad6b26e7574f84eb17ddd108ba9f84b6690e9eb5f26de81acde5c3",
+  "helper_sha256": "b1ab8e186b7351f86e82e8adf85ed21459bc1aa463b70b2c8c750198d841edc8",
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "4f8b8e166511a5196b27fccea73a59baa76c7e53d9bede6d227fc596241302aa",
+  "nats_py": "2.17.0",
+  "rows": [
+    {
+      "round": 1,
+      "case": "pull_vs_instant",
+      "go": {
+        "pull": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "instant_contrast": true
+      },
+      "go_timing": {
+        "original": {
+          "actual_ms": [
+            0,
+            182,
+            225
+          ],
+          "source_ms": [
+            178,
+            226
+          ]
+        },
+        "instant": {
+          "actual_ms": [
+            0,
+            0,
+            0
+          ],
+          "source_ms": [
+            178,
+            226
+          ]
+        }
+      },
+      "rust_error": "ServerError: nats: ServerError: code=500 err_code=10052 description='unsupported replay policy'",
+      "status": "CANDIDATE_ERROR"
+    },
+    {
+      "round": 1,
+      "case": "on_new_request",
+      "go": {
+        "late_first": true,
+        "clock_not_anchored_to_create": true,
+        "separate_requests": 2
+      },
+      "go_timing": {
+        "first": {
+          "actual_ms": [
+            1
+          ],
+          "source_ms": []
+        },
+        "second_request_to_data_ms": 178,
+        "source_ms": 177
+      },
+      "rust_error": "ServerError: nats: ServerError: code=500 err_code=10052 description='unsupported replay policy'",
+      "status": "CANDIDATE_ERROR"
+    },
+    {
+      "round": 1,
+      "case": "push",
+      "go": {
+        "push": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "acks_none": true
+      },
+      "go_timing": {
+        "actual_ms": [
+          11,
+          178,
+          228
+        ],
+        "source_ms": [
+          177,
+          227
+        ]
+      },
+      "rust_error": "ServerError: nats: ServerError: code=500 err_code=10052 description='unsupported replay policy'",
+      "status": "CANDIDATE_ERROR"
+    },
+    {
+      "round": 1,
+      "case": "live_tail",
+      "go": {
+        "history_paced": true,
+        "empty_changeover": 404,
+        "live_immediate": [
+          3,
+          4
+        ]
+      },
+      "go_timing": {
+        "history": {
+          "actual_ms": [
+            1,
+            178
+          ],
+          "source_ms": [
+            177
+          ]
+        },
+        "live": {
+          "actual_ms": [
+            0,
+            0
+          ],
+          "source_ms": [
+            226
+          ]
+        }
+      },
+      "rust_error": "ServerError: nats: ServerError: code=500 err_code=10052 description='unsupported replay policy'",
+      "status": "CANDIDATE_ERROR"
+    },
+    {
+      "round": 1,
+      "case": "orderly_restart",
+      "go": {
+        "graceful_restart": true,
+        "first_unread": [
+          2,
+          3
+        ],
+        "ack_floor": 3,
+        "pacing_restarted": true
+      },
+      "go_timing": {
+        "actual_ms": [
+          3,
+          230
+        ],
+        "source_ms": [
+          229
+        ]
+      },
+      "rust_error": "ServerError: nats: ServerError: code=500 err_code=10052 description='unsupported replay policy'",
+      "status": "CANDIDATE_ERROR"
+    },
+    {
+      "round": 1,
+      "case": "selected_before_expiry",
+      "go": {
+        "initially_admitted_count": 2,
+        "second_arrived_after_deadline": true,
+        "ack_floor": 2
+      },
+      "go_timing": {
+        "actual_ms": [
+          1,
+          179
+        ],
+        "source_ms": [
+          177
+        ]
+      },
+      "rust_error": "ServerError: nats: ServerError: code=500 err_code=10052 description='unsupported replay policy'",
+      "status": "CANDIDATE_ERROR"
+    },
+    {
+      "round": 1,
+      "case": "immutable",
+      "go": {
+        "code": 500,
+        "err_code": 10012,
+        "description": "replay policy can not be updated"
+      },
+      "go_timing": {},
+      "rust_error": "ServerError: nats: ServerError: code=500 err_code=10052 description='unsupported replay policy'",
+      "status": "CANDIDATE_ERROR"
+    }
+  ]
+}

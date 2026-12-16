@@ -1,0 +1,143 @@
+{
+  "schema": 2,
+  "harness_sha256": "827a7047c9f27175da2df1724050dd1d4f172afc01f3f1b3575dd92860ad4e0a",
+  "tag_object": "13a6ce7eca8cbbe13beb27d85e6c63ba3cbed3af",
+  "reference": "v2.15.4",
+  "commit": "0045630c9d65e23d6173642b071d4c5d78d0de87",
+  "oracle_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "f09052513e372ca9325440795172c1454ebbf8d49688737c433744f7bea40dd6",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "mode": "differential",
+  "cases": {
+    "level.read_headers": {
+      "reference": {
+        "observed": {
+          "absent": "accepted",
+          "empty": "accepted",
+          "explicit": "accepted",
+          "first_ok": "accepted",
+          "first_reject": "412/10185",
+          "float": "412/10185",
+          "future": "412/10185",
+          "lowercase": "accepted",
+          "malformed": "412/10185",
+          "negative": "accepted",
+          "other_key": "accepted",
+          "overflow": "412/10185",
+          "plus": "accepted",
+          "prefix_spaces": "accepted",
+          "signed_floor": "accepted",
+          "spaces": "accepted",
+          "tab": "412/10185",
+          "trailing_space": "412/10185",
+          "underflow": "412/10185"
+        },
+        "elapsed_ms": 33
+      },
+      "candidate": {
+        "error": "AssertionError: future: got None, expected {'code': 412, 'err_code': 10185, 'description': 'JetStream minimum api level required'}",
+        "elapsed_ms": 28
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "level.management_reads": {
+      "reference": {
+        "observed": {
+          "CONSUMER.INFO.CASE.C": [
+            "consumer_info",
+            5,
+            412,
+            10185
+          ],
+          "CONSUMER.LIST.CASE": [
+            "consumer_list",
+            5,
+            412,
+            10185
+          ],
+          "CONSUMER.NAMES.CASE": [
+            "consumer_names",
+            5,
+            412,
+            10185
+          ],
+          "INFO": [
+            "account_info",
+            5,
+            412,
+            10185
+          ],
+          "STREAM.INFO.CASE": [
+            "stream_info",
+            5,
+            412,
+            10185
+          ],
+          "STREAM.LIST": [
+            "stream_list",
+            5,
+            412,
+            10185
+          ],
+          "STREAM.MSG.GET.CASE": [
+            "stream_msg_get",
+            5,
+            412,
+            10185
+          ],
+          "STREAM.NAMES": [
+            "stream_names",
+            5,
+            412,
+            10185
+          ]
+        },
+        "elapsed_ms": 31
+      },
+      "candidate": {
+        "error": "AssertionError: INFO: got None, expected {'code': 412, 'err_code': 10185, 'description': 'JetStream minimum api level required'}",
+        "elapsed_ms": 25
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "level.direct_get": {
+      "reference": {
+        "observed": {
+          "accepted_record_length": 256,
+          "direct_get": 412,
+          "last_by_subject": 412
+        },
+        "elapsed_ms": 25
+      },
+      "candidate": {
+        "error": "AssertionError: DIRECT.GET.CASE: got Message(subject='_INBOX.parity', sid='req', reply='', header=b'NATS/1.0\\r\\nNats-Stream: CASE\\r\\nNats-Subject: events.a\\r\\nNats-Sequence: 1\\r\\nNats-Time-Stamp: 2026-12-16T12:25:57.076870641Z\\r\\n\\r\\n', body=b'\\x00\\x01\\x02\\x03\\x04\\x05\\x06\\x07\\x08\\t\\n\\x0b\\x0c\\r\\x0e\\x0f\\x10\\x11\\x12\\x13\\x14\\x15\\x16\\x17\\x18\\x19\\x1a\\x1b\\x1c\\x1d\\x1e\\x1f !\"#$%&\\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\\x7f\\x80\\x81\\x82\\x83\\x84\\x85\\x86\\x87\\x88\\x89\\x8a\\x8b\\x8c\\x8d\\x8e\\x8f\\x90\\x91\\x92\\x93\\x94\\x95\\x96\\x97\\x98\\x99\\x9a\\x9b\\x9c\\x9d\\x9e\\x9f\\xa0\\xa1\\xa2\\xa3\\xa4\\xa5\\xa6\\xa7\\xa8\\xa9\\xaa\\xab\\xac\\xad\\xae\\xaf\\xb0\\xb1\\xb2\\xb3\\xb4\\xb5\\xb6\\xb7\\xb8\\xb9\\xba\\xbb\\xbc\\xbd\\xbe\\xbf\\xc0\\xc1\\xc2\\xc3\\xc4\\xc5\\xc6\\xc7\\xc8\\xc9\\xca\\xcb\\xcc\\xcd\\xce\\xcf\\xd0\\xd1\\xd2\\xd3\\xd4\\xd5\\xd6\\xd7\\xd8\\xd9\\xda\\xdb\\x, expected Message(subject='_INBOX.parity', sid='req', reply='', header=b'NATS/1.0 412 Required Api Level\\r\\n\\r\\n', body=b'')",
+        "elapsed_ms": 22
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "level.read_precedence": {
+      "reference": {
+        "observed": {
+          "consumer_empty": 10185,
+          "consumer_nonempty": 10038,
+          "stream_bad_json": 10185
+        },
+        "elapsed_ms": 26
+      },
+      "candidate": {
+        "error": "AssertionError: : got 10052, expected 10038",
+        "elapsed_ms": 28
+      },
+      "verdict": "CANDIDATE_ERROR"
+    }
+  },
+  "counts": {
+    "CANDIDATE_ERROR": 4
+  },
+  "by_suite": {
+    "level": {
+      "CANDIDATE_ERROR": 4
+    }
+  },
+  "level_probe_sha256": "82b5f1cfc9ea899fb7a754d881732597af49a502950d8f566388d03abe16d178"
+}

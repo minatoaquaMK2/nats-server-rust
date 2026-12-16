@@ -1,0 +1,700 @@
+{
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": null,
+  "nats_py": "2.17.0",
+  "fixture_sha256": "e47a780a4bcf8464be270a7385e2ffe289f3dde707b0cd6a421faa2570bca50d",
+  "helper_sha256": "b1ab8e186b7351f86e82e8adf85ed21459bc1aa463b70b2c8c750198d841edc8",
+  "direct_fixture_sha256": "0f22d25a7314a7149604f0f1b66ef582eed981dd07fceb69d6665ebc209e29ea",
+  "rows": [
+    {
+      "round": 1,
+      "case": "exact_boundaries",
+      "go": {
+        "before_first": {
+          "records": [
+            {
+              "stream_seq": 1,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet"
+            }
+          ],
+          "terminal": null
+        },
+        "exact": {
+          "records": [
+            {
+              "stream_seq": 3,
+              "topic": "events.keep.b",
+              "timestamp_matches_store": true,
+              "original_header": "violet"
+            }
+          ],
+          "terminal": null
+        },
+        "one_ns_later": {
+          "records": [
+            {
+              "stream_seq": 4,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet"
+            }
+          ],
+          "terminal": null
+        },
+        "ordinary_pre_epoch": {
+          "records": [
+            {
+              "stream_seq": 1,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet"
+            }
+          ],
+          "terminal": null
+        }
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 1,
+      "case": "filter_and_continuation",
+      "go": {
+        "window": {
+          "records": [
+            {
+              "stream_seq": 4,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 2,
+              "previous": 0
+            },
+            {
+              "stream_seq": 7,
+              "topic": "events.keep.c",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 1,
+              "previous": 4
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "1",
+            "Nats-Last-Sequence": "7"
+          }
+        },
+        "byte_boundary": {
+          "records": [
+            {
+              "stream_seq": 4,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 2,
+              "previous": 0
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "2",
+            "Nats-Last-Sequence": "4"
+          }
+        },
+        "unary_filter": {
+          "records": [
+            {
+              "stream_seq": 4,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet"
+            }
+          ],
+          "terminal": null
+        },
+        "sequence_resume": {
+          "records": [
+            {
+              "stream_seq": 8,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 0,
+              "previous": 0
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "8"
+          }
+        }
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 1,
+      "case": "offset_equivalence",
+      "go": {
+        "west": {
+          "records": [
+            {
+              "stream_seq": 4,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 2,
+              "previous": 0
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "2",
+            "Nats-Last-Sequence": "4"
+          }
+        },
+        "east": {
+          "records": [
+            {
+              "stream_seq": 4,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 2,
+              "previous": 0
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "2",
+            "Nats-Last-Sequence": "4"
+          }
+        },
+        "utc": {
+          "records": [
+            {
+              "stream_seq": 4,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 2,
+              "previous": 0
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "2",
+            "Nats-Last-Sequence": "4"
+          }
+        },
+        "later_local": {
+          "records": [
+            {
+              "stream_seq": 5,
+              "topic": "events.other",
+              "timestamp_matches_store": true,
+              "original_header": "violet"
+            }
+          ],
+          "terminal": null
+        }
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 1,
+      "case": "empty_and_future",
+      "go": {
+        "empty": {
+          "records": [],
+          "terminal": {
+            "Status": "404",
+            "Description": "Message Not Found"
+          }
+        },
+        "one_at_exact": {
+          "records": [
+            {
+              "stream_seq": 1,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 0,
+              "previous": 0
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "1"
+          }
+        },
+        "future_unary": {
+          "records": [],
+          "terminal": {
+            "Status": "404",
+            "Description": "Message Not Found"
+          }
+        },
+        "future_batch": {
+          "records": [],
+          "terminal": {
+            "Status": "404",
+            "Description": "Message Not Found"
+          }
+        }
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 1,
+      "case": "compacted_file_restart",
+      "go": {
+        "starts_after_compaction_hole": {
+          "records": [
+            {
+              "stream_seq": 3,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 2,
+              "previous": 0
+            },
+            {
+              "stream_seq": 4,
+              "topic": "events.keep.b",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 1,
+              "previous": 3
+            },
+            {
+              "stream_seq": 5,
+              "topic": "events.other",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 0,
+              "previous": 4
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "5"
+          }
+        },
+        "later_than_retained_tail": {
+          "records": [],
+          "terminal": {
+            "Status": "404",
+            "Description": "Message Not Found"
+          }
+        },
+        "durable_not_advanced": true,
+        "restored": true
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 1,
+      "case": "ordinary_validation",
+      "go": {
+        "seq_conflict": {
+          "records": [],
+          "terminal": {
+            "Status": "408",
+            "Description": "Bad Request"
+          }
+        },
+        "last_conflict": {
+          "records": [],
+          "terminal": {
+            "Status": "408",
+            "Description": "Bad Request"
+          }
+        },
+        "bad_date": {
+          "records": [],
+          "terminal": {
+            "Status": "408",
+            "Description": "Malformed Request"
+          }
+        },
+        "bad_type": {
+          "records": [],
+          "terminal": {
+            "Status": "408",
+            "Description": "Malformed Request"
+          }
+        },
+        "null_unary": {
+          "records": [
+            {
+              "stream_seq": 2,
+              "topic": "events.other",
+              "timestamp_matches_store": true,
+              "original_header": "violet"
+            }
+          ],
+          "terminal": null
+        }
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 2,
+      "case": "exact_boundaries",
+      "go": {
+        "before_first": {
+          "records": [
+            {
+              "stream_seq": 1,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet"
+            }
+          ],
+          "terminal": null
+        },
+        "exact": {
+          "records": [
+            {
+              "stream_seq": 3,
+              "topic": "events.keep.b",
+              "timestamp_matches_store": true,
+              "original_header": "violet"
+            }
+          ],
+          "terminal": null
+        },
+        "one_ns_later": {
+          "records": [
+            {
+              "stream_seq": 4,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet"
+            }
+          ],
+          "terminal": null
+        },
+        "ordinary_pre_epoch": {
+          "records": [
+            {
+              "stream_seq": 1,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet"
+            }
+          ],
+          "terminal": null
+        }
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 2,
+      "case": "filter_and_continuation",
+      "go": {
+        "window": {
+          "records": [
+            {
+              "stream_seq": 4,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 2,
+              "previous": 0
+            },
+            {
+              "stream_seq": 7,
+              "topic": "events.keep.c",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 1,
+              "previous": 4
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "1",
+            "Nats-Last-Sequence": "7"
+          }
+        },
+        "byte_boundary": {
+          "records": [
+            {
+              "stream_seq": 4,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 2,
+              "previous": 0
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "2",
+            "Nats-Last-Sequence": "4"
+          }
+        },
+        "unary_filter": {
+          "records": [
+            {
+              "stream_seq": 4,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet"
+            }
+          ],
+          "terminal": null
+        },
+        "sequence_resume": {
+          "records": [
+            {
+              "stream_seq": 8,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 0,
+              "previous": 0
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "8"
+          }
+        }
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 2,
+      "case": "offset_equivalence",
+      "go": {
+        "west": {
+          "records": [
+            {
+              "stream_seq": 4,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 2,
+              "previous": 0
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "2",
+            "Nats-Last-Sequence": "4"
+          }
+        },
+        "east": {
+          "records": [
+            {
+              "stream_seq": 4,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 2,
+              "previous": 0
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "2",
+            "Nats-Last-Sequence": "4"
+          }
+        },
+        "utc": {
+          "records": [
+            {
+              "stream_seq": 4,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 2,
+              "previous": 0
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "2",
+            "Nats-Last-Sequence": "4"
+          }
+        },
+        "later_local": {
+          "records": [
+            {
+              "stream_seq": 5,
+              "topic": "events.other",
+              "timestamp_matches_store": true,
+              "original_header": "violet"
+            }
+          ],
+          "terminal": null
+        }
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 2,
+      "case": "empty_and_future",
+      "go": {
+        "empty": {
+          "records": [],
+          "terminal": {
+            "Status": "404",
+            "Description": "Message Not Found"
+          }
+        },
+        "one_at_exact": {
+          "records": [
+            {
+              "stream_seq": 1,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 0,
+              "previous": 0
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "1"
+          }
+        },
+        "future_unary": {
+          "records": [],
+          "terminal": {
+            "Status": "404",
+            "Description": "Message Not Found"
+          }
+        },
+        "future_batch": {
+          "records": [],
+          "terminal": {
+            "Status": "404",
+            "Description": "Message Not Found"
+          }
+        }
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 2,
+      "case": "compacted_file_restart",
+      "go": {
+        "starts_after_compaction_hole": {
+          "records": [
+            {
+              "stream_seq": 3,
+              "topic": "events.keep.a",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 2,
+              "previous": 0
+            },
+            {
+              "stream_seq": 4,
+              "topic": "events.keep.b",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 1,
+              "previous": 3
+            },
+            {
+              "stream_seq": 5,
+              "topic": "events.other",
+              "timestamp_matches_store": true,
+              "original_header": "violet",
+              "pending": 0,
+              "previous": 4
+            }
+          ],
+          "terminal": {
+            "Status": "204",
+            "Description": "EOB",
+            "Nats-Num-Pending": "0",
+            "Nats-Last-Sequence": "5"
+          }
+        },
+        "later_than_retained_tail": {
+          "records": [],
+          "terminal": {
+            "Status": "404",
+            "Description": "Message Not Found"
+          }
+        },
+        "durable_not_advanced": true,
+        "restored": true
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 2,
+      "case": "ordinary_validation",
+      "go": {
+        "seq_conflict": {
+          "records": [],
+          "terminal": {
+            "Status": "408",
+            "Description": "Bad Request"
+          }
+        },
+        "last_conflict": {
+          "records": [],
+          "terminal": {
+            "Status": "408",
+            "Description": "Bad Request"
+          }
+        },
+        "bad_date": {
+          "records": [],
+          "terminal": {
+            "Status": "408",
+            "Description": "Malformed Request"
+          }
+        },
+        "bad_type": {
+          "records": [],
+          "terminal": {
+            "Status": "408",
+            "Description": "Malformed Request"
+          }
+        },
+        "null_unary": {
+          "records": [
+            {
+              "stream_seq": 2,
+              "topic": "events.other",
+              "timestamp_matches_store": true,
+              "original_header": "violet"
+            }
+          ],
+          "terminal": null
+        }
+      },
+      "status": "ORACLE_OK"
+    }
+  ]
+}
