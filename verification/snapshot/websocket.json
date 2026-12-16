@@ -1,0 +1,284 @@
+{
+  "harness_sha256": "75f489589ba240bccebe78e39c4caa94fd676801e0c2a754adc96192aa30cf79",
+  "aiohttp": "3.14.5",
+  "nats-py": "2.17.0",
+  "go": {
+    "sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+    "cases": {
+      "custom_default_ignores_offer": {
+        "status": "PASS",
+        "observed": {
+          "custom_headers": {
+            "X-Fixture": "confirmed",
+            "X-Surface": "websocket"
+          },
+          "wrong_origin": 403,
+          "unauthenticated_nats_connect_rejected": true,
+          "negotiated": [],
+          "wire_RSV1_server_client": [
+            false,
+            false
+          ],
+          "bytes_each_way": 196864,
+          "payload_match": true,
+          "unmodified_nats_py_websocket": true
+        }
+      },
+      "custom_ws_offer_ignored": {
+        "status": "PASS",
+        "observed": {
+          "custom_headers": {
+            "X-Fixture": "confirmed",
+            "X-Surface": "websocket"
+          },
+          "wrong_origin": 403,
+          "unauthenticated_nats_connect_rejected": true,
+          "negotiated": [],
+          "wire_RSV1_server_client": [
+            false,
+            false
+          ],
+          "bytes_each_way": 196864,
+          "payload_match": true,
+          "unmodified_nats_py_websocket": true
+        }
+      },
+      "custom_wss_mtls": {
+        "status": "PASS",
+        "observed": {
+          "custom_headers": {
+            "X-Fixture": "confirmed",
+            "X-Surface": "websocket"
+          },
+          "wrong_origin": 403,
+          "unauthenticated_nats_connect_rejected": true,
+          "negotiated": [],
+          "wire_RSV1_server_client": null,
+          "bytes_each_way": 196864,
+          "payload_match": true,
+          "unmodified_nats_py_websocket": true
+        }
+      },
+      "custom_admission": {
+        "status": "PASS",
+        "observed": {
+          "valid": true,
+          "nonstring": false,
+          "Host": false,
+          "Content-Length": false,
+          "Connection": false,
+          "Upgrade": false,
+          "Nats-No-Masking": false,
+          "Sec-WebSocket-Accept": false,
+          "Sec-WebSocket-Extensions": false
+        }
+      },
+      "deflate_ws": {
+        "status": "PASS",
+        "observed": {
+          "custom_headers": {
+            "X-Fixture": "confirmed",
+            "X-Surface": "websocket"
+          },
+          "wrong_origin": 403,
+          "unauthenticated_nats_connect_rejected": true,
+          "negotiated": [
+            "client_no_context_takeover",
+            "permessage-deflate",
+            "server_no_context_takeover"
+          ],
+          "wire_RSV1_server_client": [
+            true,
+            true
+          ],
+          "bytes_each_way": 196864,
+          "payload_match": true,
+          "unmodified_nats_py_websocket": true
+        }
+      },
+      "deflate_alias_wss_mtls": {
+        "status": "PASS",
+        "observed": {
+          "custom_headers": {
+            "X-Fixture": "confirmed",
+            "X-Surface": "websocket"
+          },
+          "wrong_origin": 403,
+          "unauthenticated_nats_connect_rejected": true,
+          "negotiated": [
+            "client_no_context_takeover",
+            "permessage-deflate",
+            "server_no_context_takeover"
+          ],
+          "wire_RSV1_server_client": null,
+          "bytes_each_way": 196864,
+          "payload_match": true,
+          "unmodified_nats_py_websocket": true
+        }
+      },
+      "deflate_option_without_offer": {
+        "status": "PASS",
+        "observed": {
+          "custom_headers": {
+            "X-Fixture": "confirmed",
+            "X-Surface": "websocket"
+          },
+          "wrong_origin": 403,
+          "unauthenticated_nats_connect_rejected": true,
+          "negotiated": [],
+          "wire_RSV1_server_client": [
+            false,
+            false
+          ],
+          "bytes_each_way": 196864,
+          "payload_match": true,
+          "unmodified_nats_py_websocket": true
+        }
+      }
+    }
+  },
+  "rust": {
+    "sha256": "a9465d4b5df2d93486ea91cfaba13e0d07c949599a51a5f7e51e681b454aa3ae",
+    "cases": {
+      "custom_default_ignores_offer": {
+        "status": "PASS",
+        "observed": {
+          "custom_headers": {
+            "X-Fixture": "confirmed",
+            "X-Surface": "websocket"
+          },
+          "wrong_origin": 403,
+          "unauthenticated_nats_connect_rejected": true,
+          "negotiated": [],
+          "wire_RSV1_server_client": [
+            false,
+            false
+          ],
+          "bytes_each_way": 196864,
+          "payload_match": true,
+          "unmodified_nats_py_websocket": true
+        }
+      },
+      "custom_ws_offer_ignored": {
+        "status": "PASS",
+        "observed": {
+          "custom_headers": {
+            "X-Fixture": "confirmed",
+            "X-Surface": "websocket"
+          },
+          "wrong_origin": 403,
+          "unauthenticated_nats_connect_rejected": true,
+          "negotiated": [],
+          "wire_RSV1_server_client": [
+            false,
+            false
+          ],
+          "bytes_each_way": 196864,
+          "payload_match": true,
+          "unmodified_nats_py_websocket": true
+        }
+      },
+      "custom_wss_mtls": {
+        "status": "PASS",
+        "observed": {
+          "custom_headers": {
+            "X-Fixture": "confirmed",
+            "X-Surface": "websocket"
+          },
+          "wrong_origin": 403,
+          "unauthenticated_nats_connect_rejected": true,
+          "negotiated": [],
+          "wire_RSV1_server_client": null,
+          "bytes_each_way": 196864,
+          "payload_match": true,
+          "unmodified_nats_py_websocket": true
+        }
+      },
+      "custom_admission": {
+        "status": "PASS",
+        "observed": {
+          "valid": true,
+          "nonstring": false,
+          "Host": false,
+          "Content-Length": false,
+          "Connection": false,
+          "Upgrade": false,
+          "Nats-No-Masking": false,
+          "Sec-WebSocket-Accept": false,
+          "Sec-WebSocket-Extensions": false
+        }
+      },
+      "deflate_ws": {
+        "status": "PASS",
+        "observed": {
+          "custom_headers": {
+            "X-Fixture": "confirmed",
+            "X-Surface": "websocket"
+          },
+          "wrong_origin": 403,
+          "unauthenticated_nats_connect_rejected": true,
+          "negotiated": [
+            "client_no_context_takeover",
+            "permessage-deflate",
+            "server_no_context_takeover"
+          ],
+          "wire_RSV1_server_client": [
+            true,
+            true
+          ],
+          "bytes_each_way": 196864,
+          "payload_match": true,
+          "unmodified_nats_py_websocket": true
+        }
+      },
+      "deflate_alias_wss_mtls": {
+        "status": "PASS",
+        "observed": {
+          "custom_headers": {
+            "X-Fixture": "confirmed",
+            "X-Surface": "websocket"
+          },
+          "wrong_origin": 403,
+          "unauthenticated_nats_connect_rejected": true,
+          "negotiated": [
+            "client_no_context_takeover",
+            "permessage-deflate",
+            "server_no_context_takeover"
+          ],
+          "wire_RSV1_server_client": null,
+          "bytes_each_way": 196864,
+          "payload_match": true,
+          "unmodified_nats_py_websocket": true
+        }
+      },
+      "deflate_option_without_offer": {
+        "status": "PASS",
+        "observed": {
+          "custom_headers": {
+            "X-Fixture": "confirmed",
+            "X-Surface": "websocket"
+          },
+          "wrong_origin": 403,
+          "unauthenticated_nats_connect_rejected": true,
+          "negotiated": [],
+          "wire_RSV1_server_client": [
+            false,
+            false
+          ],
+          "bytes_each_way": 196864,
+          "payload_match": true,
+          "unmodified_nats_py_websocket": true
+        }
+      }
+    }
+  },
+  "comparison": {
+    "custom_default_ignores_offer": "MATCH",
+    "custom_ws_offer_ignored": "MATCH",
+    "custom_wss_mtls": "MATCH",
+    "custom_admission": "MATCH",
+    "deflate_ws": "MATCH",
+    "deflate_alias_wss_mtls": "MATCH",
+    "deflate_option_without_offer": "MATCH"
+  }
+}
