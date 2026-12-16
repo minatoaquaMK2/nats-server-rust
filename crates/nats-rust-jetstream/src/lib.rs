@@ -1,10 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Native single-node JetStream engine. No code from the Go runtime is used.
+mod backoff;
 mod flow;
 mod go_snapshot;
+mod minimum;
+pub use minimum::API_LEVEL;
+mod pause;
+mod pause_gate;
+#[cfg(test)]
+mod pause_tests;
 mod restore_gate;
 mod sequence_step;
 mod snapshot;
+mod start_time;
 mod subject;
 mod transform;
 mod ttl;
@@ -23,9 +31,12 @@ pub struct Outcome {
     pub handled: bool,
     pub messages: Vec<Message>,
 }
+#[cfg(test)]
+mod ack_sync_tests;
 mod api;
 mod config;
 mod consumer;
+mod direct_batch;
 mod storage;
 mod stream;
 use consumer::{Consumer, Pull};
@@ -35,7 +46,7 @@ use std::{
     collections::BTreeMap,
     io,
     path::Path,
-    time::{SystemTime, UNIX_EPOCH},
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 use storage::Store;
 use stream::{Record, Stream};
@@ -142,7 +153,21 @@ impl State {
         for stream in self.streams.values_mut() {
             stream.expire(now);
             stream.consumers.retain(|_, c| !c.expired(now));
+            for c in stream.consumers.values_mut() {
+                c.expire_exhausted_backoff(now);
+            }
         }
+    }
+    fn pause_advisories(&mut self, now: u64) -> Vec<Message> {
+        let mut out = Vec::new();
+        for (name, stream) in &mut self.streams {
+            for c in stream.consumers.values_mut() {
+                if c.pause.take_expiry(now) {
+                    out.push(pause::advisory(name, &c.config, false, now));
+                }
+            }
+        }
+        out
     }
     fn sync_mirrors(&mut self, now: u64) {
         // Mirrors are independent copies, not views. A source purge or
@@ -176,18 +201,22 @@ impl State {
             mirror.expire(now);
         }
     }
-    fn pump(&mut self, now: u64) -> Vec<Message> {
+    fn pump(&mut self, now: u64) -> (Vec<Message>, Option<u64>) {
         self.sync_mirrors(now);
         let mut out = Vec::new();
+        let mut wake: Option<u64> = None;
         for (name, stream) in &mut self.streams {
             for c in stream.consumers.values_mut() {
                 if c.ready(&stream.messages, now) {
                     out.extend(c.pump(name, &stream.messages, now));
                 }
+                if let Some(at) = c.replay_wakeup(now) {
+                    wake = Some(wake.map_or(at, |old| old.min(at)));
+                }
             }
             stream.release_uninterested();
         }
-        out
+        (out, wake)
     }
 }
 /// Single-account, serialized JetStream state. The caller must route generated
@@ -200,6 +229,8 @@ pub struct Engine {
     api_total: u64,
     api_errors: u64,
     fault: Option<String>,
+    replay_at: Option<u64>,
+    direct_budget: usize,
 }
 /// Go v2.15.4 uses this limit if neither the stream nor its account has a
 /// positive cap. Explicit stream values override it; account limits are not
@@ -210,7 +241,14 @@ impl Engine {
     /// Open one exclusively locked store. File streams and durable consumer
     /// positions resume here; memory streams and outstanding pulls do not.
     pub fn open(store_dir: impl AsRef<Path>) -> io::Result<Self> {
-        let (store, state) = Store::open(store_dir.as_ref())?;
+        let (store, mut state) = Store::open(store_dir.as_ref())?;
+        let opened = now();
+        for stream in state.streams.values_mut() {
+            for c in stream.consumers.values_mut() {
+                c.pause = pause::Clock::from_config(&c.config, opened);
+                c.reset_replay(stream.seq);
+            }
+        }
         Ok(Self {
             store,
             transfers: snapshot::Transfers::default(),
@@ -219,21 +257,30 @@ impl Engine {
             api_total: 0,
             api_errors: 0,
             fault: None,
+            replay_at: None,
+            direct_budget: direct_batch::DEFAULT_PENDING_BYTES,
         })
     }
-    /// The host refreshes push interest before publishing and before each tick.
-    /// A detached durable consumer retains position until a subscriber returns.
+    /// Refresh delivery interest before a publish or tick. The host supplies
+    /// only account-local subscription matches. A removed pull inbox cannot
+    /// silently consume a data item when the consumer becomes eligible.
     pub fn update_interest(&mut self, mut interested: impl FnMut(&str) -> bool) {
+        let at = now();
         for s in self.state.streams.values_mut() {
             for c in s.consumers.values_mut() {
                 let bound = c.config["deliver_subject"]
                     .as_str()
                     .is_some_and(&mut interested);
                 if bound != c.push_bound {
-                    c.set_bound(bound, now());
+                    c.set_bound(bound, at);
                 }
+                c.retain_waiting(&mut interested);
             }
         }
+    }
+    /// Bound ordinary direct-read pages by the host's client queue size.
+    pub fn set_direct_pending_budget(&mut self, pending: usize) {
+        self.direct_budget = pending.min(direct_batch::DEFAULT_PENDING_BYTES);
     }
     pub fn set_server_name(&mut self, name: impl Into<String>) {
         self.leader = name.into();
@@ -314,8 +361,9 @@ impl Engine {
         let now = now();
         let before = self.state.files();
         self.state.expire(now);
+        let events = self.state.pause_advisories(now);
         let mut out = if let Some(request) = api {
-            self.api(request, reply, payload, now)
+            self.api(request, reply, headers, payload, now)
         } else if let Some(fc) = flow_control {
             let parts: Vec<_> = fc.split('.').collect();
             if let [name, key, _] = parts.as_slice() {
@@ -356,12 +404,30 @@ impl Engine {
                     .unwrap_or_else(|e| json!({"stream":stream.config["name"],"seq":0,"error":e})),
             )
         };
-        out.messages.extend(self.state.pump(now));
+        if !events.is_empty() {
+            out.messages.splice(0..0, events);
+        }
+        let (deliveries, wakeup) = self.state.pump(now);
+        self.replay_at = wakeup;
+        out.messages.extend(deliveries);
         if self.persist(before) {
             out
         } else {
             Self::fault_reply(reply)
         }
+    }
+    /// Next timed historical delivery, for event-loop integrations. No
+    /// timer state is part of the durable stream image.
+    pub fn replay_deadline(&self) -> Option<u64> {
+        if self.fault.is_some() {
+            None
+        } else {
+            self.replay_at
+        }
+    }
+    pub fn replay_wait(&self) -> Option<Duration> {
+        self.replay_deadline()
+            .map(|at| Duration::from_nanos(at.saturating_sub(now())))
     }
     /// Poll from a host timer, including during periods with no new traffic.
     pub fn tick(&mut self) -> Vec<Message> {
@@ -372,17 +438,35 @@ impl Engine {
         if self.fault.is_some()
             || !self.state.streams.values().any(|s| {
                 s.expiration_due(now)
-                    || s.consumers
-                        .values()
-                        .any(|c| c.ready(&s.messages, now) || c.expired(now))
+                    || s.consumers.values().any(|c| {
+                        c.ready(&s.messages, now)
+                            || c.expired(now)
+                            || c.pause.due(now)
+                            || c.exhausted_backoff_due(now)
+                    })
             })
         {
+            // The host refreshes interest before ticking. A receiver may have
+            // disappeared since scheduling the cached deadline; don't keep
+            // waking for a reservation that no longer exists.
+            if self.replay_at.is_some() {
+                self.replay_at = self
+                    .state
+                    .streams
+                    .values()
+                    .flat_map(|s| s.consumers.values())
+                    .filter_map(|c| c.replay_wakeup(now))
+                    .min();
+            }
             return transfers;
         }
         let before = self.state.files();
         self.state.expire(now);
-        let out = self.state.pump(now);
+        let events = self.state.pause_advisories(now);
+        let (out, wakeup) = self.state.pump(now);
+        self.replay_at = wakeup;
         if self.persist(before) {
+            transfers.extend(events);
             transfers.extend(out);
             transfers
         } else {
@@ -415,7 +499,7 @@ impl Engine {
         let messages: usize = streams.values().map(|s| s.messages.len()).sum();
         json!({"memory":memory,"storage":storage,"reserved_memory":reserve(false),"reserved_storage":reserve(true),
                "accounts":1,"ha_assets":0,"streams":streams.len(),"consumers":consumers,"messages":messages,
-               "bytes":storage+memory,"total":1,"api":{"level":5,"total":self.api_total,"errors":self.api_errors}})
+               "bytes":storage+memory,"total":1,"api":{"level":API_LEVEL,"total":self.api_total,"errors":self.api_errors}})
     }
 }
 

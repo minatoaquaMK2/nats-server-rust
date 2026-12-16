@@ -1,0 +1,87 @@
+{
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": null,
+  "source_sha256": "1fcce2546e851377cb850198e71a2775af265ab010c6263a0f9f5c6e5218a47e",
+  "helper_sha256": "b1ab8e186b7351f86e82e8adf85ed21459bc1aa463b70b2c8c750198d841edc8",
+  "nats_py": "2.17.0",
+  "rows": [
+    {
+      "round": 1,
+      "case": "manual",
+      "go": {
+        "transitions": [
+          true,
+          false
+        ],
+        "first_seq": 1,
+        "ack_floor": 1
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 1,
+      "case": "timer",
+      "go": {
+        "automatic": true,
+        "once_only": true,
+        "deadline_retained": true,
+        "first_seq": 1
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 1,
+      "case": "push_heartbeat",
+      "go": {
+        "heartbeat": 100,
+        "data_after_resume": 1
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 1,
+      "case": "pull_status",
+      "go_error": "TimeoutError: nats: timeout",
+      "status": "ORACLE_ERROR"
+    },
+    {
+      "round": 1,
+      "case": "ordinary_update",
+      "go": {
+        "normal_updates": 3,
+        "retained_pause": true,
+        "epoch_different_from_zero": true
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 1,
+      "case": "cancelled_pull",
+      "go": {
+        "cancelled_inbox_advanced_cursor": false,
+        "first_seq": 1
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 1,
+      "case": "ack_redelivery",
+      "go": {
+        "ack_while_paused": 1,
+        "retry_after_resume": 2,
+        "attempt": 2
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 1,
+      "case": "sigkill_restart",
+      "go": {
+        "durable_deadline": true,
+        "stale_waiters": 0,
+        "first_seq": 1
+      },
+      "status": "ORACLE_OK"
+    }
+  ]
+}

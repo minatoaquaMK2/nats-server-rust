@@ -225,6 +225,7 @@ pub struct Broker {
     #[cfg(target_os = "linux")]
     pub usage: crate::process_usage::ProcessUsage,
     pub engines: BTreeMap<String, Engine>,
+    pub replay_wake: Arc<Notify>,
     pub routes: Option<Routes>,
     pub slow: u64,
     pub stale: u64,
@@ -244,6 +245,7 @@ impl Broker {
             if conf.jetstream {
                 let mut e = Engine::open(cfg.store_dir.join("jetstream-rust").join(acct))?;
                 e.set_server_name(&name);
+                e.set_direct_pending_budget(cfg.max_pending);
                 engines.insert(acct.clone(), e);
             }
         }
@@ -267,6 +269,7 @@ impl Broker {
             #[cfg(target_os = "linux")]
             usage: crate::process_usage::ProcessUsage::start(),
             engines,
+            replay_wake: Arc::new(Notify::new()),
             routes: None,
             slow: 0,
             stale: 0,
@@ -298,7 +301,7 @@ impl Broker {
         if self.draining {
             info["ldm"] = true.into();
         }
-        info["api_lvl"] = 5.into();
+        info["api_lvl"] = nats_rust_jetstream::API_LEVEL.into();
         if self.cfg.requires_auth() {
             info["auth_required"] = true.into()
         }
@@ -485,6 +488,9 @@ impl Broker {
         }
         for c in self.clients.values_mut() {
             c.limit = cfg.max_pending
+        }
+        for e in self.engines.values_mut() {
+            e.set_direct_pending_budget(cfg.max_pending);
         }
         self.interest.clear();
         self.cfg = Arc::new(cfg);
@@ -719,6 +725,13 @@ impl Broker {
                 .is_some_and(|c| interested(c, account, s))
         });
     }
+    pub fn next_replay_tick(&self) -> Option<tokio::time::Instant> {
+        self.engines
+            .values()
+            .filter_map(Engine::replay_wait)
+            .min()
+            .map(|wait| tokio::time::Instant::now() + wait)
+    }
     pub fn tick(&mut self) {
         let now = Instant::now();
         self.responses.retain(|_, r| r.expires > now);
@@ -790,6 +803,7 @@ impl Broker {
             }
         }
         if let Some(e) = self.engines.get_mut(acct) {
+            let before = e.replay_deadline();
             Self::update_interest(&self.clients, acct, e);
             let result = e.publish_from_with_snapshot_receiver(
                 id,
@@ -799,6 +813,9 @@ impl Broker {
                 &p.payload,
                 |subj| Self::snapshot_receiver(&self.clients, acct, id, subj),
             );
+            if before != e.replay_deadline() {
+                self.replay_wake.notify_one();
+            }
             sent |= result.handled;
             self.generated(acct, result.messages);
         }

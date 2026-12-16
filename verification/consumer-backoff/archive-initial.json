@@ -1,0 +1,22 @@
+{
+  "rust_sha256": "03066cacfcb813e72deff01d4e2df8be8f75301e3cc61c47dd83d2678901bc69",
+  "nats_py": "2.17.0",
+  "fixture_sha256": "25b91439c234dfc0c17bf8c169655b120a93cee1977a87ee43f0cf3f9e1e07e7",
+  "rows": [
+    {
+      "round": 1,
+      "status": "ERROR",
+      "error": "AssertionError: native archive restored attempt-2 deadline: elapsed 4.241, expected at least 1.504"
+    },
+    {
+      "round": 2,
+      "status": "ERROR",
+      "error": "AssertionError: native archive restored attempt-2 deadline: elapsed 4.226, expected at least 1.504"
+    },
+    {
+      "round": 3,
+      "status": "ERROR",
+      "error": "AssertionError: native archive restored attempt-2 deadline: elapsed 4.217, expected at least 1.504"
+    }
+  ]
+}

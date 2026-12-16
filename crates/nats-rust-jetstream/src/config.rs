@@ -259,8 +259,10 @@ pub(crate) fn consumer(name: &str, v: &Value) -> Answer<Value> {
             "deliver_subject",
             "deliver_policy",
             "opt_start_seq",
+            "opt_start_time",
             "ack_policy",
             "ack_wait",
+            "backoff",
             "max_deliver",
             "filter_subject",
             "filter_subjects",
@@ -272,6 +274,7 @@ pub(crate) fn consumer(name: &str, v: &Value) -> Answer<Value> {
             "headers_only",
             "num_replicas",
             "metadata",
+            "pause_until",
             "inactive_threshold",
             "max_batch",
             "max_expires",
@@ -311,15 +314,36 @@ pub(crate) fn consumer(name: &str, v: &Value) -> Answer<Value> {
     let delivery = text(v, "deliver_policy", "all")?;
     if !matches!(
         delivery,
-        "all" | "last" | "new" | "by_start_sequence" | "last_per_subject"
+        "all" | "last" | "new" | "by_start_sequence" | "by_start_time" | "last_per_subject"
     ) {
         return Err(bad("unsupported delivery policy"));
     }
     let seq = int(v, "opt_start_seq", 0)?;
-    if (delivery == "by_start_sequence") != (seq > 0) || seq < 0 {
-        return Err(bad("invalid start sequence"));
+    let start_at = crate::start_time::canonical(&v["opt_start_time"])?;
+    if delivery == "by_start_time" {
+        if start_at.is_none() {
+            return Err(err(400, 10094, "consumer delivery policy is deliver by start time, but optional start time is not set"));
+        }
+        if seq != 0 {
+            return Err(err(400, 10094, "consumer delivery policy is deliver by start time, but optional start start sequence is also set"));
+        }
+    } else {
+        if (delivery == "by_start_sequence") != (seq > 0) || seq < 0 {
+            return Err(bad("invalid start sequence"));
+        }
+        if start_at.is_some() {
+            let display = delivery.replace('_', " ");
+            return Err(err(
+                400,
+                10094,
+                &format!(
+                "consumer delivery policy is deliver {display}, but optional start time is also set"
+            ),
+            ));
+        }
     }
-    if text(v, "replay_policy", "instant")? != "instant" {
+    let replay = text(v, "replay_policy", "instant")?;
+    if !matches!(replay, "instant" | "original") {
         return Err(bad("unsupported replay policy"));
     }
     let heartbeat = int(v, "idle_heartbeat", 0)?;
@@ -364,7 +388,7 @@ pub(crate) fn consumer(name: &str, v: &Value) -> Answer<Value> {
     if !single.is_empty() && (!subject::valid(single) || !many.is_empty()) {
         return Err(bad("invalid or conflicting filter subjects"));
     }
-    let mut x = json!({"name":name,"deliver_policy":delivery,"ack_policy":policy,"max_deliver":-1,"replay_policy":"instant","max_waiting":512,"num_replicas":int(v,"num_replicas",0)?});
+    let mut x = json!({"name":name,"deliver_policy":delivery,"ack_policy":policy,"max_deliver":-1,"replay_policy":replay,"max_waiting":512,"num_replicas":int(v,"num_replicas",0)?});
     if !push.is_empty() {
         x.as_object_mut().unwrap().remove("max_waiting");
         x["deliver_subject"] = json!(push);
@@ -393,6 +417,9 @@ pub(crate) fn consumer(name: &str, v: &Value) -> Answer<Value> {
     if seq > 0 {
         x["opt_start_seq"] = json!(seq);
     }
+    if let Some(start_at) = start_at {
+        x["opt_start_time"] = json!(start_at);
+    }
     if flag(v, "headers_only")? {
         x["headers_only"] = json!(true);
     }
@@ -403,6 +430,7 @@ pub(crate) fn consumer(name: &str, v: &Value) -> Answer<Value> {
         x["ack_wait"] = json!(30_000_000_000u64);
         x["max_ack_pending"] = json!(1000);
     }
+    let schedule = crate::backoff::from_value(&v["backoff"])?;
     for k in [
         "ack_wait",
         "max_deliver",
@@ -414,6 +442,11 @@ pub(crate) fn consumer(name: &str, v: &Value) -> Answer<Value> {
         "max_bytes",
     ] {
         let n = int(v, k, 0)?;
+        // A valid timeout schedule overrides the raw AckWait, including
+        // its defaulting and ordinary numeric range check.
+        if k == "ack_wait" && !schedule.is_empty() {
+            continue;
+        }
         if n < 0 && !(n == -1 && matches!(k, "max_deliver" | "max_ack_pending")) {
             return Err(bad(&format!("invalid {k}")));
         }
@@ -421,9 +454,11 @@ pub(crate) fn consumer(name: &str, v: &Value) -> Answer<Value> {
             x[k] = json!(n);
         }
     }
+    crate::backoff::set(&mut x, schedule)?;
     if policy == "none" && x.get("max_ack_pending").is_some() {
         return Err(bad("consumer requires ack policy for max ack pending"));
     }
     meta(v, &mut x)?;
+    crate::pause::set(&mut x, crate::pause::canonical(&v["pause_until"])?);
     Ok(x)
 }

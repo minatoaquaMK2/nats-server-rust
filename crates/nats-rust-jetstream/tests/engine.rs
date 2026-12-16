@@ -457,3 +457,125 @@ fn consumer_ceiling_rejects_only_new_consumers_and_releases_deleted_slots() {
         assert_eq!(add(&mut engine, maximum)["name"], format!("C{maximum}"));
     }
 }
+
+#[test]
+fn pull_batch_count_completion_reports_only_positive_byte_residue_after_data() {
+    let temp = Temp::new();
+    let mut js = temp.open();
+    create(&mut js, "memory");
+    durable(&mut js, json!({}));
+    let headers = b"NATS/1.0\r\nColor: violet\r\n\r\n";
+    let subject = "orders.a";
+    let bodies = [b"ordinary first".as_slice(), b"ordinary second".as_slice()];
+    for body in bodies {
+        one(&mut js, subject, headers, body);
+    }
+
+    let result = js.publish(
+        NEXT,
+        REPLY,
+        &[],
+        br#"{"batch":2,"max_bytes":4096,"no_wait":true}"#,
+    );
+    assert!(result.handled);
+    let [first, second, done] = result.messages.as_slice() else {
+        panic!("expected two deliveries followed by clean completion: {result:?}");
+    };
+    let mut left = 4096;
+    for (msg, body) in [first, second].into_iter().zip(bodies) {
+        assert_eq!(msg.original_subject.as_deref(), Some(subject));
+        assert_eq!(msg.headers, headers);
+        assert_eq!(msg.payload, body);
+        left -= subject.len() + msg.reply.as_deref().unwrap().len() + headers.len() + body.len();
+    }
+    assert_eq!(done.subject, REPLY.unwrap());
+    assert!(done.original_subject.is_none() && done.reply.is_none() && done.payload.is_empty());
+    assert_eq!(
+        done.headers,
+        format!("NATS/1.0 409 Batch Completed\r\nNats-Pending-Messages: 0\r\nNats-Pending-Bytes: {left}\r\n\r\n").as_bytes()
+    );
+    let info = api(&mut js, "CONSUMER.INFO.ORDERS.WORKER", json!({}));
+    assert_eq!(
+        (
+            info["num_waiting"].as_u64(),
+            info["num_ack_pending"].as_u64()
+        ),
+        (Some(0), Some(2))
+    );
+    assert_eq!(info["delivered"]["stream_seq"], 2);
+    assert_eq!(info["ack_floor"]["stream_seq"], 0);
+    ack(&mut js, first.clone(), b"+ACK");
+    ack(&mut js, second.clone(), b"+ACK");
+    let info = api(&mut js, "CONSUMER.INFO.ORDERS.WORKER", json!({}));
+    assert_eq!(info["ack_floor"]["stream_seq"], 2);
+
+    one(&mut js, subject, headers, b"no budget specified");
+    let third = next(&mut js);
+    assert_eq!(third.payload, b"no budget specified");
+}
+
+#[test]
+fn last_per_subject_starts_immediately_before_the_first_selected_message() {
+    let temp = Temp::new();
+    let mut js = temp.open();
+    create(&mut js, "memory");
+    for subject in [
+        "orders.other",
+        "orders.key.a",
+        "orders.key.a",
+        "orders.key.b",
+        "orders.key.a",
+    ] {
+        one(&mut js, subject, &[], subject.as_bytes());
+    }
+    durable(
+        &mut js,
+        json!({
+            "deliver_policy":"last_per_subject", "filter_subject":"orders.key.*",
+        }),
+    );
+    let info = api(&mut js, "CONSUMER.INFO.ORDERS.WORKER", json!({}));
+    assert_eq!(info["delivered"], json!({"consumer_seq":0,"stream_seq":3}));
+    assert_eq!(info["ack_floor"], json!({"consumer_seq":0,"stream_seq":3}));
+    assert_eq!(info["num_pending"], 2);
+    for subject in ["orders.key.b", "orders.key.b"] {
+        one(&mut js, subject, &[], subject.as_bytes());
+    }
+    for seq in [4, 5, 6, 7] {
+        let got = next(&mut js);
+        let reply = got.reply.as_deref().unwrap();
+        assert_eq!(
+            reply.split('.').nth(5).unwrap().parse::<u64>().unwrap(),
+            seq
+        );
+        ack(&mut js, got, b"+ACK");
+    }
+}
+
+#[test]
+fn last_per_subject_with_no_matching_history_still_receives_every_live_match() {
+    let temp = Temp::new();
+    let mut js = temp.open();
+    create(&mut js, "memory");
+    for _ in 0..3 {
+        one(&mut js, "orders.other", &[], b"not selected");
+    }
+    durable(
+        &mut js,
+        json!({
+            "deliver_policy":"last_per_subject", "filter_subject":"orders.key.*",
+        }),
+    );
+    let info = api(&mut js, "CONSUMER.INFO.ORDERS.WORKER", json!({}));
+    assert_eq!(info["delivered"], json!({"consumer_seq":0,"stream_seq":2}));
+    assert_eq!(info["ack_floor"], json!({"consumer_seq":0,"stream_seq":2}));
+    assert_eq!(info["num_pending"], 0);
+    for body in [b"one", b"two"] {
+        one(&mut js, "orders.key.a", &[], body);
+    }
+    for body in [b"one", b"two"] {
+        let got = next(&mut js);
+        assert_eq!(got.payload, body);
+        ack(&mut js, got, b"+ACK");
+    }
+}

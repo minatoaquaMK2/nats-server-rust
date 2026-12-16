@@ -44,6 +44,18 @@ impl Engine {
             return Outcome::default();
         };
         let seq = seq.parse().unwrap();
+        let delivery = delivery.parse().unwrap();
+        if c.confirms_settled_ack_all(seq, delivery, payload) {
+            // Do not re-apply an ACK, change retention, refresh the
+            // consumer's activity, or enqueue a new pull for a confirmation.
+            return match reply {
+                Some(r) => Outcome::single(Message {
+                    subject: r.into(),
+                    ..Default::default()
+                }),
+                None => Outcome::handled(),
+            };
+        }
         if !c.ack(seq, payload, now) {
             return Outcome::handled();
         }
@@ -54,34 +66,60 @@ impl Engine {
             return Outcome::handled();
         };
         if let Some(req) = payload.strip_prefix(b"+NXT") {
-            return Self::pull(c, r, req.trim_ascii(), now);
+            return Self::pull(c, r, &[], req.trim_ascii(), now);
         }
         Outcome::single(Message {
             subject: r.into(),
             ..Default::default()
         })
     }
-    fn pull(c: &mut Consumer, reply: &str, payload: &[u8], now: u64) -> Outcome {
+    fn pull(c: &mut Consumer, reply: &str, headers: &[u8], payload: &[u8], now: u64) -> Outcome {
         if c.config["deliver_subject"].is_string() {
             return Outcome::single(Message::status(reply, "409 Consumer is push based"));
+        }
+        if minimum::rejects(headers) {
+            return Outcome::single(Message::status(reply, minimum::STATUS));
         }
         match Pull::parse(reply, payload, &c.config, now).and_then(|req| c.enqueue(req, now)) {
             Ok(()) => Outcome::handled(),
             Err(e) => {
                 let desc = e["description"].as_str().unwrap_or("Bad Request");
-                let code = if desc == "Exceeded MaxWaiting" {
-                    409
-                } else {
-                    400
-                };
+                let code = if e["code"] == 409 { 409 } else { 400 };
                 Outcome::single(Message::status(reply, &format!("{code} {desc}")))
             }
         }
     }
+    fn pause_consumer(
+        &mut self,
+        stream: &str,
+        name: &str,
+        payload: &[u8],
+        now: u64,
+    ) -> Answer<(Value, Option<Message>)> {
+        let requested = pause::request(payload)?;
+        let s = self
+            .state
+            .streams
+            .get_mut(stream)
+            .ok_or_else(missing_stream)?;
+        let c = s.consumers.get_mut(name).ok_or_else(missing_consumer)?;
+        let deadline = requested.as_deref().unwrap_or(pause::ZERO);
+        let mut reply = json!({"paused":false,"pause_until":deadline});
+        let changed = c.config["pause_until"].as_str().unwrap_or(pause::ZERO) != deadline;
+        if changed || (requested.is_none() && c.config.get("pause_until").is_some()) {
+            pause::set(&mut c.config, requested);
+            c.pause = pause::Clock::from_config(&c.config, now);
+        }
+        c.pause.annotate(&mut reply, now);
+        let event = changed.then(|| pause::advisory(stream, &c.config, c.pause.paused(now), now));
+        Ok((reply, event))
+    }
+
     pub(crate) fn api(
         &mut self,
         path: &str,
         reply: Option<&str>,
+        headers: &[u8],
         payload: &[u8],
         now: u64,
     ) -> Outcome {
@@ -97,7 +135,7 @@ impl Engine {
                 return Outcome::default();
             };
             return match reply {
-                Some(r) => Self::pull(c, r, payload, now),
+                Some(r) => Self::pull(c, r, headers, payload, now),
                 None => Outcome::handled(),
             };
         }
@@ -113,6 +151,9 @@ impl Engine {
             let Some(r) = reply else {
                 return Outcome::handled();
             };
+            if minimum::rejects(headers) {
+                return Outcome::single(Message::status(r, minimum::STATUS));
+            }
             let req = if rest.is_empty() {
                 parse(payload)
             } else if payload.is_empty() {
@@ -120,6 +161,16 @@ impl Engine {
             } else {
                 Err(bad_request())
             };
+            if rest.is_empty()
+                && req.as_ref().is_ok_and(|v| {
+                    v.get("batch").is_some()
+                        || v.get("max_bytes").is_some()
+                        || v.get("start_time").is_some()
+                        || v.get("multi_last").is_some()
+                })
+            {
+                return crate::direct_batch::reply(s, stream, r, req.unwrap(), self.direct_budget);
+            }
             return Outcome::single(match req.and_then(|req| s.lookup(&req)) {
                 Ok((seq, m)) => m.direct(r, stream, seq),
                 Err(e) if e["code"] == 404 => Message::status(r, "404 Message Not Found"),
@@ -140,24 +191,42 @@ impl Engine {
             ["CONSUMER", "CREATE", _, ..] | ["CONSUMER", "DURABLE", "CREATE", _, _] => {
                 "consumer_create"
             }
+            ["CONSUMER", "PAUSE", _, _] => "consumer_pause",
             ["CONSUMER", "INFO", _, _] => "consumer_info",
             ["CONSUMER", "DELETE", _, _] => "consumer_delete",
             ["CONSUMER", "LIST", _] => "consumer_list",
             ["CONSUMER", "NAMES", _] => "consumer_names",
             _ => return Outcome::default(),
         };
-        let mut v = parse(payload)
-            .and_then(|v| self.request(p, &v, now))
-            .unwrap_or_else(|e| {
-                self.api_errors += 1;
-                match kind {
-                    "stream_info" => json!({"error":e,"total":0,"offset":0,"limit":0}),
-                    _ => json!({"error":e}),
-                }
-            });
+        let mut event = None;
+        let answer = if minimum::rejects(headers) {
+            Err(minimum::request_error(kind, payload))
+        } else if let ["CONSUMER", "PAUSE", stream, name] = p {
+            self.pause_consumer(stream, name, payload, now)
+                .map(|(v, advisory)| {
+                    event = advisory;
+                    v
+                })
+        } else {
+            parse(payload).and_then(|v| self.request(p, &v, now))
+        };
+        let mut v = answer.unwrap_or_else(|e| {
+            self.api_errors += 1;
+            minimum::envelope(kind, e)
+        });
+        if kind == "consumer_create" && v["paused"] == true {
+            event = Some(pause::advisory(
+                v["stream_name"].as_str().unwrap_or_default(),
+                &v["config"],
+                true,
+                now,
+            ));
+        }
         self.api_total += 1;
         v["type"] = json!(format!("io.nats.jetstream.api.v1.{kind}_response"));
-        Outcome::json(reply, v)
+        let mut out = Outcome::json(reply, v);
+        out.messages.extend(event);
+        out
     }
     fn request(&mut self, p: &[&str], v: &Value, now: u64) -> Answer<Value> {
         match p {
@@ -415,7 +484,7 @@ impl Engine {
             .first()
             .copied()
             .unwrap_or(text(cfg, "name", default_name)?);
-        let config = config::consumer(key, cfg)?;
+        let mut config = config::consumer(key, cfg)?;
         if s.config["retention"] == "workqueue" {
             check_workqueue(s, key, &config)?;
         }
@@ -433,6 +502,10 @@ impl Engine {
             ));
         }
         if let Some(old) = s.consumers.get_mut(key) {
+            // Upstream allows creation with a deadline, but ordinary
+            // updates must preserve it. The dedicated API owns transitions.
+            let existing = old.config["pause_until"].as_str().map(str::to_owned);
+            pause::set(&mut config, existing);
             if old.config != config {
                 if action == "create" {
                     return Err(err(400, 10148, "consumer already exists"));
@@ -450,7 +523,15 @@ impl Engine {
                         ));
                     }
                 }
-                old.config = config;
+                if start_time::nanos(&old.config["opt_start_time"])
+                    != start_time::nanos(&config["opt_start_time"])
+                {
+                    return Err(start_time::immutable_error());
+                }
+                if old.config["replay_policy"] != config["replay_policy"] {
+                    return Err(err(500, 10012, "replay policy can not be updated"));
+                }
+                old.replace_config(config, now);
             }
             return Ok(old.info(stream, &s.messages, now));
         }

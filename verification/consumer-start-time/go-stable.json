@@ -1,0 +1,76 @@
+{
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": null,
+  "script_sha256": "6b0c252d50aaf6b5e2052a39e84ebf60dc50a5b315256d74a55b5ccfb1e5256d",
+  "nats_py": "2.17.0",
+  "rows": [
+    {
+      "case": "config",
+      "round": 1,
+      "go": {
+        "bad_policy": 10094,
+        "invalid_time": 10025,
+        "immutable_time": 10012,
+        "zero_time": true,
+        "equivalent_offset_update": true
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "case": "inclusive_cutoff",
+      "round": 1,
+      "go": {
+        "inclusive": 2,
+        "one_nanosecond_later": 3,
+        "initial_floors": [
+          1,
+          2
+        ]
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "case": "retention_and_filters",
+      "round": 1,
+      "go": {
+        "retained_first": 2,
+        "filter_pick": [
+          2,
+          5
+        ]
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "case": "future_and_empty",
+      "round": 1,
+      "go": {
+        "future_cutoff": "initial cursor only",
+        "empty_first": 1,
+        "populated_new": 2
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "case": "orderly_restart",
+      "round": 1,
+      "go": {
+        "durable_start_time": true,
+        "ack_before_shutdown": 2,
+        "first_after_shutdown": 3
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "case": "push_cutoff",
+      "round": 1,
+      "go": {
+        "push_selected": [
+          2,
+          3
+        ]
+      },
+      "status": "ORACLE_OK"
+    }
+  ]
+}

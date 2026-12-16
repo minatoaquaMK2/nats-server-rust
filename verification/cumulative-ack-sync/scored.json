@@ -1,0 +1,312 @@
+{
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "ee3cf0fd2c996d9187b43c1e6ae26887b9ca4498a842a1aa31c4defe8f9f50c2",
+  "fixture_sha256": "e77abad7c751eb5053ec82fda758c547523fc43a60692cf69e4bf465b771876d",
+  "nats_py": "2.17.0",
+  "rows": [
+    {
+      "round": 1,
+      "case": "two_readers",
+      "go": {
+        "readers": 2,
+        "after_cumulative": [
+          2,
+          2,
+          0,
+          1
+        ],
+        "settled_ack": "confirmed",
+        "next_stream": 3
+      },
+      "rust": {
+        "readers": 2,
+        "after_cumulative": [
+          2,
+          2,
+          0,
+          1
+        ],
+        "settled_ack": "confirmed",
+        "next_stream": 3
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "interest_retention",
+      "go": {
+        "team_floor": 2,
+        "held_by_another_consumer": 3,
+        "retained_after_its_ack": 2,
+        "duplicate_confirmation": "no retention change"
+      },
+      "rust": {
+        "team_floor": 2,
+        "held_by_another_consumer": 3,
+        "retained_after_its_ack": 2,
+        "duplicate_confirmation": "no retention change"
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "orderly_restart",
+      "go": {
+        "graceful_restart": true,
+        "restore_floor": 2,
+        "older_confirmed": true,
+        "next_stream": 3
+      },
+      "rust": {
+        "graceful_restart": true,
+        "restore_floor": 2,
+        "older_confirmed": true,
+        "next_stream": 3
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "stream_local",
+      "go": {
+        "matching_consumer_names": true,
+        "first_stream_floor": 2,
+        "other_stream_floor": 1
+      },
+      "rust": {
+        "matching_consumer_names": true,
+        "first_stream_floor": 2,
+        "other_stream_floor": 1
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "two_readers",
+      "go": {
+        "readers": 2,
+        "after_cumulative": [
+          2,
+          2,
+          0,
+          1
+        ],
+        "settled_ack": "confirmed",
+        "next_stream": 3
+      },
+      "rust": {
+        "readers": 2,
+        "after_cumulative": [
+          2,
+          2,
+          0,
+          1
+        ],
+        "settled_ack": "confirmed",
+        "next_stream": 3
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "interest_retention",
+      "go": {
+        "team_floor": 2,
+        "held_by_another_consumer": 3,
+        "retained_after_its_ack": 2,
+        "duplicate_confirmation": "no retention change"
+      },
+      "rust": {
+        "team_floor": 2,
+        "held_by_another_consumer": 3,
+        "retained_after_its_ack": 2,
+        "duplicate_confirmation": "no retention change"
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "orderly_restart",
+      "go": {
+        "graceful_restart": true,
+        "restore_floor": 2,
+        "older_confirmed": true,
+        "next_stream": 3
+      },
+      "rust": {
+        "graceful_restart": true,
+        "restore_floor": 2,
+        "older_confirmed": true,
+        "next_stream": 3
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "stream_local",
+      "go": {
+        "matching_consumer_names": true,
+        "first_stream_floor": 2,
+        "other_stream_floor": 1
+      },
+      "rust": {
+        "matching_consumer_names": true,
+        "first_stream_floor": 2,
+        "other_stream_floor": 1
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "two_readers",
+      "go": {
+        "readers": 2,
+        "after_cumulative": [
+          2,
+          2,
+          0,
+          1
+        ],
+        "settled_ack": "confirmed",
+        "next_stream": 3
+      },
+      "rust": {
+        "readers": 2,
+        "after_cumulative": [
+          2,
+          2,
+          0,
+          1
+        ],
+        "settled_ack": "confirmed",
+        "next_stream": 3
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "interest_retention",
+      "go": {
+        "team_floor": 2,
+        "held_by_another_consumer": 3,
+        "retained_after_its_ack": 2,
+        "duplicate_confirmation": "no retention change"
+      },
+      "rust": {
+        "team_floor": 2,
+        "held_by_another_consumer": 3,
+        "retained_after_its_ack": 2,
+        "duplicate_confirmation": "no retention change"
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "orderly_restart",
+      "go": {
+        "graceful_restart": true,
+        "restore_floor": 2,
+        "older_confirmed": true,
+        "next_stream": 3
+      },
+      "rust": {
+        "graceful_restart": true,
+        "restore_floor": 2,
+        "older_confirmed": true,
+        "next_stream": 3
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "stream_local",
+      "go": {
+        "matching_consumer_names": true,
+        "first_stream_floor": 2,
+        "other_stream_floor": 1
+      },
+      "rust": {
+        "matching_consumer_names": true,
+        "first_stream_floor": 2,
+        "other_stream_floor": 1
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 4,
+      "case": "two_readers",
+      "go": {
+        "readers": 2,
+        "after_cumulative": [
+          2,
+          2,
+          0,
+          1
+        ],
+        "settled_ack": "confirmed",
+        "next_stream": 3
+      },
+      "rust": {
+        "readers": 2,
+        "after_cumulative": [
+          2,
+          2,
+          0,
+          1
+        ],
+        "settled_ack": "confirmed",
+        "next_stream": 3
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 4,
+      "case": "interest_retention",
+      "go": {
+        "team_floor": 2,
+        "held_by_another_consumer": 3,
+        "retained_after_its_ack": 2,
+        "duplicate_confirmation": "no retention change"
+      },
+      "rust": {
+        "team_floor": 2,
+        "held_by_another_consumer": 3,
+        "retained_after_its_ack": 2,
+        "duplicate_confirmation": "no retention change"
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 4,
+      "case": "orderly_restart",
+      "go": {
+        "graceful_restart": true,
+        "restore_floor": 2,
+        "older_confirmed": true,
+        "next_stream": 3
+      },
+      "rust": {
+        "graceful_restart": true,
+        "restore_floor": 2,
+        "older_confirmed": true,
+        "next_stream": 3
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 4,
+      "case": "stream_local",
+      "go": {
+        "matching_consumer_names": true,
+        "first_stream_floor": 2,
+        "other_stream_floor": 1
+      },
+      "rust": {
+        "matching_consumer_names": true,
+        "first_stream_floor": 2,
+        "other_stream_floor": 1
+      },
+      "status": "MATCH"
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "fixture_sha256": "dec8f805b8ad6b26e7574f84eb17ddd108ba9f84b6690e9eb5f26de81acde5c3",
+  "helper_sha256": "b1ab8e186b7351f86e82e8adf85ed21459bc1aa463b70b2c8c750198d841edc8",
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "eb709acb563a9bca326c1064c2e2066fe4d765827aa34fb92433920f3e066ebe",
+  "nats_py": "2.17.0",
+  "rows": [
+    {
+      "round": 1,
+      "case": "pull_vs_instant",
+      "go": {
+        "pull": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "instant_contrast": true
+      },
+      "go_timing": {
+        "original": {
+          "actual_ms": [
+            1,
+            181,
+            225
+          ],
+          "source_ms": [
+            177,
+            226
+          ]
+        },
+        "instant": {
+          "actual_ms": [
+            1,
+            0,
+            0
+          ],
+          "source_ms": [
+            177,
+            226
+          ]
+        }
+      },
+      "rust": {
+        "pull": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "instant_contrast": true
+      },
+      "rust_timing": {
+        "original": {
+          "actual_ms": [
+            1,
+            179,
+            227
+          ],
+          "source_ms": [
+            177,
+            227
+          ]
+        },
+        "instant": {
+          "actual_ms": [
+            0,
+            0,
+            0
+          ],
+          "source_ms": [
+            177,
+            227
+          ]
+        }
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "live_tail",
+      "go": {
+        "history_paced": true,
+        "empty_changeover": 404,
+        "live_immediate": [
+          3,
+          4
+        ]
+      },
+      "go_timing": {
+        "history": {
+          "actual_ms": [
+            2,
+            178
+          ],
+          "source_ms": [
+            177
+          ]
+        },
+        "live": {
+          "actual_ms": [
+            1,
+            0
+          ],
+          "source_ms": [
+            226
+          ]
+        }
+      },
+      "rust": {
+        "history_paced": true,
+        "empty_changeover": 404,
+        "live_immediate": [
+          3,
+          4
+        ]
+      },
+      "rust_timing": {
+        "history": {
+          "actual_ms": [
+            1,
+            191
+          ],
+          "source_ms": [
+            189
+          ]
+        },
+        "live": {
+          "actual_ms": [
+            1,
+            0
+          ],
+          "source_ms": [
+            226
+          ]
+        }
+      },
+      "status": "MATCH"
+    }
+  ]
+}

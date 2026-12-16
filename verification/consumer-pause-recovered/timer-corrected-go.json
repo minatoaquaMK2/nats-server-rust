@@ -1,0 +1,42 @@
+{
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": null,
+  "source_sha256": "efcaf1208a32d313ea0c5f15fe01109850abeb04820b7193603d294042c6b60d",
+  "helper_sha256": "b1ab8e186b7351f86e82e8adf85ed21459bc1aa463b70b2c8c750198d841edc8",
+  "nats_py": "2.17.0",
+  "rows": [
+    {
+      "round": 1,
+      "case": "timer",
+      "go": {
+        "automatic": true,
+        "once_only": true,
+        "deadline_retained": true,
+        "first_seq": 1
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 2,
+      "case": "timer",
+      "go": {
+        "automatic": true,
+        "once_only": true,
+        "deadline_retained": true,
+        "first_seq": 1
+      },
+      "status": "ORACLE_OK"
+    },
+    {
+      "round": 3,
+      "case": "timer",
+      "go": {
+        "automatic": true,
+        "once_only": true,
+        "deadline_retained": true,
+        "first_seq": 1
+      },
+      "status": "ORACLE_OK"
+    }
+  ]
+}

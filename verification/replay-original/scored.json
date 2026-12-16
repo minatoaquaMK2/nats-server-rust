@@ -1,0 +1,1221 @@
+{
+  "fixture_sha256": "dec8f805b8ad6b26e7574f84eb17ddd108ba9f84b6690e9eb5f26de81acde5c3",
+  "helper_sha256": "b1ab8e186b7351f86e82e8adf85ed21459bc1aa463b70b2c8c750198d841edc8",
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "b748d3f2f428c2b192c542898f9a0bb79453a668371e70856502d84896de8e42",
+  "nats_py": "2.17.0",
+  "rows": [
+    {
+      "round": 1,
+      "case": "pull_vs_instant",
+      "go": {
+        "pull": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "instant_contrast": true
+      },
+      "go_timing": {
+        "original": {
+          "actual_ms": [
+            1,
+            177,
+            231
+          ],
+          "source_ms": [
+            177,
+            229
+          ]
+        },
+        "instant": {
+          "actual_ms": [
+            1,
+            0,
+            0
+          ],
+          "source_ms": [
+            177,
+            229
+          ]
+        }
+      },
+      "rust": {
+        "pull": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "instant_contrast": true
+      },
+      "rust_timing": {
+        "original": {
+          "actual_ms": [
+            4,
+            177,
+            228
+          ],
+          "source_ms": [
+            177,
+            228
+          ]
+        },
+        "instant": {
+          "actual_ms": [
+            0,
+            0,
+            0
+          ],
+          "source_ms": [
+            177,
+            228
+          ]
+        }
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "on_new_request",
+      "go": {
+        "late_first": true,
+        "clock_not_anchored_to_create": true,
+        "separate_requests": 2
+      },
+      "go_timing": {
+        "first": {
+          "actual_ms": [
+            1
+          ],
+          "source_ms": []
+        },
+        "second_request_to_data_ms": 179,
+        "source_ms": 177
+      },
+      "rust": {
+        "late_first": true,
+        "clock_not_anchored_to_create": true,
+        "separate_requests": 2
+      },
+      "rust_timing": {
+        "first": {
+          "actual_ms": [
+            1
+          ],
+          "source_ms": []
+        },
+        "second_request_to_data_ms": 179,
+        "source_ms": 177
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "push",
+      "go": {
+        "push": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "acks_none": true
+      },
+      "go_timing": {
+        "actual_ms": [
+          1,
+          178,
+          229
+        ],
+        "source_ms": [
+          177,
+          226
+        ]
+      },
+      "rust": {
+        "push": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "acks_none": true
+      },
+      "rust_timing": {
+        "actual_ms": [
+          11,
+          179,
+          227
+        ],
+        "source_ms": [
+          177,
+          226
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "live_tail",
+      "go": {
+        "history_paced": true,
+        "empty_changeover": 404,
+        "live_immediate": [
+          3,
+          4
+        ]
+      },
+      "go_timing": {
+        "history": {
+          "actual_ms": [
+            0,
+            184
+          ],
+          "source_ms": [
+            183
+          ]
+        },
+        "live": {
+          "actual_ms": [
+            0,
+            0
+          ],
+          "source_ms": [
+            227
+          ]
+        }
+      },
+      "rust": {
+        "history_paced": true,
+        "empty_changeover": 404,
+        "live_immediate": [
+          3,
+          4
+        ]
+      },
+      "rust_timing": {
+        "history": {
+          "actual_ms": [
+            1,
+            179
+          ],
+          "source_ms": [
+            177
+          ]
+        },
+        "live": {
+          "actual_ms": [
+            0,
+            0
+          ],
+          "source_ms": [
+            226
+          ]
+        }
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "orderly_restart",
+      "go": {
+        "graceful_restart": true,
+        "first_unread": [
+          2,
+          3
+        ],
+        "ack_floor": 3,
+        "pacing_restarted": true
+      },
+      "go_timing": {
+        "actual_ms": [
+          1,
+          226
+        ],
+        "source_ms": [
+          226
+        ]
+      },
+      "rust": {
+        "graceful_restart": true,
+        "first_unread": [
+          2,
+          3
+        ],
+        "ack_floor": 3,
+        "pacing_restarted": true
+      },
+      "rust_timing": {
+        "actual_ms": [
+          1,
+          235
+        ],
+        "source_ms": [
+          227
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "selected_before_expiry",
+      "go": {
+        "initially_admitted_count": 2,
+        "second_arrived_after_deadline": true,
+        "ack_floor": 2
+      },
+      "go_timing": {
+        "actual_ms": [
+          1,
+          179
+        ],
+        "source_ms": [
+          177
+        ]
+      },
+      "rust": {
+        "initially_admitted_count": 2,
+        "second_arrived_after_deadline": true,
+        "ack_floor": 2
+      },
+      "rust_timing": {
+        "actual_ms": [
+          1,
+          192
+        ],
+        "source_ms": [
+          190
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "immutable",
+      "go": {
+        "code": 500,
+        "err_code": 10012,
+        "description": "replay policy can not be updated"
+      },
+      "go_timing": {},
+      "rust": {
+        "code": 500,
+        "err_code": 10012,
+        "description": "replay policy can not be updated"
+      },
+      "rust_timing": {},
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "pull_vs_instant",
+      "go": {
+        "pull": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "instant_contrast": true
+      },
+      "go_timing": {
+        "original": {
+          "actual_ms": [
+            1,
+            178,
+            227
+          ],
+          "source_ms": [
+            177,
+            226
+          ]
+        },
+        "instant": {
+          "actual_ms": [
+            0,
+            0,
+            0
+          ],
+          "source_ms": [
+            177,
+            226
+          ]
+        }
+      },
+      "rust": {
+        "pull": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "instant_contrast": true
+      },
+      "rust_timing": {
+        "original": {
+          "actual_ms": [
+            1,
+            180,
+            248
+          ],
+          "source_ms": [
+            178,
+            238
+          ]
+        },
+        "instant": {
+          "actual_ms": [
+            1,
+            0,
+            0
+          ],
+          "source_ms": [
+            178,
+            238
+          ]
+        }
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "on_new_request",
+      "go": {
+        "late_first": true,
+        "clock_not_anchored_to_create": true,
+        "separate_requests": 2
+      },
+      "go_timing": {
+        "first": {
+          "actual_ms": [
+            1
+          ],
+          "source_ms": []
+        },
+        "second_request_to_data_ms": 179,
+        "source_ms": 177
+      },
+      "rust": {
+        "late_first": true,
+        "clock_not_anchored_to_create": true,
+        "separate_requests": 2
+      },
+      "rust_timing": {
+        "first": {
+          "actual_ms": [
+            1
+          ],
+          "source_ms": []
+        },
+        "second_request_to_data_ms": 186,
+        "source_ms": 177
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "push",
+      "go": {
+        "push": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "acks_none": true
+      },
+      "go_timing": {
+        "actual_ms": [
+          2,
+          178,
+          227
+        ],
+        "source_ms": [
+          177,
+          226
+        ]
+      },
+      "rust": {
+        "push": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "acks_none": true
+      },
+      "rust_timing": {
+        "actual_ms": [
+          49,
+          178,
+          229
+        ],
+        "source_ms": [
+          177,
+          226
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "live_tail",
+      "go": {
+        "history_paced": true,
+        "empty_changeover": 404,
+        "live_immediate": [
+          3,
+          4
+        ]
+      },
+      "go_timing": {
+        "history": {
+          "actual_ms": [
+            2,
+            186
+          ],
+          "source_ms": [
+            177
+          ]
+        },
+        "live": {
+          "actual_ms": [
+            1,
+            0
+          ],
+          "source_ms": [
+            230
+          ]
+        }
+      },
+      "rust": {
+        "history_paced": true,
+        "empty_changeover": 404,
+        "live_immediate": [
+          3,
+          4
+        ]
+      },
+      "rust_timing": {
+        "history": {
+          "actual_ms": [
+            1,
+            178
+          ],
+          "source_ms": [
+            177
+          ]
+        },
+        "live": {
+          "actual_ms": [
+            0,
+            0
+          ],
+          "source_ms": [
+            226
+          ]
+        }
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "orderly_restart",
+      "go": {
+        "graceful_restart": true,
+        "first_unread": [
+          2,
+          3
+        ],
+        "ack_floor": 3,
+        "pacing_restarted": true
+      },
+      "go_timing": {
+        "actual_ms": [
+          1,
+          227
+        ],
+        "source_ms": [
+          226
+        ]
+      },
+      "rust": {
+        "graceful_restart": true,
+        "first_unread": [
+          2,
+          3
+        ],
+        "ack_floor": 3,
+        "pacing_restarted": true
+      },
+      "rust_timing": {
+        "actual_ms": [
+          1,
+          228
+        ],
+        "source_ms": [
+          227
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "selected_before_expiry",
+      "go": {
+        "initially_admitted_count": 2,
+        "second_arrived_after_deadline": true,
+        "ack_floor": 2
+      },
+      "go_timing": {
+        "actual_ms": [
+          0,
+          181
+        ],
+        "source_ms": [
+          180
+        ]
+      },
+      "rust": {
+        "initially_admitted_count": 2,
+        "second_arrived_after_deadline": true,
+        "ack_floor": 2
+      },
+      "rust_timing": {
+        "actual_ms": [
+          1,
+          187
+        ],
+        "source_ms": [
+          185
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "immutable",
+      "go": {
+        "code": 500,
+        "err_code": 10012,
+        "description": "replay policy can not be updated"
+      },
+      "go_timing": {},
+      "rust": {
+        "code": 500,
+        "err_code": 10012,
+        "description": "replay policy can not be updated"
+      },
+      "rust_timing": {},
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "pull_vs_instant",
+      "go": {
+        "pull": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "instant_contrast": true
+      },
+      "go_timing": {
+        "original": {
+          "actual_ms": [
+            1,
+            178,
+            227
+          ],
+          "source_ms": [
+            177,
+            227
+          ]
+        },
+        "instant": {
+          "actual_ms": [
+            1,
+            0,
+            0
+          ],
+          "source_ms": [
+            177,
+            227
+          ]
+        }
+      },
+      "rust": {
+        "pull": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "instant_contrast": true
+      },
+      "rust_timing": {
+        "original": {
+          "actual_ms": [
+            1,
+            179,
+            228
+          ],
+          "source_ms": [
+            178,
+            227
+          ]
+        },
+        "instant": {
+          "actual_ms": [
+            0,
+            0,
+            0
+          ],
+          "source_ms": [
+            178,
+            227
+          ]
+        }
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "on_new_request",
+      "go": {
+        "late_first": true,
+        "clock_not_anchored_to_create": true,
+        "separate_requests": 2
+      },
+      "go_timing": {
+        "first": {
+          "actual_ms": [
+            1
+          ],
+          "source_ms": []
+        },
+        "second_request_to_data_ms": 178,
+        "source_ms": 177
+      },
+      "rust": {
+        "late_first": true,
+        "clock_not_anchored_to_create": true,
+        "separate_requests": 2
+      },
+      "rust_timing": {
+        "first": {
+          "actual_ms": [
+            1
+          ],
+          "source_ms": []
+        },
+        "second_request_to_data_ms": 185,
+        "source_ms": 182
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "push",
+      "go": {
+        "push": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "acks_none": true
+      },
+      "go_timing": {
+        "actual_ms": [
+          2,
+          178,
+          228
+        ],
+        "source_ms": [
+          177,
+          226
+        ]
+      },
+      "rust": {
+        "push": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "acks_none": true
+      },
+      "rust_timing": {
+        "actual_ms": [
+          47,
+          179,
+          228
+        ],
+        "source_ms": [
+          178,
+          227
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "live_tail",
+      "go": {
+        "history_paced": true,
+        "empty_changeover": 404,
+        "live_immediate": [
+          3,
+          4
+        ]
+      },
+      "go_timing": {
+        "history": {
+          "actual_ms": [
+            1,
+            178
+          ],
+          "source_ms": [
+            177
+          ]
+        },
+        "live": {
+          "actual_ms": [
+            0,
+            0
+          ],
+          "source_ms": [
+            227
+          ]
+        }
+      },
+      "rust": {
+        "history_paced": true,
+        "empty_changeover": 404,
+        "live_immediate": [
+          3,
+          4
+        ]
+      },
+      "rust_timing": {
+        "history": {
+          "actual_ms": [
+            1,
+            183
+          ],
+          "source_ms": [
+            182
+          ]
+        },
+        "live": {
+          "actual_ms": [
+            1,
+            0
+          ],
+          "source_ms": [
+            226
+          ]
+        }
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "orderly_restart",
+      "go": {
+        "graceful_restart": true,
+        "first_unread": [
+          2,
+          3
+        ],
+        "ack_floor": 3,
+        "pacing_restarted": true
+      },
+      "go_timing": {
+        "actual_ms": [
+          1,
+          227
+        ],
+        "source_ms": [
+          226
+        ]
+      },
+      "rust": {
+        "graceful_restart": true,
+        "first_unread": [
+          2,
+          3
+        ],
+        "ack_floor": 3,
+        "pacing_restarted": true
+      },
+      "rust_timing": {
+        "actual_ms": [
+          2,
+          229
+        ],
+        "source_ms": [
+          227
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "selected_before_expiry",
+      "go": {
+        "initially_admitted_count": 2,
+        "second_arrived_after_deadline": true,
+        "ack_floor": 2
+      },
+      "go_timing": {
+        "actual_ms": [
+          4,
+          178
+        ],
+        "source_ms": [
+          177
+        ]
+      },
+      "rust": {
+        "initially_admitted_count": 2,
+        "second_arrived_after_deadline": true,
+        "ack_floor": 2
+      },
+      "rust_timing": {
+        "actual_ms": [
+          1,
+          178
+        ],
+        "source_ms": [
+          177
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "immutable",
+      "go": {
+        "code": 500,
+        "err_code": 10012,
+        "description": "replay policy can not be updated"
+      },
+      "go_timing": {},
+      "rust": {
+        "code": 500,
+        "err_code": 10012,
+        "description": "replay policy can not be updated"
+      },
+      "rust_timing": {},
+      "status": "MATCH"
+    },
+    {
+      "round": 4,
+      "case": "pull_vs_instant",
+      "go": {
+        "pull": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "instant_contrast": true
+      },
+      "go_timing": {
+        "original": {
+          "actual_ms": [
+            1,
+            178,
+            227
+          ],
+          "source_ms": [
+            177,
+            226
+          ]
+        },
+        "instant": {
+          "actual_ms": [
+            0,
+            0,
+            0
+          ],
+          "source_ms": [
+            177,
+            226
+          ]
+        }
+      },
+      "rust": {
+        "pull": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "instant_contrast": true
+      },
+      "rust_timing": {
+        "original": {
+          "actual_ms": [
+            0,
+            187,
+            226
+          ],
+          "source_ms": [
+            184,
+            227
+          ]
+        },
+        "instant": {
+          "actual_ms": [
+            0,
+            0,
+            0
+          ],
+          "source_ms": [
+            184,
+            227
+          ]
+        }
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 4,
+      "case": "on_new_request",
+      "go": {
+        "late_first": true,
+        "clock_not_anchored_to_create": true,
+        "separate_requests": 2
+      },
+      "go_timing": {
+        "first": {
+          "actual_ms": [
+            1
+          ],
+          "source_ms": []
+        },
+        "second_request_to_data_ms": 178,
+        "source_ms": 177
+      },
+      "rust": {
+        "late_first": true,
+        "clock_not_anchored_to_create": true,
+        "separate_requests": 2
+      },
+      "rust_timing": {
+        "first": {
+          "actual_ms": [
+            1
+          ],
+          "source_ms": []
+        },
+        "second_request_to_data_ms": 196,
+        "source_ms": 194
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 4,
+      "case": "push",
+      "go": {
+        "push": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "acks_none": true
+      },
+      "go_timing": {
+        "actual_ms": [
+          5,
+          187,
+          229
+        ],
+        "source_ms": [
+          188,
+          228
+        ]
+      },
+      "rust": {
+        "push": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "acks_none": true
+      },
+      "rust_timing": {
+        "actual_ms": [
+          7,
+          185,
+          229
+        ],
+        "source_ms": [
+          183,
+          228
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 4,
+      "case": "live_tail",
+      "go": {
+        "history_paced": true,
+        "empty_changeover": 404,
+        "live_immediate": [
+          3,
+          4
+        ]
+      },
+      "go_timing": {
+        "history": {
+          "actual_ms": [
+            1,
+            178
+          ],
+          "source_ms": [
+            177
+          ]
+        },
+        "live": {
+          "actual_ms": [
+            0,
+            0
+          ],
+          "source_ms": [
+            226
+          ]
+        }
+      },
+      "rust": {
+        "history_paced": true,
+        "empty_changeover": 404,
+        "live_immediate": [
+          3,
+          4
+        ]
+      },
+      "rust_timing": {
+        "history": {
+          "actual_ms": [
+            2,
+            186
+          ],
+          "source_ms": [
+            185
+          ]
+        },
+        "live": {
+          "actual_ms": [
+            1,
+            0
+          ],
+          "source_ms": [
+            226
+          ]
+        }
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 4,
+      "case": "orderly_restart",
+      "go": {
+        "graceful_restart": true,
+        "first_unread": [
+          2,
+          3
+        ],
+        "ack_floor": 3,
+        "pacing_restarted": true
+      },
+      "go_timing": {
+        "actual_ms": [
+          1,
+          231
+        ],
+        "source_ms": [
+          226
+        ]
+      },
+      "rust": {
+        "graceful_restart": true,
+        "first_unread": [
+          2,
+          3
+        ],
+        "ack_floor": 3,
+        "pacing_restarted": true
+      },
+      "rust_timing": {
+        "actual_ms": [
+          2,
+          228
+        ],
+        "source_ms": [
+          227
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 4,
+      "case": "selected_before_expiry",
+      "go": {
+        "initially_admitted_count": 2,
+        "second_arrived_after_deadline": true,
+        "ack_floor": 2
+      },
+      "go_timing": {
+        "actual_ms": [
+          1,
+          178
+        ],
+        "source_ms": [
+          177
+        ]
+      },
+      "rust": {
+        "initially_admitted_count": 2,
+        "second_arrived_after_deadline": true,
+        "ack_floor": 2
+      },
+      "rust_timing": {
+        "actual_ms": [
+          1,
+          178
+        ],
+        "source_ms": [
+          177
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 4,
+      "case": "immutable",
+      "go": {
+        "code": 500,
+        "err_code": 10012,
+        "description": "replay policy can not be updated"
+      },
+      "go_timing": {},
+      "rust": {
+        "code": 500,
+        "err_code": 10012,
+        "description": "replay policy can not be updated"
+      },
+      "rust_timing": {},
+      "status": "MATCH"
+    }
+  ]
+}

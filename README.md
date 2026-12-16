@@ -2,6 +2,28 @@
 
 Independent, **partial** implementation targeting [nats-io/nats-server v2.15.4](https://github.com/nats-io/nats-server/tree/0045630c9d65e23d6173642b071d4c5d78d0de87) (peeled source commit `0045630c9d65e23d6173642b071d4c5d78d0de87`). Apache-2.0; see [NOTICE](NOTICE). The broker is Rust, not a Go sidecar, FFI binding, protocol forwarder, or fork of a Go binary. The reference executable is needed only for differential tests. This is **not a drop-in or production replacement**.
 
+**[Standalone Direct Get MultiLast](verification/direct-get-multilast/README.md)**: read the newest retained message per matching concrete subject with deduplication, a fixed ceiling for continuation, and repeatable real-client regression cases.
+
+**[Direct Get by stored timestamp](verification/direct-get-start-time/README.md)**: apply an inclusive RFC 3339 cutoff to a single lookup or a bounded wildcard page, keeping the same read-only continuation.
+
+**[Standalone sequential Direct Get batches](verification/direct-get-batch/README.md)**: read a bounded filtered page at an inclusive sequence, with ordered payloads and explicit continuation. No consumer position changes.
+
+**[Standalone bounded pull request status](verification/pull-request-limits/README.md)**: exceeding configured batch, expiry or byte maxima now returns the precise upstream 409 limit status. Ordinary allowed pulls and byte residues are unchanged.
+
+**[Last-per-subject initial positions](verification/last-per-subject/README.md)**: initial stream positions precede the first selected record without treating skipped history as delivered. The normal live order and ACK behavior are preserved.
+
+**[Standalone original-speed JetStream replay](verification/replay-original/README.md)**: historical push and pull respect stored message gaps without blocking the broker. Unread history resumes after an orderly restart or a native archive restore.
+
+**[Standalone pull byte-budget completion](verification/pull-byte-budget/README.md)**: a counted pull sends a terminal status with its exact remaining bytes after its final data frame. Exact byte exhaustion remains silent.
+
+**[Settled AckAll confirmations](verification/cumulative-ack-sync/README.md)**: two readers sharing a pull consumer can each confirm their real deliveries even if one earlier delivery is already cumulatively settled. No second state transition.
+
+**[Standalone time-based consumer start](verification/consumer-start-time/README.md)**: nanosecond-inclusive initial cursor, ordinary push/pull, filtered retained history and verified durable follow-up.
+
+**[Standalone consumer BackOff](verification/consumer-backoff/README.md)**: delivery-dependent timeout schedules with tail reuse, ordinary ACK progress and durable retry continuity. Includes verified native archive and explicit portability limits.
+
+**[Rebuilt JetStream API-level check](verification/api-level-recovered/README.md)** · [Rebuilt Consumer PAUSE](verification/consumer-pause-recovered/README.md). These are freshly tested source increments after the cloud reset; previous evidence remains historical.
+
 **[WebSocket and MQTT listener authorization](verification/listener-auth/README.md)**: optional listener credentials, guest identities and connection-type filters. Includes a combined compression, snapshot and named-account delivery test. [Configuration examples and limits](crates/nats-rust-transports/LISTENER-AUTH.md).
 
 **[Client write deadlines](verification/deadline/README.md)**: the default is to close on timeout. An explicit retry policy resumes only the unaccepted suffix after partial progress and closes on a stalled attempt.
@@ -65,6 +87,8 @@ A [separate offline tool](maintenance/store-compat/native-bridge/README.md) acce
 The server rejects unsupported configuration in the validated paths; some API behavior or options remain incomplete. Test your own application before relying on any particular behavior. No global compatibility percentage follows from the tests.
 
 ## Verification
+
+Use the [repeatable validation entrypoint](verification/VALIDATION.md) for fresh quick, differential, client, and archive checks. Prior receipts are not test inputs.
 
 The [2026-12-16 test record](verification/TESTS.md) identifies the tested build, remaining failures and reproduction steps. The baseline returned **78/83 matches**, with four cross-engine store failures and unsupported three-replica failover. The independent extension returned **54/54 matches**. These comparisons cover selected behaviors only; the overall compatibility gate remains **red**.
 

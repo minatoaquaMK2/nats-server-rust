@@ -118,7 +118,7 @@ struct Archive {
 }
 
 fn submit(kind: &str, owner: u64, reply: &str, result: Answer<Value>) -> Outcome {
-    let mut v = result.unwrap_or_else(|e| json!({"error":e}));
+    let mut v = result.unwrap_or_else(|e| crate::minimum::envelope(kind, e));
     v["type"] = json!(format!("io.nats.jetstream.api.v1.{kind}_response"));
     Outcome::single(Message {
         target_client: owner,
@@ -445,27 +445,28 @@ impl Engine {
             return Some(Outcome::handled());
         };
         self.api_total += 1;
-        let result =
-            if !subject::valid_name(name) || payload.is_empty() || payload.len() > 256 * 1024 {
-                Err(bad_request())
-            } else if self.fault.is_some() {
-                Err(err(503, 10077, "JetStream store unavailable"))
-            } else if kind == SNAPSHOT {
-                serde_json::from_slice::<DownloadRequest>(payload)
-                    .map_err(|_| err(400, 10025, "invalid JSON"))
-                    .and_then(|req| {
-                        self.state
-                            .streams
-                            .get(name)
-                            .ok_or_else(|| err(404, 10059, "stream not found"))
-                            .and_then(|s| {
-                                self.transfers
-                                    .download(owner, &self.store, name, s, req, receiver)
-                            })
-                    })
-            } else {
-                self.prepare_restore(owner, name, payload)
-            };
+        let result = if crate::minimum::rejects(headers) {
+            Err(crate::minimum::error())
+        } else if !subject::valid_name(name) || payload.is_empty() || payload.len() > 256 * 1024 {
+            Err(bad_request())
+        } else if self.fault.is_some() {
+            Err(err(503, 10077, "JetStream store unavailable"))
+        } else if kind == SNAPSHOT {
+            serde_json::from_slice::<DownloadRequest>(payload)
+                .map_err(|_| err(400, 10025, "invalid JSON"))
+                .and_then(|req| {
+                    self.state
+                        .streams
+                        .get(name)
+                        .ok_or_else(|| err(404, 10059, "stream not found"))
+                        .and_then(|s| {
+                            self.transfers
+                                .download(owner, &self.store, name, s, req, receiver)
+                        })
+                })
+        } else {
+            self.prepare_restore(owner, name, payload)
+        };
         if result.is_err() {
             self.api_errors += 1;
         }
@@ -575,8 +576,13 @@ impl Engine {
         if !may_commit_restore(validated.is_some(), destination.is_ok(), u.received) {
             return Err(destination.err().unwrap_or_else(invalid_archive));
         }
-        let image = validated.ok_or_else(invalid_archive)?;
-        let response = image.stream.info(now());
+        let mut image = validated.ok_or_else(invalid_archive)?;
+        let restored_at = now();
+        for c in image.stream.consumers.values_mut() {
+            c.pause = crate::pause::Clock::from_config(&c.config, restored_at);
+            c.reset_replay(image.stream.seq);
+        }
+        let response = image.stream.info(restored_at);
         // Externally visible admission happens only after save has made the
         // whole file image durable, under the same account/broker lock.
         let before = self.state.files();

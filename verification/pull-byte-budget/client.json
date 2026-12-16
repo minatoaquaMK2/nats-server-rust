@@ -1,0 +1,89 @@
+{
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "4f8b8e166511a5196b27fccea73a59baa76c7e53d9bede6d227fc596241302aa",
+  "nats_py": "2.17.0",
+  "source_sha256": "815c29b35f0645bb03b50e4a66e5964aa65089168f76ebbedd564181c3b445c5",
+  "helper_sha256": "b1ab8e186b7351f86e82e8adf85ed21459bc1aa463b70b2c8c750198d841edc8",
+  "rows": [
+    {
+      "round": 1,
+      "go": {
+        "binary_bytes_per_record": 3841,
+        "budget_messages": 2,
+        "byte_remainder_exact": true,
+        "terminal": 409,
+        "resumed_stream_seq": 3,
+        "last_ack_floor": 3
+      },
+      "rust": {
+        "binary_bytes_per_record": 3841,
+        "budget_messages": 2,
+        "byte_remainder_exact": true,
+        "terminal": 409,
+        "resumed_stream_seq": 3,
+        "last_ack_floor": 3
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "go": {
+        "binary_bytes_per_record": 3841,
+        "budget_messages": 2,
+        "byte_remainder_exact": true,
+        "terminal": 409,
+        "resumed_stream_seq": 3,
+        "last_ack_floor": 3
+      },
+      "rust": {
+        "binary_bytes_per_record": 3841,
+        "budget_messages": 2,
+        "byte_remainder_exact": true,
+        "terminal": 409,
+        "resumed_stream_seq": 3,
+        "last_ack_floor": 3
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "go": {
+        "binary_bytes_per_record": 3841,
+        "budget_messages": 2,
+        "byte_remainder_exact": true,
+        "terminal": 409,
+        "resumed_stream_seq": 3,
+        "last_ack_floor": 3
+      },
+      "rust": {
+        "binary_bytes_per_record": 3841,
+        "budget_messages": 2,
+        "byte_remainder_exact": true,
+        "terminal": 409,
+        "resumed_stream_seq": 3,
+        "last_ack_floor": 3
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 4,
+      "go": {
+        "binary_bytes_per_record": 3841,
+        "budget_messages": 2,
+        "byte_remainder_exact": true,
+        "terminal": 409,
+        "resumed_stream_seq": 3,
+        "last_ack_floor": 3
+      },
+      "rust": {
+        "binary_bytes_per_record": 3841,
+        "budget_messages": 2,
+        "byte_remainder_exact": true,
+        "terminal": 409,
+        "resumed_stream_seq": 3,
+        "last_ack_floor": 3
+      },
+      "status": "MATCH"
+    }
+  ]
+}
