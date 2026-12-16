@@ -1,5 +1,6 @@
 use super::{deadline, invalid, BoxIo, Tls};
 use futures_util::{Sink, Stream};
+use std::collections::BTreeMap;
 use std::io;
 use std::pin::Pin;
 use std::task::{ready, Context, Poll};
@@ -8,11 +9,14 @@ use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 use tokio::net::TcpStream;
 use tokio_tungstenite::tungstenite::{
     handshake::server::{ErrorResponse, Request, Response},
-    http::{header, uri::Authority, StatusCode, Uri},
+    http::{self, header, uri::Authority, HeaderMap, HeaderName, HeaderValue, StatusCode, Uri},
     protocol::WebSocketConfig,
     Bytes, Error, Message,
 };
 use tokio_tungstenite::{accept_hdr_async_with_config, WebSocketStream};
+
+#[path = "websocket_deflate.rs"]
+mod deflate;
 
 #[derive(Clone, Debug)]
 pub struct WsConfig {
@@ -21,6 +25,13 @@ pub struct WsConfig {
     pub no_tls: bool,
     pub same_origin: bool,
     pub allowed_origins: Vec<String>,
+    /// Operator-supplied response fields for successful upgrades only.
+    /// Framing, upgrade, and credential headers cannot be overridden.
+    pub response_headers: BTreeMap<String, String>,
+    /// Allow RFC 7692 only when a peer offers it. Disabled by default at the
+    /// broker configuration layer; neither direction keeps compression state
+    /// across messages.
+    pub compression: bool,
     /// Bound a complete inbound WebSocket message, including continuation
     /// frames. This is distinct from the broker's maximum PUB payload.
     pub max_message_size: usize,
@@ -77,10 +88,66 @@ struct Policy {
     secure: bool,
     same: bool,
     allowed: Vec<Origin>,
+    response_headers: HeaderMap,
+}
+
+fn response_headers(config: &BTreeMap<String, String>) -> io::Result<HeaderMap> {
+    const COUNT: usize = 32;
+    const TOTAL: usize = 8 * 1024;
+    if config.len() > COUNT {
+        return Err(invalid("too many custom WebSocket response headers"));
+    }
+    let mut total = 0usize;
+    let mut headers = HeaderMap::with_capacity(config.len());
+    for (key, value) in config {
+        total = total
+            .saturating_add(key.len())
+            .saturating_add(value.len())
+            .saturating_add(4); // ": " and CRLF
+        if total > TOTAL {
+            return Err(invalid(
+                "custom WebSocket response headers exceed size limit",
+            ));
+        }
+        let name = HeaderName::try_from(key.as_str())
+            .map_err(|_| invalid("invalid custom WebSocket response header name"))?;
+        let field = name.as_str();
+        if field.starts_with("sec-websocket-")
+            || matches!(
+                field,
+                "host"
+                    | "connection"
+                    | "upgrade"
+                    | "content-length"
+                    | "transfer-encoding"
+                    | "trailer"
+                    | "te"
+                    | "nats-no-masking"
+                    | "proxy-connection"
+                    | "keep-alive"
+                    | "authorization"
+                    | "proxy-authorization"
+                    | "www-authenticate"
+                    | "proxy-authenticate"
+                    | "cookie"
+                    | "set-cookie"
+            )
+        {
+            return Err(invalid(format!(
+                "reserved WebSocket response header {field}"
+            )));
+        }
+        let value = HeaderValue::try_from(value.as_str())
+            .map_err(|_| invalid("invalid custom WebSocket response header value"))?;
+        if headers.insert(name, value).is_some() {
+            return Err(invalid("duplicate custom WebSocket response header"));
+        }
+    }
+    Ok(headers)
 }
 
 impl Policy {
-    fn check(&self, req: &Request) -> Result<(), StatusCode> {
+    fn check<B>(&self, req: &http::Request<B>) -> Result<(), StatusCode> {
         // Do not accidentally expose the NATS client protocol on a reserved
         // protocol endpoint until the broker supplies a dedicated handler.
         let path = req.uri().path();
@@ -148,6 +215,7 @@ impl WsConfig {
                 .iter()
                 .map(|o| Origin::parse(o))
                 .collect::<io::Result<_>>()?,
+            response_headers: response_headers(&self.response_headers)?,
         })
     }
 
@@ -163,6 +231,9 @@ impl WsConfig {
                 Some(tls) => tls.wrap(stream).await?,
                 None => Box::new(stream),
             };
+            if self.compression {
+                return deflate::accept(conn, policy, self.max_message_size).await;
+            }
             let config = WebSocketConfig::default()
                 .read_buffer_size(16 * 1024)
                 .write_buffer_size(0)
@@ -171,12 +242,13 @@ impl WsConfig {
                 .max_message_size(Some(self.max_message_size));
             let ws = accept_hdr_async_with_config(
                 conn,
-                move |req: &Request, response: Response| {
+                move |req: &Request, mut response: Response| {
                     policy.check(req).map_err(|status| {
                         let mut error = ErrorResponse::new(Some(status.to_string()));
                         *error.status_mut() = status;
                         error
                     })?;
+                    response.headers_mut().extend(policy.response_headers);
                     Ok(response)
                 },
                 Some(config),

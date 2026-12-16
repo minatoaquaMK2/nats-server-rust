@@ -22,7 +22,9 @@ POOL_SIZE = 3
 SYSTEM = True
 
 
-def configuration(name, route_port, pinned, seed=None):
+def configuration(name, route_port, pinned, seed=None, size=None):
+    size = POOL_SIZE if size is None else size
+    pool = f"pool_size: {size}" if size else ""
     template = "\n".join(
         f'  {a} {{users: [{{user: "client{a}", password: "fixture{a}"}}]}}' for a in NAMES)
     account_route = 'accounts: ["P"]' if pinned else ""
@@ -36,7 +38,7 @@ accounts {{
 cluster {{
     listen: "127.0.0.1:{route_port}"
     name: ROUTEPOOL
-    pool_size: {POOL_SIZE}
+    {pool}
     compression: off
     {account_route}
     {urls}
@@ -44,11 +46,11 @@ cluster {{
 '''
 
 
-def fnv_index(account):
+def fnv_index(account, width):
     h = 2166136261
     for byte in account.encode():
         h = ((h ^ byte) * 16777619) & 0xFFFFFFFF
-    return h % POOL_SIZE
+    return h % width
 
 
 def accepts(binary, pinned):
@@ -76,8 +78,8 @@ def routez(server):
         connection.close()
 
 
-def wait_ready(server, pinned):
-    expected = [""] * POOL_SIZE + (["$SYS"] if SYSTEM else []) + (["P"] if pinned else [])
+def wait_ready(server, pinned, width, system):
+    expected = [""] * width + (["$SYS"] if system else []) + (["P"] if pinned else [])
     stop = time.monotonic() + 5
     while time.monotonic() < stop:
         report = routez(server)
@@ -104,7 +106,7 @@ def used_route(before, after, count, account):
     return rid
 
 
-def direction(sender, receiver, pinned, phase):
+def direction(sender, receiver, pinned, phase, receiver_width):
     accounts = {}
     topic = f"shared.{phase}"
     stop_after = 8
@@ -140,7 +142,7 @@ def direction(sender, receiver, pinned, phase):
         inbound[name] = used_route(received, counters(receiver, "in_msgs"), stop_after, dedicated)
     # /routez exposes RIDs, not the numeric pool index. Compare equivalence
     # classes, not an invented index derived from the monitor iteration order.
-    expected = {a: ("pinned" if pinned and a == "P" else fnv_index(a)) for a in NAMES}
+    expected = {a: ("pinned" if pinned and a == "P" else fnv_index(a, receiver_width)) for a in NAMES}
     for first in NAMES:
         for second in NAMES:
             for actual in [outbound, inbound]:
@@ -149,20 +151,59 @@ def direction(sender, receiver, pinned, phase):
     return expected
 
 
-def probe(left, right, pinned):
+def probe(left, right, pinned, widths=None):
+    width_a, width_b = widths or (POOL_SIZE, POOL_SIZE)
+    # Zero in the fixture means omit pool_size entirely (default three).
+    wa, wb = width_a or 3, width_b or 3
+    legacy = -1 in [wa, wb]
+    effective = 1 if legacy else max(wa, wb)
+    pin = pinned and not legacy
+    sys_lane = SYSTEM and not legacy
     first, second, p, q = ports(4)
     with ExitStack() as stack:
         a = stack.enter_context(run(left, monitor=True, client_port=p,
-                                    config=configuration("WEST", first, pinned)))
+                                    config=configuration("WEST", first, pin, size=width_a)))
         b = stack.enter_context(run(right, monitor=True, client_port=q,
-                                    config=configuration("EAST", second, pinned, first)))
-        wait_ready(a, pinned)
-        wait_ready(b, pinned)
-        ab = direction(a, b, pinned, "east")
-        ba = direction(b, a, pinned, "west")
-        same(ab, ba)
-        return {"physical_routes": POOL_SIZE + int(SYSTEM) + int(pinned), "ordered_messages": len(NAMES) * 16,
-                "expected_classes": ab, "account_isolation": True}
+                                    config=configuration("EAST", second, pin, first, size=width_b)))
+        wait_ready(a, pin, effective, sys_lane)
+        wait_ready(b, pin, effective, sys_lane)
+        # The receiver advertises interest on a socket chosen using its own
+        # configured width; the sender must publish on that same socket.
+        ab = direction(a, b, pin, "east", 1 if legacy else wb)
+        ba = direction(b, a, pin, "west", 1 if legacy else wa)
+        if wa == wb:
+            same(ab, ba)
+        return {"physical_routes": effective + int(sys_lane) + int(pin),
+                "ordered_messages": len(NAMES) * 16, "account_isolation": True,
+                "east_classes": ab, "west_classes": ba}
+
+
+def widths(args, go, rust):
+    cases = [(2, 3), (3, 2), (4, 2), (2, 4), (1, 3), (3, 1), (0, 0), (-1, 3), (3, -1)]
+    rows = []
+    for pair in cases:
+        for pin in ([False] if -1 in pair else [False, True]):
+            control = probe(go, go, pin, pair)
+            row = {"widths": pair, "pin_P": pin, "passed_assignments": ["GG"], "oracle": control}
+            for x, y, name in [(go, rust, "GR"), (rust, go, "RG"), (rust, rust, "RR")]:
+                same(probe(x, y, pin, pair), control, "different pool sizes")
+                row["passed_assignments"].append(name)
+            print(json.dumps(row), flush=True)
+            rows.append(row)
+    command = ('python3 -B crates/nats-rust-routes/tests/route_pool.py --widths --parity parity '
+               '--go "$NATS_GO_ORACLE" --rust target/debug/nats-server '
+               '--report verification/route-pool-widths.json')
+    if not SYSTEM:
+        command = command.replace('widths.json', 'widths-no-system.json') + ' --without-system'
+    report = {"command": command,
+              "go_sha256": hashlib.sha256(go.read_bytes()).hexdigest(),
+              "candidate_sha256": hashlib.sha256(rust.read_bytes()).hexdigest(),
+              "scope": "Two isolated loopback servers. 0 denotes an absent pool_size, "
+                       "-1 the explicit legacy link. This tests initial negotiation, "
+                       "not live reload or changing account pins. G=Go, R=Rust, listener first.",
+              "system_account": SYSTEM, "results": rows}
+    args.report.write_text(json.dumps(report, indent=2) + "\n")
+    return 0
 
 
 def main():
@@ -173,6 +214,7 @@ def main():
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument("--sizes", nargs="+", type=int, default=[3], choices=range(1, 33))
     parser.add_argument("--without-system", action="store_true")
+    parser.add_argument("--widths", action="store_true")
     args = parser.parse_args()
     sys.path.insert(0, str(args.parity.resolve()))
     global run, same, publish, ports, Message
@@ -180,6 +222,8 @@ def main():
     g, r = args.go.resolve(strict=True), args.rust.resolve(strict=True)
     global POOL_SIZE, SYSTEM
     SYSTEM = not args.without_system
+    if args.widths:
+        return widths(args, g, r)
     rows = []
     for size in args.sizes:
         POOL_SIZE = size

@@ -418,9 +418,14 @@ impl Routes {
             tokio::spawn(accept(listener, inner.clone(), rx.clone()));
         }
         for seed in inner.config.seeds.iter().copied().collect::<BTreeSet<_>>() {
-            for lane in inner.options.lanes() {
-                tokio::spawn(dial(seed, inner.clone(), rx.clone(), lane));
-            }
+            // Establish slot zero first: its greeting determines the number
+            // of physical lanes or the negotiated single legacy connection.
+            tokio::spawn(dial(
+                seed,
+                inner.clone(),
+                rx.clone(),
+                inner.options.listener_lane(),
+            ));
         }
         Ok(Self(Arc::new(Handle { inner, stop })))
     }
@@ -746,11 +751,12 @@ async fn handshake(
     Vec<String>,
     Option<mesh::Announcement>,
     Lane,
+    usize,
 )> {
     let protocol = inner.protocol;
     if protocol == Protocol::Leaf {
         let (id, name) = leaf::handshake(reader, writer, &inner.config, dialed).await?;
-        return Ok((id, name, vec![], None, Lane::Legacy));
+        return Ok((id, name, vec![], None, Lane::Legacy, 0));
     }
     writer
         .write_all(&inner.greeting(dialed, 0, proposed))
@@ -773,6 +779,7 @@ async fn handshake(
                     wire::client_urls(&json),
                     mesh::Announcement::from_info(&json, addr),
                     lane,
+                    json["route_pool_size"].as_u64().unwrap_or(0) as usize,
                 ));
             }
             Frame::Ping => writer.write_all(b"PONG\r\n").await?,
@@ -784,6 +791,7 @@ async fn handshake(
 
 struct Link {
     lane: Lane,
+    remote_size: usize,
     reader: Reader,
     writer: OwnedWriteHalf,
     addr: SocketAddr,
@@ -828,6 +836,7 @@ async fn prepare(
             addr,
             dialed,
             lane: Lane::Legacy,
+            remote_size: 0,
             id: peer.id,
             name: peer.name,
             gateway: peer.gateway,
@@ -836,7 +845,7 @@ async fn prepare(
             announcement: None,
         })
     } else {
-        let (id, name, client_urls, announcement, lane) =
+        let (id, name, client_urls, announcement, lane, remote_size) =
             handshake(&mut reader, &mut writer, inner, dialed, addr, proposed).await?;
         Ok(Link {
             reader,
@@ -849,6 +858,7 @@ async fn prepare(
             gateway: String::new(),
             reverse: None,
             lane,
+            remote_size,
             announcement,
         })
     }
@@ -862,6 +872,9 @@ async fn connection(
 ) -> io::Result<()> {
     let first = timeout(HANDSHAKE, prepare(stream, &inner, dialed, None, &proposed)).await??;
     let Some(addr) = first.reverse else {
+        if dialed && matches!(first.lane, Lane::Shared { slot: 0, .. }) {
+            return pooled_connection(first, inner).await;
+        }
         return exchange(first, inner).await;
     };
     // No gossip or address fan-out. Tie the reciprocal socket to this single
@@ -874,6 +887,36 @@ async fn connection(
         ret=exchange(first,inner.clone())=>ret,
         ret=callback=>ret,
     }
+}
+
+/// A primary generation owns all secondary reconnect loops. If its peer
+/// restarts, abort stale loops and renegotiate the expected lane count.
+async fn pooled_connection(first: Link, inner: Arc<Inner>) -> io::Result<()> {
+    let mut lanes = tokio::task::JoinSet::new();
+    for lane in inner.options.lanes(first.remote_size).into_iter().skip(1) {
+        let addr = first.addr;
+        let id = first.id.clone();
+        let width = first.remote_size;
+        let inner = inner.clone();
+        lanes.spawn(async move {
+            loop {
+                if let Ok(Ok(stream)) = timeout(HANDSHAKE, TcpStream::connect(addr)).await {
+                    if let Ok(Ok(link)) =
+                        timeout(HANDSHAKE, prepare(stream, &inner, true, None, &lane)).await
+                    {
+                        if link.id != id || link.remote_size != width || link.lane != lane {
+                            break;
+                        }
+                        let _ = exchange(link, inner.clone()).await;
+                    }
+                }
+                sleep(RETRY).await;
+            }
+        });
+    }
+    let result = exchange(first, inner).await;
+    lanes.shutdown().await;
+    result
 }
 
 async fn reverse_link(
@@ -922,6 +965,7 @@ impl Drop for Registration {
 async fn exchange(link: Link, inner: Arc<Inner>) -> io::Result<()> {
     let Link {
         lane,
+        remote_size,
         mut reader,
         mut writer,
         addr,
@@ -933,6 +977,7 @@ async fn exchange(link: Link, inner: Arc<Inner>) -> io::Result<()> {
         announcement,
         ..
     } = link;
+    let interest_lane = lane.for_interests(remote_size);
     let gw = inner.protocol == Protocol::Gateway;
     let key = if gw && !dialed {
         format!("in:{id}")
@@ -1126,7 +1171,7 @@ async fn exchange(link: Link, inner: Arc<Inner>) -> io::Result<()> {
                     }
                 }
                 Frame::Interest(sub, n) => {
-                    if !lane.permits(&sub.account, &inner.options) {
+                    if !interest_lane.permits(&sub.account, &inner.options) {
                         return Err(bad("interest on wrong account route"));
                     }
                     if gw {

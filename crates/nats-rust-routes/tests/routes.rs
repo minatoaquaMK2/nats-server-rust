@@ -477,29 +477,58 @@ async fn pooled_routes_isolate_accounts_while_replaying_subscriptions() {
 }
 
 #[tokio::test]
-async fn reject_incompatible_pool_without_falling_back() {
+async fn different_widths_choose_receiver_lanes_and_legacy_uses_one_socket() {
     use nats_rust_routes::RouteOptions;
     let client = "127.0.0.1:0".parse().unwrap();
-    let (tx, _) = mpsc::unbounded_channel();
-    let two = RouteOptions {
-        pool_size: Some(2),
-        ..Default::default()
-    };
-    let a = Routes::start_with_options(config('A'), tx, client, two)
-        .await
-        .unwrap();
-    let mut bc = config('B');
-    bc.seeds.push(a.local_addr());
-    let (tx, _) = mpsc::unbounded_channel();
-    let three = RouteOptions {
-        pool_size: Some(3),
-        ..Default::default()
-    };
-    let b = Routes::start_with_options(bc, tx, client, three)
-        .await
-        .unwrap();
-    sleep(Duration::from_millis(450)).await;
-    assert_eq!((a.count(), b.count()), (0, 0));
+    for (left, right) in [
+        (Some(2), Some(3)),
+        (Some(4), Some(2)),
+        (None, Some(3)),
+        (Some(3), None),
+    ] {
+        let (tx, mut inbound_a) = mpsc::unbounded_channel();
+        let first = RouteOptions {
+            pool_size: left,
+            ..Default::default()
+        };
+        let a = Routes::start_with_options(config('A'), tx, client, first)
+            .await
+            .unwrap();
+        let mut bc = config('B');
+        bc.seeds.push(a.local_addr());
+        let (tx, mut inbound_b) = mpsc::unbounded_channel();
+        let second = RouteOptions {
+            pool_size: right,
+            ..Default::default()
+        };
+        let b = Routes::start_with_options(bc, tx, client, second)
+            .await
+            .unwrap();
+        let width = left.zip(right).map(|(x, y)| x.max(y)).unwrap_or(1);
+        let accounts = ["A", "B", "C", "E", "G", "P"];
+        for name in accounts {
+            a.subscribe(name, "from.b", None);
+            b.subscribe(name, "from.a", None);
+        }
+        until(|| {
+            b.count() == width
+                && a.count() == width
+                && accounts
+                    .iter()
+                    .all(|name| a.has_interest(name, "from.a") && b.has_interest(name, "from.b"))
+        })
+        .await;
+        for name in accounts {
+            let mut first = publication("from.a");
+            first.account = name.into();
+            assert!(a.publish(first.clone()));
+            assert_eq!(next(&mut inbound_b).await, first);
+            let mut second = publication("from.b");
+            second.account = name.into();
+            assert!(b.publish(second.clone()));
+            assert_eq!(next(&mut inbound_a).await, second);
+        }
+    }
 }
 
 #[tokio::test]

@@ -4,6 +4,7 @@ use crate::config::listen;
 use crate::fields::{boolean, check, duration, object, required, strings, text, Res};
 use nats_conf::{Map, Value as V};
 use nats_rust_transports::{Tls, TlsConfig, TlsOptions, WsConfig};
+use std::collections::BTreeMap;
 use std::time::Duration;
 
 pub const DEFAULT_TLS_TIMEOUT: Duration = Duration::from_secs(2);
@@ -108,6 +109,16 @@ fn load_tls(map: &Map) -> Res<Tls> {
     Tls::with_options(&config, extra).map_err(|e| format!("TLS configuration: {e}"))
 }
 
+fn headers(v: &V) -> Res<BTreeMap<String, String>> {
+    object(v)?
+        .iter()
+        .map(|(key, v)| match v {
+            V::String(value) => Ok((key.clone(), value.clone())),
+            _ => Err("WebSocket response header values must be strings".into()),
+        })
+        .collect()
+}
+
 fn websocket(map: &Map, host: &str, max_payload: usize) -> Res<Option<(String, u16, WsConfig)>> {
     check(
         map,
@@ -126,13 +137,11 @@ fn websocket(map: &Map, host: &str, max_payload: usize) -> Res<Option<(String, u
             "origins",
             "origin",
             "handshake_timeout",
+            "headers",
             "compression",
             "compress",
         ],
     )?;
-    if flag(map, &["compress", "compression"])? {
-        return Err("WebSocket compression is not supported".into());
-    }
     let address = option(map, &["listen", "port"])?
         .map(text)
         .transpose()?
@@ -149,6 +158,7 @@ fn websocket(map: &Map, host: &str, max_payload: usize) -> Res<Option<(String, u
             .map(|t| load_tls(object(t)?))
             .transpose()?,
         same_origin: flag(map, &["same_origin"])?,
+        compression: flag(map, &["compress", "compression"])?,
         allowed_origins: option(
             map,
             &[
@@ -163,6 +173,10 @@ fn websocket(map: &Map, host: &str, max_payload: usize) -> Res<Option<(String, u
         .map(strings)
         .transpose()?
         .unwrap_or_default(),
+        response_headers: option(map, &["headers"])?
+            .map(headers)
+            .transpose()?
+            .unwrap_or_default(),
         // A WebSocket message can contain many NATS commands. Bound batches
         // separately while leaving room for framing and metadata.
         max_message_size: max_payload.saturating_add(64 << 10).max(8 << 20),

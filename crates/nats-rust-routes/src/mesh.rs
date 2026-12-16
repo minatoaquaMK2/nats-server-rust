@@ -28,6 +28,7 @@ pub(super) struct Announcement {
     name: String,
     addr: SocketAddr,
     mode: u8,
+    remote_size: usize,
 }
 
 impl Announcement {
@@ -64,6 +65,7 @@ impl Announcement {
             name: name.to_owned(),
             addr,
             mode,
+            remote_size: info["route_pool_size"].as_u64().unwrap_or_default() as usize,
         })
     }
 
@@ -77,6 +79,9 @@ impl Announcement {
             "compression":"off"
         });
         lane.add_info(&mut info);
+        if self.remote_size > 0 {
+            info["route_pool_size"] = json!(self.remote_size);
+        }
         format!("INFO {info}\r\n").into()
     }
 
@@ -181,7 +186,7 @@ pub(super) fn discover(inner: &Arc<Inner>, state: &mut State, source: &str, info
     };
     let hint = Arc::new(hint);
     if let Lane::Shared { size, .. } = lane {
-        for slot in 0..size {
+        for slot in 0..size.max(hint.remote_size) {
             request(inner, state, hint.clone(), Lane::Shared { size, slot });
         }
     } else {
@@ -256,7 +261,9 @@ async fn open(inner: &Inner, hint: &Announcement, lane: &Lane) -> io::Result<Lin
         return Err(bad("expected route INFO"));
     };
     let id = wire::validate_handshake(&inner.state().live_config(&inner.config), &info, false)?;
-    inner.options.resolve_lane(lane, true, &info)?;
+    if inner.options.resolve_lane(lane, true, &info)? != *lane {
+        return Err(bad("discovered lane changed"));
+    }
     let peer = Announcement::from_info(&info, addr).ok_or_else(|| bad("missing route identity"))?;
     if id != hint.id || hint.name != peer.name || addr != hint.addr || peer.addr != hint.addr {
         return Err(bad("route identity mismatch"));
@@ -266,6 +273,7 @@ async fn open(inner: &Inner, hint: &Announcement, lane: &Lane) -> io::Result<Lin
         .await?;
     Ok(Link {
         lane: lane.clone(),
+        remote_size: peer.remote_size,
         reader,
         writer,
         addr,

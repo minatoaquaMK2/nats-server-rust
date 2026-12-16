@@ -72,6 +72,7 @@ pub fn configure_with_options(
     max_payload: usize,
 ) -> Res<(Option<ServerConfig>, RouteOptions)> {
     let mut options = RouteOptions::default();
+    let mut pool_off = false;
     if let Some(value) = field(top, &["client_advertise"]) {
         options.client_advertise = Some(advertise(&text(value)?)?);
     }
@@ -132,9 +133,8 @@ pub fn configure_with_options(
             }
             seeds = Some(strings(v)?);
         }
-        // A missing pool_size still selects the existing unpooled profile
-        // unless explicit account pinning asks for the Go default pool.
-        let mut pool_off = false;
+        // An omitted size and zero both select the Go default of three.
+        // An explicit -1 opts out of pooling and dedicated accounts.
         if let Some(v) = field(m, &["pool_size"]) {
             let size = text(v)?
                 .parse::<i32>()
@@ -206,6 +206,9 @@ pub fn configure_with_options(
         .collect::<Res<Vec<_>>>()?;
     if seeds.contains(&listen) {
         return Err("cluster route points to own listener".into());
+    }
+    if !pool_off {
+        options.pool_size.get_or_insert(3);
     }
     if options.pool_size.is_some() {
         if seeds.len() > 1 {
@@ -326,11 +329,29 @@ mod tests {
         ];
         let (config, options) = configure_with_options(&Map::new(), &cli, "0.0.0.0", 512).unwrap();
         assert_eq!(config.unwrap().cluster_name, "");
+        assert_eq!(options.pool_size, Some(3));
+        assert_eq!(options.pinned_accounts, ["$SYS"]);
         assert!(options.no_advertise);
         assert_eq!(options.connect_retries, 5);
         assert_eq!(options.cluster_advertise.unwrap().port(), 7222);
         assert_eq!(options.client_advertise.unwrap().port(), 0);
         assert!(advertise("0.0.0.0:6222").is_err());
+    }
+
+    #[test]
+    fn absent_and_zero_use_three_shared_routes_unless_disabled() {
+        for (value, expected) in [(None, Some(3)), (Some(0), Some(3)), (Some(-1), None)] {
+            let mut cluster = Map::new();
+            cluster.insert("listen".into(), V::String("127.0.0.1:6222".into()));
+            if let Some(size) = value {
+                cluster.insert("pool_size".into(), V::Integer(size));
+            }
+            let mut top = Map::new();
+            top.insert("cluster".into(), V::Map(cluster));
+            let (_, options) = configure_with_options(&top, &[], "127.0.0.1", 1024).unwrap();
+            assert_eq!(options.pool_size, expected);
+            assert_eq!(options.pinned_accounts.is_empty(), expected.is_none());
+        }
     }
 
     #[test]

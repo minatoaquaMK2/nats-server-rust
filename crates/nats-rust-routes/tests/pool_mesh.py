@@ -1,4 +1,4 @@
-"""Three/four-process uncompressed, equal-size pooled route discovery checks."""
+"""Three/four-process uncompressed, pooled route discovery checks."""
 from __future__ import annotations
 from collections import Counter, defaultdict
 from contextlib import ExitStack
@@ -12,6 +12,7 @@ import time
 
 # Pool size 3: A -> 0, C -> 1, G -> 2. P is pinned, $SYS is dedicated.
 ACCOUNTS = "ACGP"
+WIDTHS = dict.fromkeys("ABCD", 3)
 
 
 def config(name, port, seed=None):
@@ -25,7 +26,7 @@ accounts {{
 cluster {{
     name: POOLMESH
     listen: "127.0.0.1:{port}"
-    pool_size: 3
+    pool_size: {WIDTHS[name]}
     accounts: ["P"]
     compression: off
     {routes}
@@ -55,7 +56,7 @@ def converge(peers, phase):
         for server, readers in peers:
             state = routez(server)
             name = state["server_name"]
-            expected = Counter({n: 5 for n in ids.values() if n != name})
+            expected = Counter({n: max(WIDTHS[n], WIDTHS[name]) + 2 for n in ids.values() if n != name})
             observed = Counter()
             physical = defaultdict(list)
             for row in state.get("routes") or []:
@@ -66,8 +67,8 @@ def converge(peers, phase):
                     same(row["is_configured"], other == "A", "configured route")
             for client in readers.values():
                 same(client.flush(), [], "duplicate traffic")
-            if (observed != expected or any(sorted(names) != ["", "", "", "$SYS", "P"]
-                                            for names in physical.values()) or any(
+            if (observed != expected or any(sorted(physical[n]) != [""] * (width - 2) + ["$SYS", "P"]
+                                            for n, width in expected.items()) or any(
                     sorted(client.info.get("connect_urls", [])) != urls for client in readers.values())):
                 misses.append((name, dict(physical), sorted(readers["A"].info.get("connect_urls", []))))
         if not misses:
@@ -124,8 +125,14 @@ def test_order(order, binaries):
         converge(nodes, "replacement")
         total += exchange(nodes)
         converge(nodes, "after traffic")
-    print(json.dumps(dict(order=order, replaced=chr(65+dead), pool_size=3, physical_per_peer=5,
-                          ordered_payloads=total, account_isolation=True, live_urls=True)), flush=True)
+    names = "ABCD"[:size]
+    widths = [WIDTHS[n] for n in names]
+    counts = {n: sum(max(WIDTHS[n], WIDTHS[m]) + 2 for m in names if n != m) for n in names}
+    row = dict(order=order, replaced=chr(65 + dead), widths=widths, physical_per_server=counts,
+               ordered_payloads=total, account_isolation=True, live_urls=True)
+    if len(set(widths)) == 1:
+        row.update(pool_size=widths[0], physical_per_peer=widths[0] + 2)
+    print(json.dumps(row), flush=True)
 
 
 if __name__ == "__main__":
@@ -135,7 +142,10 @@ if __name__ == "__main__":
     parser.add_argument("--go", type=Path, required=True)
     parser.add_argument("--orders")
     parser.add_argument("--four", action="store_true")
+    parser.add_argument("--mixed-widths", action="store_true")
     args = parser.parse_args()
+    if args.mixed_widths:
+        WIDTHS = dict(zip("ABCD", [3, 2, 4, 1]))
     sys.path.insert(0, str(args.parity.resolve()))
     from wire import run, same, check, ports
     from topology_cases import reach
