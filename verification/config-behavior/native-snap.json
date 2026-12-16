@@ -1,0 +1,45 @@
+{
+  "sha256": "65fbf18383b25b033bd8e71792068dd2e48dd109f776f50aaf2fd55d888106ee",
+  "client": "nats-py 2.17.0",
+  "runs": [
+    {
+      "native_native": true,
+      "chunk_count": 88,
+      "safer_owner_scope": true,
+      "single_delegated_exact_receiver": true,
+      "ambiguous_delegate_rejected": true,
+      "accepted_reconnect_revokes_active_upload": true,
+      "unrelated_snapshot_prefix_preserves_core_delivery": true,
+      "truncated_or_bad_hash_fails_closed": true,
+      "existing_no_overwrite": true,
+      "preserves_durable_floor_pending_gap_headers_data_sequence": true,
+      "sigkill_after_terminal_answer": true
+    },
+    {
+      "native_native": true,
+      "chunk_count": 88,
+      "safer_owner_scope": true,
+      "single_delegated_exact_receiver": true,
+      "ambiguous_delegate_rejected": true,
+      "accepted_reconnect_revokes_active_upload": true,
+      "unrelated_snapshot_prefix_preserves_core_delivery": true,
+      "truncated_or_bad_hash_fails_closed": true,
+      "existing_no_overwrite": true,
+      "preserves_durable_floor_pending_gap_headers_data_sequence": true,
+      "sigkill_after_terminal_answer": true
+    },
+    {
+      "native_native": true,
+      "chunk_count": 88,
+      "safer_owner_scope": true,
+      "single_delegated_exact_receiver": true,
+      "ambiguous_delegate_rejected": true,
+      "accepted_reconnect_revokes_active_upload": true,
+      "unrelated_snapshot_prefix_preserves_core_delivery": true,
+      "truncated_or_bad_hash_fails_closed": true,
+      "existing_no_overwrite": true,
+      "preserves_durable_floor_pending_gap_headers_data_sequence": true,
+      "sigkill_after_terminal_answer": true
+    }
+  ]
+}

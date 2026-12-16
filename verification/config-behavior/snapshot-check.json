@@ -1,0 +1,97 @@
+{
+  "schema": 2,
+  "harness_sha256": "827a7047c9f27175da2df1724050dd1d4f172afc01f3f1b3575dd92860ad4e0a",
+  "tag_object": "13a6ce7eca8cbbe13beb27d85e6c63ba3cbed3af",
+  "reference": "v2.15.4",
+  "commit": "0045630c9d65e23d6173642b071d4c5d78d0de87",
+  "oracle_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "65fbf18383b25b033bd8e71792068dd2e48dd109f776f50aaf2fd55d888106ee",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "mode": "differential",
+  "cases": {
+    "snapshot.native": {
+      "reference": {
+        "observed": {
+          "binary_bytes": 8192,
+          "new_sequence": 3,
+          "post_restore_restart": true,
+          "recovered": 2,
+          "restored_ack_floor": 1,
+          "resumed_delivery": 2
+        },
+        "elapsed_ms": 117
+      },
+      "candidate": {
+        "observed": {
+          "binary_bytes": 8192,
+          "new_sequence": 3,
+          "post_restore_restart": true,
+          "recovered": 2,
+          "restored_ack_floor": 1,
+          "resumed_delivery": 2
+        },
+        "elapsed_ms": 388
+      },
+      "verdict": "MATCH"
+    },
+    "snapshot.read_go_snapshot": {
+      "reference": {
+        "observed": {
+          "binary_bytes": 8192,
+          "new_sequence": 3,
+          "post_restore_restart": true,
+          "recovered": 2,
+          "restored_ack_floor": 1,
+          "resumed_delivery": 2
+        },
+        "elapsed_ms": 109
+      },
+      "candidate": {
+        "observed": {
+          "binary_bytes": 8192,
+          "new_sequence": 3,
+          "post_restore_restart": true,
+          "recovered": 2,
+          "restored_ack_floor": 1,
+          "resumed_delivery": 2
+        },
+        "elapsed_ms": 115
+      },
+      "verdict": "MATCH"
+    },
+    "snapshot.write_go_snapshot": {
+      "reference": {
+        "observed": {
+          "binary_bytes": 8192,
+          "new_sequence": 3,
+          "post_restore_restart": true,
+          "recovered": 2,
+          "restored_ack_floor": 1,
+          "resumed_delivery": 2
+        },
+        "elapsed_ms": 117
+      },
+      "candidate": {
+        "observed": {
+          "binary_bytes": 8192,
+          "new_sequence": 3,
+          "post_restore_restart": true,
+          "recovered": 2,
+          "restored_ack_floor": 1,
+          "resumed_delivery": 2
+        },
+        "elapsed_ms": 415
+      },
+      "verdict": "MATCH"
+    }
+  },
+  "counts": {
+    "MATCH": 3
+  },
+  "by_suite": {
+    "snapshot": {
+      "MATCH": 3
+    }
+  },
+  "snapshot_check_sha256": "4fa2afdb7c84f8b69a1fb7609a27dd0d679c54466ab26378fc366865df9d8b26"
+}

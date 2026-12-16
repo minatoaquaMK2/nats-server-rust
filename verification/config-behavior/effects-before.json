@@ -1,0 +1,399 @@
+{
+  "cases": {
+    "filter.CONNZ": {
+      "error": "server exited before ready (1)\nserver log: nats-server: unknown or unsupported field \"server_metadata\"",
+      "expected": [
+        [
+          {
+            "tags": [
+              "  AsIa:Sea ",
+              "A"
+            ]
+          },
+          "reply"
+        ],
+        [
+          {
+            "tags": [
+              "a",
+              "missing"
+            ]
+          },
+          "silent"
+        ]
+      ],
+      "status": "CANDIDATE_ERROR"
+    },
+    "filter.HEALTHZ": {
+      "error": "server exited before ready (1)\nserver log: nats-server: unknown or unsupported field \"server_metadata\"",
+      "expected": [
+        [
+          {
+            "tags": [
+              "  AsIa:Sea ",
+              "A"
+            ]
+          },
+          "reply"
+        ],
+        [
+          {
+            "tags": [
+              "a",
+              "missing"
+            ]
+          },
+          "silent"
+        ]
+      ],
+      "status": "CANDIDATE_ERROR"
+    },
+    "filter.JSZ": {
+      "error": "server exited before ready (1)\nserver log: nats-server: unknown or unsupported field \"server_metadata\"",
+      "expected": [
+        [
+          {
+            "tags": [
+              "  AsIa:Sea ",
+              "A"
+            ]
+          },
+          "reply"
+        ],
+        [
+          {
+            "tags": [
+              "a",
+              "missing"
+            ]
+          },
+          "silent"
+        ]
+      ],
+      "status": "CANDIDATE_ERROR"
+    },
+    "filter.STATSZ": {
+      "error": "server exited before ready (1)\nserver log: nats-server: unknown or unsupported field \"server_metadata\"",
+      "expected": [
+        [
+          {
+            "tags": [
+              "  AsIa:Sea ",
+              "A"
+            ]
+          },
+          "reply"
+        ],
+        [
+          {
+            "tags": [
+              "a",
+              "missing"
+            ]
+          },
+          "silent"
+        ]
+      ],
+      "status": "CANDIDATE_ERROR"
+    },
+    "filter.VARZ": {
+      "error": "server exited before ready (1)\nserver log: nats-server: unknown or unsupported field \"server_metadata\"",
+      "expected": [
+        [
+          {
+            "tags": [
+              "  AsIa:Sea ",
+              "A"
+            ]
+          },
+          "reply"
+        ],
+        [
+          {
+            "tags": [
+              "a",
+              "missing"
+            ]
+          },
+          "silent"
+        ],
+        [
+          {
+            "tags": [
+              "üNICODE"
+            ]
+          },
+          "reply"
+        ],
+        [
+          {
+            "tags": [
+              "asia:*"
+            ]
+          },
+          "silent"
+        ],
+        [
+          {
+            "tags": [
+              "asia"
+            ]
+          },
+          "silent"
+        ],
+        [
+          {
+            "tags": [
+              ""
+            ]
+          },
+          "silent"
+        ],
+        [
+          {
+            "tags": [
+              null
+            ]
+          },
+          "silent"
+        ],
+        [
+          {
+            "tags": []
+          },
+          "reply"
+        ],
+        [
+          {
+            "tags": null
+          },
+          "reply"
+        ],
+        [
+          {
+            "domain": "other"
+          },
+          "silent"
+        ],
+        [
+          {
+            "server_name": "missing"
+          },
+          "silent"
+        ],
+        [
+          {
+            "tags": "a"
+          },
+          400
+        ],
+        [
+          {
+            "tags": [
+              "missing",
+              7
+            ]
+          },
+          400
+        ],
+        [
+          {
+            "server_name": true
+          },
+          400
+        ]
+      ],
+      "status": "CANDIDATE_ERROR"
+    },
+    "limits.0.None": {
+      "error": "server exited before ready (1)\nserver log: nats-server: invalid server limits: max_payload must be positive and cannot exceed max_pending",
+      "expected": {
+        "byte_boundaries": {
+          "4095": "PONG",
+          "4096": "PONG",
+          "4097": "ERR+closed"
+        },
+        "max_connect_line": 4096,
+        "max_control_line": 4096
+      },
+      "status": "CANDIDATE_ERROR"
+    },
+    "limits.4096.8192": {
+      "error": "server exited before ready (1)\nserver log: nats-server: unknown or unsupported field \"max_connect_line\"",
+      "expected": {
+        "byte_boundaries": {
+          "8191": "PONG",
+          "8192": "PONG",
+          "8193": "ERR+closed"
+        },
+        "max_connect_line": 8192,
+        "max_control_line": 4096
+      },
+      "status": "CANDIDATE_ERROR"
+    },
+    "limits.50.100": {
+      "error": "server exited before ready (1)\nserver log: nats-server: unknown or unsupported field \"max_connect_line\"",
+      "expected": {
+        "byte_boundaries": {
+          "100": "PONG",
+          "101": "ERR+closed",
+          "99": "PONG"
+        },
+        "max_connect_line": 100,
+        "max_control_line": 50
+      },
+      "status": "CANDIDATE_ERROR"
+    },
+    "limits.96.0": {
+      "error": "server exited before ready (1)\nserver log: nats-server: unknown or unsupported field \"max_connect_line\"",
+      "expected": {
+        "byte_boundaries": {
+          "95": "PONG",
+          "96": "PONG",
+          "97": "ERR+closed"
+        },
+        "max_connect_line": 96,
+        "max_control_line": 96
+      },
+      "status": "CANDIDATE_ERROR"
+    },
+    "limits.96.80": {
+      "error": "server exited before ready (1)\nserver log: nats-server: unknown or unsupported field \"max_connect_line\"",
+      "expected": {
+        "byte_boundaries": {
+          "79": "PONG",
+          "80": "PONG",
+          "81": "ERR+closed"
+        },
+        "max_connect_line": 80,
+        "max_control_line": 96
+      },
+      "status": "CANDIDATE_ERROR"
+    },
+    "limits.96.None": {
+      "error": "in-budget CONNECT: got b\"-ERR 'maximum control line exceeded'\", expected b'PONG'",
+      "expected": {
+        "byte_boundaries": {
+          "95": "PONG",
+          "96": "PONG",
+          "97": "ERR+closed"
+        },
+        "max_connect_line": 96,
+        "max_control_line": 96
+      },
+      "status": "CANDIDATE_ERROR"
+    },
+    "properties.array": {
+      "error": "server exited before ready (1)\nserver log: nats-server: unknown or unsupported field \"server_metadata\"",
+      "expected": {
+        "metadata": {
+          "Foo": "x",
+          "Zone": "SG"
+        },
+        "tags": [
+          "z",
+          "a",
+          "x y",
+          "asia:sea",
+          "istanbul",
+          "ünicode"
+        ]
+      },
+      "status": "CANDIDATE_ERROR"
+    },
+    "properties.empty": {
+      "error": "server exited before ready (1)\nserver log: nats-server: unknown or unsupported field \"server_metadata\"",
+      "expected": {},
+      "status": "CANDIDATE_ERROR"
+    },
+    "properties.single": {
+      "error": "server exited before ready (1)\nserver log: nats-server: unknown or unsupported field \"server_metadata\"",
+      "expected": {
+        "tags": [
+          "zone:1"
+        ]
+      },
+      "status": "CANDIDATE_ERROR"
+    },
+    "reload": {
+      "error": "server exited before ready (1)\nserver log: nats-server: unknown or unsupported field \"server_metadata\"",
+      "expected": {
+        "connect_after_reload": [
+          "PONG",
+          "ERR+closed"
+        ],
+        "labels": {
+          "metadata": {
+            "Zone": "q"
+          },
+          "tags": [
+            "new"
+          ]
+        }
+      },
+      "status": "CANDIDATE_ERROR"
+    },
+    "validation.bad_meta": {
+      "actual": false,
+      "expected": false,
+      "status": "MATCH"
+    },
+    "validation.mixed_tags": {
+      "actual": false,
+      "expected": false,
+      "status": "MATCH"
+    },
+    "validation.negative_limit": {
+      "actual": false,
+      "expected": false,
+      "status": "MATCH"
+    },
+    "validation.number_tag": {
+      "actual": false,
+      "expected": false,
+      "status": "MATCH"
+    },
+    "validation.numeric_meta": {
+      "actual": false,
+      "expected": false,
+      "status": "MATCH"
+    },
+    "validation.overflow_limit": {
+      "actual": false,
+      "expected": false,
+      "status": "MATCH"
+    },
+    "validation.quoted_limit": {
+      "actual": false,
+      "expected": false,
+      "status": "MATCH"
+    },
+    "validation.scalar_tag": {
+      "error": "server_tags: \"zone:1\": got False, expected True",
+      "expected": true,
+      "status": "CANDIDATE_ERROR"
+    },
+    "validation.signed_limit": {
+      "error": "max_connect_line: 2147483647: got False, expected True",
+      "expected": true,
+      "status": "CANDIDATE_ERROR"
+    },
+    "validation.zero_limit": {
+      "error": "max_connect_line: 0: got False, expected True",
+      "expected": true,
+      "status": "CANDIDATE_ERROR"
+    }
+  },
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "c457c1829653258bcf0d36c4a45c8d16ea551df68eac8ae061ef15eb0b6d69e4",
+  "scripts": {
+    "config_effects.py": "a1628a07267490ce5a368683174a22dfa2c44ca8988236cf5b89b797622de6ac",
+    "lifecycle.py": "49815bc8c7827fd35ec541fb629f0fd16756d37a6f94eb9daad3b6f4094b5957",
+    "ops_cases.py": "cec6c4dec2aeb878c75d482821dd1241a2bf1db575fc565cd50d600f8fb1db37",
+    "wire.py": "89682f83034854e46167aa0ab2408484131af65ffecdbda1d321c3bdbcb723dd"
+  },
+  "summary": {
+    "CANDIDATE_ERROR": 18,
+    "MATCH": 7
+  }
+}
