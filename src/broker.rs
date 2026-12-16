@@ -45,6 +45,10 @@ pub struct Client {
     system: bool,
     first_pong: bool,
     pub pending: Arc<AtomicUsize>,
+    pub send_queue: Arc<crate::send_queue::SendQueue>,
+    registered: Instant,
+    ping_started: Option<Instant>,
+    pub rtt: Duration,
     pub stop: Arc<Notify>,
     limit: usize,
     tx: mpsc::UnboundedSender<Bytes>,
@@ -79,6 +83,10 @@ impl Client {
             system: false,
             first_pong: false,
             pending: Arc::new(AtomicUsize::new(0)),
+            send_queue: Arc::default(),
+            registered: Instant::now(),
+            ping_started: None,
+            rtt: Duration::ZERO,
             stop: Arc::new(Notify::new()),
             limit,
             tx,
@@ -92,6 +100,9 @@ impl Client {
             tls,
         }
     }
+    pub fn note_ping(&mut self) {
+        self.ping_started.get_or_insert_with(Instant::now);
+    }
     pub fn send(&self, msg: impl Into<Bytes>) -> bool {
         let bytes = msg.into();
         if let Some((logger, id)) = &self.log {
@@ -99,7 +110,9 @@ impl Client {
         }
         let n = bytes.len();
         let prior = self.pending.fetch_add(n, Ordering::Relaxed);
+        self.send_queue.enqueue();
         if prior.saturating_add(n) > self.limit || self.tx.send(bytes).is_err() {
+            self.send_queue.rejected();
             self.pending.fetch_sub(n, Ordering::Relaxed);
             self.stop.notify_one();
             return false;
@@ -117,14 +130,21 @@ impl Client {
     pub fn sub_count(&self) -> usize {
         self.subs.len()
     }
-    fn remove_sub(&mut self, sid: &str, routes: Option<&Routes>) {
+    fn remove_sub(
+        &mut self,
+        sid: &str,
+        routes: Option<&Routes>,
+        interest: &mut crate::interest::Interest,
+    ) {
         if let Some(s) = self.subs.remove(sid) {
+            interest.removed(&self.identity.account, 1);
             if let Some(r) = routes {
                 r.unsubscribe(&self.identity.account, &s.pattern, s.queue.as_deref());
             }
         }
     }
-    fn clear(&mut self, routes: Option<&Routes>) {
+    fn clear(&mut self, routes: Option<&Routes>, interest: &mut crate::interest::Interest) {
+        interest.removed(&self.identity.account, self.subs.len());
         if let Some(r) = routes {
             for s in self.subs.values() {
                 r.unsubscribe(&self.identity.account, &s.pattern, s.queue.as_deref())
@@ -179,9 +199,17 @@ pub struct Broker {
     pub stats: Counters,
     pub closed: std::collections::VecDeque<Value>,
     pub account_stats: BTreeMap<String, Counters>,
+    /// Edge kind is fixed during the lifetime of a server: route, gateway or leaf.
+    pub edge_stats: BTreeMap<String, Counters>,
+    pub account_slow: BTreeMap<String, u64>,
+    pub interest: crate::interest::Interest,
+    #[cfg(target_os = "linux")]
+    pub usage: crate::process_usage::ProcessUsage,
     pub engines: BTreeMap<String, Engine>,
     pub routes: Option<Routes>,
     pub slow: u64,
+    pub stale: u64,
+    pub http_requests: BTreeMap<String, u64>,
     responses: HashMap<(String, String), Reply>,
     pub last_reload: DateTime<Utc>,
 }
@@ -214,9 +242,16 @@ impl Broker {
             responses: HashMap::new(),
             closed: Default::default(),
             account_stats: BTreeMap::new(),
+            edge_stats: BTreeMap::new(),
+            account_slow: BTreeMap::new(),
+            interest: Default::default(),
+            #[cfg(target_os = "linux")]
+            usage: crate::process_usage::ProcessUsage::start(),
             engines,
             routes: None,
             slow: 0,
+            stale: 0,
+            http_requests: BTreeMap::new(),
             last_reload: now,
         })
     }
@@ -372,7 +407,7 @@ impl Broker {
                 row["authorized_user"] = c.identity.name.clone().into();
                 self.closed.push_back(row)
             }
-            c.clear(self.routes.as_ref());
+            c.clear(self.routes.as_ref(), &mut self.interest);
             self.advisory(id, Some(&c));
         }
     }
@@ -399,6 +434,7 @@ impl Broker {
         for c in self.clients.values_mut() {
             c.limit = cfg.max_pending
         }
+        self.interest.clear();
         self.cfg = Arc::new(cfg);
         self.last_reload = Utc::now();
         Ok(())
@@ -431,10 +467,15 @@ impl Broker {
         opts.sig = String::new();
         opts.jwt = String::new();
         if client.connected {
-            client.clear(self.routes.as_ref())
+            client.clear(self.routes.as_ref(), &mut self.interest)
         }
         client.system = self.cfg.sys.as_ref() == Some(&identity.account);
         self.log.connection(id, client.system);
+        if !client.connected {
+            // Same initial estimate as upstream CONNECT; subsequent PONGs
+            // measure an actual server-initiated round trip.
+            client.rtt = client.registered.elapsed();
+        }
         client.opts = opts;
         client.connected = true;
         client.identity = identity;
@@ -473,7 +514,12 @@ impl Broker {
                     }
                 }
             }
-            Command::Pong | Command::Ignore => {}
+            Command::Pong => {
+                if let Some(start) = client.ping_started.take() {
+                    client.rtt = start.elapsed();
+                }
+            }
+            Command::Ignore => {}
             Command::Sub {
                 pattern,
                 queue,
@@ -512,6 +558,7 @@ impl Broker {
                     if let Some(r) = self.routes.as_ref() {
                         r.subscribe(&client.identity.account, &pattern, queue.as_deref())
                     }
+                    self.interest.inserted(&client.identity.account);
                     e.insert(Subscription {
                         pattern,
                         queue,
@@ -527,7 +574,7 @@ impl Broker {
                     if crate::delivery::keep_subscription(s.delivered, maximum, true) {
                         s.max = maximum
                     } else {
-                        client.remove_sub(&sid, self.routes.as_ref());
+                        client.remove_sub(&sid, self.routes.as_ref(), &mut self.interest);
                     }
                 }
                 client.ok();
@@ -708,6 +755,11 @@ impl Broker {
         if !self.cfg.accounts.contains_key(&msg.account) {
             return;
         }
+        let edge = self.edge_stats.entry(msg.account.clone()).or_default();
+        edge.in_msgs = edge.in_msgs.saturating_add(1);
+        edge.in_bytes = edge
+            .in_bytes
+            .saturating_add((msg.headers.len() + msg.payload.len()) as u64);
         let p = Publication {
             subject: msg.subject,
             reply: msg.reply,
@@ -726,27 +778,33 @@ impl Broker {
     ) -> bool {
         let mut groups: HashMap<String, Vec<(u64, String)>> = HashMap::new();
         let mut recipients = Vec::new();
-        for (&cid, c) in &self.clients {
-            if c.identity.account != account || cid == from && !c.opts.echo {
+        let candidates = self.interest.lookup(
+            account,
+            &p.subject,
+            &self.clients,
+            self.cfg.disable_sublist_cache,
+        );
+        for (cid, sid) in candidates.iter() {
+            let Some(c) = self.clients.get(cid) else {
+                continue;
+            };
+            let Some(s) = c.subs.get(sid) else { continue };
+            if c.identity.account != account
+                || *cid == from && !c.opts.echo
+                || c.identity
+                    .permissions
+                    .subscribe
+                    .denied(&p.subject, s.queue.as_deref())
+            {
                 continue;
             }
-            for (sid, s) in &c.subs {
-                if !subject::matches(&s.pattern, &p.subject)
-                    || c.identity
-                        .permissions
-                        .subscribe
-                        .denied(&p.subject, s.queue.as_deref())
-                {
-                    continue;
+            let item = (*cid, sid.clone());
+            if let Some(q) = s.queue.as_ref() {
+                if remote.is_none_or(|which| which.contains(q)) {
+                    groups.entry(q.clone()).or_default().push(item)
                 }
-                let item = (cid, sid.clone());
-                if let Some(q) = s.queue.as_ref() {
-                    if remote.map_or(true, |which| which.contains(q)) {
-                        groups.entry(q.clone()).or_default().push(item)
-                    }
-                } else {
-                    recipients.push(item)
-                }
+            } else {
+                recipients.push(item)
             }
         }
         let mut sent = false;
@@ -756,7 +814,7 @@ impl Broker {
                     .iter()
                     .map(|(k, members)| (k.clone(), members.len()))
                     .collect();
-                let (delivered, selected) = r.publish_weighted(
+                let (delivered, selected) = r.publish_counted(
                     Routed {
                         account: account.into(),
                         subject: p.subject.clone(),
@@ -767,7 +825,15 @@ impl Broker {
                     },
                     &count,
                 );
-                sent |= delivered;
+                if delivered != 0 {
+                    sent = true;
+                    let edge = self.edge_stats.entry(account.into()).or_default();
+                    edge.out_msgs = edge.out_msgs.saturating_add(delivered as u64);
+                    let size = (p.headers.len() + p.payload.len()) as u64;
+                    edge.out_bytes = edge
+                        .out_bytes
+                        .saturating_add(size.saturating_mul(delivered as u64));
+                }
                 for group in selected {
                     groups.remove(&group);
                 }
@@ -791,7 +857,7 @@ impl Broker {
                 let s = c.subs.get_mut(&sid).unwrap();
                 s.delivered = s.delivered.saturating_add(1);
                 if !crate::delivery::keep_subscription(s.delivered, s.max, false) {
-                    c.remove_sub(&sid, self.routes.as_ref());
+                    c.remove_sub(&sid, self.routes.as_ref(), &mut self.interest);
                 }
                 let sz = p.payload.len() + if c.opts.headers { p.headers.len() } else { 0 };
                 for stats in [
@@ -803,7 +869,9 @@ impl Broker {
                     stats.out_bytes += sz as u64
                 }
             } else {
-                self.slow += 1
+                let dropped = self.account_slow.entry(account.into()).or_default();
+                *dropped = dropped.saturating_add(1);
+                self.slow = self.slow.saturating_add(1);
             }
         }
         sent

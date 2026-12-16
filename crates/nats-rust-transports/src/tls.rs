@@ -64,6 +64,10 @@ fn certificates(path: &Path) -> io::Result<Vec<CertificateDer<'static>>> {
 }
 
 impl Tls {
+    pub fn handshake_timeout(&self) -> Duration {
+        self.timeout
+    }
+
     pub fn new(config: &TlsConfig) -> io::Result<Self> {
         Self::with_options(config, TlsOptions::default())
     }

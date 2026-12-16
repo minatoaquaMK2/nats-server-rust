@@ -414,3 +414,46 @@ fn mirror_backfill_uses_source_seq_and_keeps_its_own_history() {
         9
     );
 }
+
+#[test]
+fn consumer_ceiling_rejects_only_new_consumers_and_releases_deleted_slots() {
+    let dir = Temp::new();
+    let mut engine = dir.open();
+    for (name, limit, maximum) in [("DEFAULT", -1, 1000), ("LIMIT", 2, 2)] {
+        let created = api(
+            &mut engine,
+            &format!("STREAM.CREATE.{name}"),
+            json!({
+                "name":name,"subjects":[name],"storage":"memory","max_consumers":limit
+            }),
+        );
+        assert_eq!(created["did_create"], true, "{created}");
+        let add = |js: &mut Engine, i: usize| {
+            let key = format!("C{i}");
+            api(
+                js,
+                &format!("CONSUMER.DURABLE.CREATE.{name}.{key}"),
+                json!({
+                    "stream_name":name,"config":{"durable_name":key,"ack_policy":"explicit"}
+                }),
+            )
+        };
+        for i in 0..maximum {
+            let r = add(&mut engine, i);
+            assert_eq!(r["name"], format!("C{i}"), "{r}");
+        }
+        assert_eq!(add(&mut engine, 0)["name"], "C0");
+        let overflow = add(&mut engine, maximum);
+        assert_eq!(overflow["error"]["code"], 400, "{overflow}");
+        assert_eq!(overflow["error"]["err_code"], 10026);
+        assert_eq!(
+            api(
+                &mut engine,
+                &format!("CONSUMER.DELETE.{name}.C0"),
+                json!({})
+            )["success"],
+            true
+        );
+        assert_eq!(add(&mut engine, maximum)["name"], format!("C{maximum}"));
+    }
+}

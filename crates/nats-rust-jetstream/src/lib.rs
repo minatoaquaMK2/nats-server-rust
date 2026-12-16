@@ -195,6 +195,11 @@ pub struct Engine {
     api_errors: u64,
     fault: Option<String>,
 }
+/// Go v2.15.4 uses this limit if neither the stream nor its account has a
+/// positive cap. Explicit stream values override it; account limits are not
+/// configurable in this subset.
+pub const DEFAULT_MAX_CONSUMERS: u64 = 1000;
+
 impl Engine {
     /// Open one exclusively locked store. File streams and durable consumer
     /// positions resume here; memory streams and outstanding pulls do not.
@@ -380,17 +385,33 @@ impl Engine {
     /// Account-local stream and consumer summaries, excluding message data and
     /// metadata. Name-only queries do not traverse consumer state.
     pub fn stats_with_details(&self, streams: bool, consumers: bool) -> Value {
+        self.stats_with_config(streams, consumers, false)
+    }
+    /// Only return stored public stream/consumer configurations on request.
+    /// Never include message bodies, headers, pending inboxes or duplicate IDs.
+    pub fn stats_with_config(&self, streams: bool, consumers: bool, config: bool) -> Value {
         let mut result = self.stats();
         if streams || consumers {
             let now = now();
             let mut details = Vec::new();
             for (name, s) in &self.state.streams {
                 let mut detail = json!({"name": name,"created":timestamp(s.created),"state":s.info(now)["state"]});
+                if !self.leader.is_empty() {
+                    detail["cluster"] = json!({"leader":self.leader});
+                }
+                if config {
+                    detail["config"] = s.config.clone();
+                    config::list_meta(&mut detail);
+                }
                 if consumers && !s.consumers.is_empty() {
                     let mut list = Vec::new();
                     for c in s.consumers.values() {
                         let mut info = c.info(name, &s.messages, now);
-                        info.as_object_mut().unwrap().remove("config");
+                        if config {
+                            config::list_meta(&mut info);
+                        } else {
+                            info.as_object_mut().unwrap().remove("config");
+                        }
                         list.push(info);
                     }
                     detail["consumer_detail"] = json!(list);

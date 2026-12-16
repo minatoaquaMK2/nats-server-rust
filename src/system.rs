@@ -56,6 +56,9 @@ pub fn lifecycle(b: &Broker, id: u64, c: &Client, closed: bool, seq: u64) -> Pub
         event["client"]["mqtt_id"] = json!(c.opts.name);
     }
     if closed {
+        if !c.rtt.is_zero() {
+            event["client"]["rtt"] = json!(c.rtt.as_nanos() as u64);
+        }
         event["client"]["stop"] = json!(now);
         event["sent"] = json!({"msgs":c.stats.in_msgs,"bytes":c.stats.in_bytes});
         event["received"] = json!({"msgs":c.stats.out_msgs,"bytes":c.stats.out_bytes});
@@ -68,6 +71,51 @@ pub fn lifecycle(b: &Broker, id: u64, c: &Client, closed: bool, seq: u64) -> Pub
         payload: event.to_string().into(),
     }
 }
+/// The account-local system services mirror upstream registerSystemImports.
+/// The account id comes only from the authenticated connection. In particular,
+/// a server-wide CONNZ in a non-system account is a local account import.
+#[derive(Clone, Copy)]
+pub enum LocalService {
+    User,
+    Connections,
+    ServerConnections,
+    AccountStats,
+}
+impl LocalService {
+    pub fn local(self) -> &'static str {
+        match self {
+            Self::User => "$SYS.REQ.USER.INFO",
+            Self::Connections => "$SYS.REQ.ACCOUNT.PING.CONNZ",
+            Self::ServerConnections => "$SYS.REQ.SERVER.PING.CONNZ",
+            Self::AccountStats => "$SYS.REQ.ACCOUNT.PING.STATZ",
+        }
+    }
+    pub fn remote(self, account: &str) -> String {
+        match self {
+            Self::User => format!("$SYS.REQ.USER.{account}.INFO"),
+            Self::Connections | Self::ServerConnections => {
+                format!("$SYS.REQ.ACCOUNT.{account}.CONNZ")
+            }
+            Self::AccountStats => format!("$SYS.REQ.ACCOUNT.{account}.STATZ"),
+        }
+    }
+}
+pub fn imports<'a>(b: &'a Broker, account: &'a str) -> impl Iterator<Item = LocalService> + 'a {
+    use LocalService::*;
+    [User, Connections, ServerConnections, AccountStats]
+        .into_iter()
+        .filter(move |service| {
+            b.cfg.sys.as_ref().is_some_and(|sys| {
+                (sys != account || matches!(service, User))
+                    && b.cfg.accounts.get(account).is_some_and(|a| {
+                        !a.services
+                            .iter()
+                            .any(|s| s.account == *sys && s.source == service.local())
+                    })
+            })
+        })
+}
+
 pub fn answer(b: &Broker, id: u64, p: &Publication) -> Option<Value> {
     let system = b.cfg.sys.as_ref()?;
     let client = b.clients.get(&id)?;
@@ -76,21 +124,30 @@ pub fn answer(b: &Broker, id: u64, p: &Publication) -> Option<Value> {
     if let Some(c) = &cluster_name {
         server["cluster"] = c.clone().into()
     }
-    if p.subject == "$SYS.REQ.USER.INFO" {
+    let account = &client.identity.account;
+    let service = imports(b, account).find(|s| s.local() == p.subject);
+    if matches!(service, Some(LocalService::User)) {
         let mut data = json!({"user":client.identity.name,"account":client.identity.account});
         if let Some(rights) = client.identity.permissions.public() {
             data["permissions"] = rights;
         }
         return Some(json!({"server":server,"data":data}));
     }
-    if client.identity.account != *system {
-        return None;
-    }
-    let raw = p.subject.strip_prefix("$SYS.REQ.SERVER.")?;
-    let (target, op) = raw.split_once('.').unwrap_or((raw, "STATSZ"));
-    if target != "PING" && target != b.id {
-        return None;
-    }
+    let (op, scope) = match service {
+        Some(LocalService::Connections | LocalService::ServerConnections) => {
+            ("CONNZ", Some(account.as_str()))
+        }
+        Some(LocalService::AccountStats) => ("ACCSTATZ", Some(account.as_str())),
+        _ if account == system => {
+            let raw = p.subject.strip_prefix("$SYS.REQ.SERVER.")?;
+            let (target, op) = raw.split_once('.').unwrap_or((raw, "STATSZ"));
+            if target != "PING" && target != b.id {
+                return None;
+            }
+            (op, None)
+        }
+        _ => return None,
+    };
     let options: Value = if p.payload.is_empty() {
         json!({})
     } else {
@@ -152,7 +209,7 @@ pub fn answer(b: &Broker, id: u64, p: &Publication) -> Option<Value> {
             path.push_str(&format!("{key}={v}&"))
         }
     }
-    let mut data = monitor::report(b, &path)?;
+    let mut data = monitor::report_scoped(b, &path, scope)?;
     if op == "HEALTHZ" {
         data["status_code"] = if data["status"] == "ok" {
             200.into()

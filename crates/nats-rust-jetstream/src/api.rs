@@ -457,7 +457,11 @@ impl Engine {
         if action == "update" {
             return Err(err(400, 10149, "consumer does not exist"));
         }
-        if s.consumers.len() as u64 >= s.config["max_consumers"].as_u64().unwrap_or(u64::MAX) {
+        let max = s.config["max_consumers"]
+            .as_u64()
+            .filter(|n| *n > 0)
+            .unwrap_or(crate::DEFAULT_MAX_CONSUMERS);
+        if s.consumers.len() as u64 >= max {
             return Err(err(400, 10026, "maximum consumers limit reached"));
         }
         let consumer = Consumer::new(config, s, now);

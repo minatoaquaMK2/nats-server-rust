@@ -21,13 +21,17 @@ mod control;
 mod delivery;
 mod fields;
 mod gateway_config;
+mod interest;
 mod leaf_config;
 mod logging;
 mod monitor;
 mod mqtt_server;
+#[cfg(target_os = "linux")]
+mod process_usage;
 mod profile;
 mod proto;
 mod route_config;
+mod send_queue;
 mod storage_guard;
 mod subject;
 mod system;
@@ -85,6 +89,7 @@ async fn client(
     let (tx, mut rx) = mpsc::unbounded_channel();
     let c = Client::new(peer, local, tx, cfg.max_pending, ws, tls);
     let pending = c.pending.clone();
+    let queue = c.send_queue.clone();
     let stop = c.stop.clone();
     let stopped = stop.clone();
     let registered = shared.lock().unwrap().register(c);
@@ -118,6 +123,7 @@ async fn client(
     let deadline = cfg.timeout;
     let mut writer = tokio::spawn(async move {
         while let Some(bytes) = rx.recv().await {
+            let _writing = queue.begin_write();
             if !matches!(
                 timeout(deadline, async {
                     wr.write_all(&bytes).await?;
@@ -146,10 +152,11 @@ async fn client(
          _=stop.notified()=>break,
          _=time::sleep_until(expires),if auth=>{if let Some(c)=shared.lock().unwrap().clients.get(&id){c.err("Authentication Timeout")}break},
          _=ping.tick()=>{
-          let b=shared.lock().unwrap();
-          let Some(c)=b.clients.get(&id)else{break};
-          if pings>=b.cfg.max_pings{c.err("Stale Connection");break}
-          pings+=1;c.send("PING\r\n");
+          let mut b=shared.lock().unwrap();
+          let max=b.cfg.max_pings;
+          let Some(c)=b.clients.get_mut(&id)else{break};
+          if pings>=max{c.err("Stale Connection");b.stale+=1;break}
+          pings+=1;c.note_ping();c.send("PING\r\n");
          }
          n=rd.read_buf(&mut buf)=>{
           if !matches!(n,Ok(x)if x>0){break}
