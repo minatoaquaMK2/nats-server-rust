@@ -1,0 +1,29 @@
+{
+  "scripts": {
+    "tests/snapshot/listener_scope.py": "e17a49f30632d630689babcbc5a33d82a778f7ab50f6b493cd625ff1706de03e",
+    "tests/snapshot/public_api.py": "b1ab8e186b7351f86e82e8adf85ed21459bc1aa463b70b2c8c750198d841edc8",
+    "crates/nats-rust-transports/tests/ws_extensions.py": "75f489589ba240bccebe78e39c4caa94fd676801e0c2a754adc96192aa30cf79",
+    "crates/nats-rust-transports/tests/client_interop.py": "ead867a3303051f0965a18731bf92af20fb6e2606c029b29d45b7827b801f008",
+    "parity/wire.py": "89682f83034854e46167aa0ab2408484131af65ffecdbda1d321c3bdbcb723dd",
+    "parity/config_effects.py": "a1628a07267490ce5a368683174a22dfa2c44ca8988236cf5b89b797622de6ac"
+  },
+  "go": {
+    "sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+    "observations": {
+      "transfer": {
+        "compression_exchange": true,
+        "separate_credentials": true,
+        "ws_archive_receiver_and_uploader": true,
+        "tcp_reader": true,
+        "durable_ack_floor": 1,
+        "pending_at_restore": 1,
+        "hole_skipped": 4,
+        "next_sequence": 17
+      },
+      "scoped_guest": {
+        "resolved_account": "A",
+        "isolated_deliveries": 2
+      }
+    }
+  }
+}

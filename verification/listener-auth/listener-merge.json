@@ -1,0 +1,76 @@
+{
+  "base": "726559cb13aeefd11d00d135e8671bce7e369178",
+  "patch_sha256": "8cfc6a50fd87f1789abb119b8a44e9f47d5a15dd1dc9b4b67e3c1c561c4c7712",
+  "onto": "d8fb21f254b9216d5a2dd8ee34d2013db1c4bf34",
+  "files": {
+    "src/auth.rs": {
+      "staging_sha256": "39036161a5624049738a27f9a543a13015adc9d78d0be66ba4196fa105c8776e",
+      "base_sha256": "bc13132fe1845d1babfc43a5a95a30fcfa03de98baa90ab22df7435ff519c236",
+      "old_sha256": "bc13132fe1845d1babfc43a5a95a30fcfa03de98baa90ab22df7435ff519c236",
+      "method": "three-way clean",
+      "new_sha256": "39036161a5624049738a27f9a543a13015adc9d78d0be66ba4196fa105c8776e"
+    },
+    "src/broker.rs": {
+      "staging_sha256": "5cc95424183560e464818e10b73854c2ed7ffa74dd670f5e8396820062d5ed4d",
+      "base_sha256": "ea64123dc27eb4556a30320af97c0dd420a14fa39f3825cdb77e3391b9a961ad",
+      "old_sha256": "172edd7373f6e16044ed369ff12b93e70571bfabc20b23556bcc2219397bde86",
+      "method": "three-way clean",
+      "new_sha256": "db99d608f17848be7f2ccbe98e7bade7721c402a3a6e804fd8d1388802511d43"
+    },
+    "src/config.rs": {
+      "staging_sha256": "3c25ec0836043b2cef52133becc8b154d60237ae35069ad5a0ab47ad238038d3",
+      "base_sha256": "64eb73423ef5c56d6ad104bddd7f3d98a3fc8ca0548b709a6b580668a368a37c",
+      "old_sha256": "861a536b386eb91291e60e25022c1158b1bc1fb51ccd848efbde662d53e22dab",
+      "method": "single adjacent insertion: keep both listener resolution and client budget validation",
+      "new_sha256": "dbbe93a6dea6583adad48814b30bd184b0081175178fc291b632099d4ca0997c"
+    },
+    "src/lib.rs": {
+      "staging_sha256": "8eb534baa0bb87ff2335d790d8e5a6cbe6917ce9d597a1c73015de68d5c81385",
+      "base_sha256": "65618fb2bb07e45b2517f768ca978fad029dcc0cc81cd318b47c493e7e279eee",
+      "old_sha256": "1e69bda75fb71cf7d63b57c37195cb6ab274f7ce7667dda012800e27ecde862c",
+      "method": "three-way clean",
+      "new_sha256": "e404c6f17c02513bc0a544b1d75bb4c74fc045769d83d6efdb6de08de2e3cc2c"
+    },
+    "src/listener_auth.rs": {
+      "staging_sha256": "05a2adbabd3c0b80765b57f2785783046fefc7cd4bfd502bf3703e914cd7ccd9",
+      "method": "added",
+      "new_sha256": "05a2adbabd3c0b80765b57f2785783046fefc7cd4bfd502bf3703e914cd7ccd9"
+    },
+    "src/mqtt_server.rs": {
+      "staging_sha256": "7650660622f56f0f50f5fb26ebc6dae8049ac7e0d424aa742a98a0b8afac5c81",
+      "base_sha256": "64a26ce7749d8a091b9ea1fb82fcbcdd9eba73bedbfdbf2a0cc456184a5933f1",
+      "old_sha256": "26f29609fc4e77889a2ba07bcd71a094549439ea41328ef74944ae41a76ce6ba",
+      "method": "three-way clean",
+      "new_sha256": "1139bfbf28dfaae886c0c88678481c4048863ddba73636bc5375a6e9c11ed0ab"
+    },
+    "src/mqtt_sessions.rs": {
+      "staging_sha256": "9d58a9ff8b3f16a7377e3086a39f828907793f897e245085a9f0b29cf7aac247",
+      "base_sha256": "fa499f581cd0d9a3c6697a94a49c5f6923f08bf8f75e7c708d3b70ffb55834d7",
+      "old_sha256": "fa499f581cd0d9a3c6697a94a49c5f6923f08bf8f75e7c708d3b70ffb55834d7",
+      "method": "three-way clean",
+      "new_sha256": "9d58a9ff8b3f16a7377e3086a39f828907793f897e245085a9f0b29cf7aac247"
+    },
+    "src/transport_config.rs": {
+      "staging_sha256": "dea858b6453cb20a2a2c4a337eb115775ee359051dc37dc6b5344b80ea701486",
+      "base_sha256": "55835404772c2e27e193e369eb2e74f79dcadc1f013e7311f9af304349f7f8d4",
+      "old_sha256": "fe3df4cc4e0e169430ce4c9ecb7dd2f13ec74c527721ac54b90d5f1f1e9b5b4f",
+      "method": "three-way clean",
+      "new_sha256": "25ff859e435d79307460b8409f925eb04ed2b3e85683ea78abd4ec78c929fc32"
+    },
+    "crates/nats-rust-transports/LISTENER-AUTH.md": {
+      "staging_sha256": "741337c423c23ae8353e9659dcbade59e09b7f093b23e64ee8db32577e8d7a61",
+      "method": "added",
+      "new_sha256": "741337c423c23ae8353e9659dcbade59e09b7f093b23e64ee8db32577e8d7a61"
+    },
+    "crates/nats-rust-transports/tests/listener_auth.py": {
+      "staging_sha256": "ab8574c0efa2513c6228614f8b26155f391c95e67df397bbd7daed3d5517d033",
+      "method": "added",
+      "new_sha256": "ab8574c0efa2513c6228614f8b26155f391c95e67df397bbd7daed3d5517d033"
+    },
+    "crates/nats-rust-transports/tests/listener_auth_safety.py": {
+      "staging_sha256": "a4f42b502855654449615f3376163fbaefd6f491ba904544262b4edb8b324ac7",
+      "method": "added",
+      "new_sha256": "a4f42b502855654449615f3376163fbaefd6f491ba904544262b4edb8b324ac7"
+    }
+  }
+}

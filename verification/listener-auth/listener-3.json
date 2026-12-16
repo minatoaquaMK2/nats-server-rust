@@ -1,0 +1,260 @@
+{
+  "harness_sha256": "ab8574c0efa2513c6228614f8b26155f391c95e67df397bbd7daed3d5517d033",
+  "go": {
+    "sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+    "cases": {
+      "listener_overrides_global_token": {
+        "status": "PASS",
+        "observed": {
+          "tcp:native": true,
+          "ws:own-username": true,
+          "mqtt:own-token": true,
+          "ws:native-credential": false,
+          "mqtt:native-credential": false,
+          "ws:incorrect-password": false,
+          "mqtt:no-credential": false
+        }
+      },
+      "listener_overrides_global_simple_user": {
+        "status": "PASS",
+        "observed": {
+          "tcp:native": true,
+          "ws:own-username": true,
+          "mqtt:own-token": true,
+          "ws:native-credential": false,
+          "mqtt:native-credential": false,
+          "ws:incorrect-password": false,
+          "mqtt:no-credential": false
+        }
+      },
+      "listener_only_auth": {
+        "status": "PASS",
+        "observed": {
+          "tcp:native": true,
+          "ws:own-username": true,
+          "mqtt:own-token": true,
+          "ws:native-credential": false,
+          "mqtt:native-credential": false,
+          "ws:incorrect-password": false,
+          "mqtt:no-credential": false
+        }
+      },
+      "listener_token_ws_and_username_mqtt": {
+        "status": "PASS",
+        "observed": {
+          "tcp:native-token": true,
+          "ws:own-token": true,
+          "mqtt:own-user": true,
+          "ws:native-token-refused": false,
+          "mqtt:native-token-refused": false
+        }
+      },
+      "inheritance": {
+        "status": "PASS",
+        "observed": {
+          "tcp:global-token": true,
+          "ws:global-token": true,
+          "mqtt:global-token": true,
+          "ws:no-token": false,
+          "mqtt:wrong-token": false
+        }
+      },
+      "configured_user_connection_types": {
+        "status": "PASS",
+        "observed": {
+          "tcp:standard": true,
+          "ws:websocket": true,
+          "mqtt:mqtt": true,
+          "ws:standard": false,
+          "tcp:websocket": false,
+          "mqtt:websocket": false,
+          "ws:mqtt": false
+        }
+      },
+      "listener_no_auth_user": {
+        "status": "PASS",
+        "observed": {
+          "tcp:no-credential": false,
+          "ws:explicit-anonymous": true,
+          "mqtt:explicit-anonymous": true,
+          "ws:bad-password-is-not-guest": false,
+          "mqtt:bad-password-is-not-guest": false,
+          "ws:other-allowed-user": true
+        }
+      },
+      "durable_mqtt_listener_identity": {
+        "status": "PASS",
+        "observed": {
+          "resumed_with_listener_token": true,
+          "global_token_rejected": true
+        }
+      },
+      "listener_credential_and_mtls_both_required": {
+        "status": "PASS",
+        "observed": {
+          "wss_mtls_listener_username": true,
+          "wss_mtls_global_token": false,
+          "mqtt_mtls_listener_token": true,
+          "mqtt_mtls_global_token": false,
+          "wss_no_client_certificate": false,
+          "mqtt_no_client_certificate": false
+        }
+      },
+      "listener_info_and_deadline": {
+        "status": "PASS",
+        "observed": {
+          "tcp_advertises_auth": false,
+          "ws_advertises_auth": true,
+          "ws_listener_timeout": true,
+          "mqtt_listener_timeout": true
+        }
+      },
+      "ordinary_config_conflicts": {
+        "status": "PASS",
+        "observed": {
+          "ws_override_with_global_user_list": "refused",
+          "mqtt_override_with_global_user_list": "refused",
+          "ws_unknown_guest": "refused",
+          "mqtt_unknown_guest": "refused",
+          "ws_nested_users_not_supported": "refused",
+          "mqtt_nested_users_not_supported": "refused"
+        }
+      }
+    }
+  },
+  "rust": {
+    "sha256": "b4b3030000dba2d3c1cc04e1952c3887c4e58f7b58bcaeb79e4ac8da70f9821d",
+    "cases": {
+      "listener_overrides_global_token": {
+        "status": "PASS",
+        "observed": {
+          "tcp:native": true,
+          "ws:own-username": true,
+          "mqtt:own-token": true,
+          "ws:native-credential": false,
+          "mqtt:native-credential": false,
+          "ws:incorrect-password": false,
+          "mqtt:no-credential": false
+        }
+      },
+      "listener_overrides_global_simple_user": {
+        "status": "PASS",
+        "observed": {
+          "tcp:native": true,
+          "ws:own-username": true,
+          "mqtt:own-token": true,
+          "ws:native-credential": false,
+          "mqtt:native-credential": false,
+          "ws:incorrect-password": false,
+          "mqtt:no-credential": false
+        }
+      },
+      "listener_only_auth": {
+        "status": "PASS",
+        "observed": {
+          "tcp:native": true,
+          "ws:own-username": true,
+          "mqtt:own-token": true,
+          "ws:native-credential": false,
+          "mqtt:native-credential": false,
+          "ws:incorrect-password": false,
+          "mqtt:no-credential": false
+        }
+      },
+      "listener_token_ws_and_username_mqtt": {
+        "status": "PASS",
+        "observed": {
+          "tcp:native-token": true,
+          "ws:own-token": true,
+          "mqtt:own-user": true,
+          "ws:native-token-refused": false,
+          "mqtt:native-token-refused": false
+        }
+      },
+      "inheritance": {
+        "status": "PASS",
+        "observed": {
+          "tcp:global-token": true,
+          "ws:global-token": true,
+          "mqtt:global-token": true,
+          "ws:no-token": false,
+          "mqtt:wrong-token": false
+        }
+      },
+      "configured_user_connection_types": {
+        "status": "PASS",
+        "observed": {
+          "tcp:standard": true,
+          "ws:websocket": true,
+          "mqtt:mqtt": true,
+          "ws:standard": false,
+          "tcp:websocket": false,
+          "mqtt:websocket": false,
+          "ws:mqtt": false
+        }
+      },
+      "listener_no_auth_user": {
+        "status": "PASS",
+        "observed": {
+          "tcp:no-credential": false,
+          "ws:explicit-anonymous": true,
+          "mqtt:explicit-anonymous": true,
+          "ws:bad-password-is-not-guest": false,
+          "mqtt:bad-password-is-not-guest": false,
+          "ws:other-allowed-user": true
+        }
+      },
+      "durable_mqtt_listener_identity": {
+        "status": "PASS",
+        "observed": {
+          "resumed_with_listener_token": true,
+          "global_token_rejected": true
+        }
+      },
+      "listener_credential_and_mtls_both_required": {
+        "status": "PASS",
+        "observed": {
+          "wss_mtls_listener_username": true,
+          "wss_mtls_global_token": false,
+          "mqtt_mtls_listener_token": true,
+          "mqtt_mtls_global_token": false,
+          "wss_no_client_certificate": false,
+          "mqtt_no_client_certificate": false
+        }
+      },
+      "listener_info_and_deadline": {
+        "status": "PASS",
+        "observed": {
+          "tcp_advertises_auth": false,
+          "ws_advertises_auth": true,
+          "ws_listener_timeout": true,
+          "mqtt_listener_timeout": true
+        }
+      },
+      "ordinary_config_conflicts": {
+        "status": "PASS",
+        "observed": {
+          "ws_override_with_global_user_list": "refused",
+          "mqtt_override_with_global_user_list": "refused",
+          "ws_unknown_guest": "refused",
+          "mqtt_unknown_guest": "refused",
+          "ws_nested_users_not_supported": "refused",
+          "mqtt_nested_users_not_supported": "refused"
+        }
+      }
+    }
+  },
+  "comparison": {
+    "listener_overrides_global_token": "MATCH",
+    "listener_overrides_global_simple_user": "MATCH",
+    "listener_only_auth": "MATCH",
+    "listener_token_ws_and_username_mqtt": "MATCH",
+    "inheritance": "MATCH",
+    "configured_user_connection_types": "MATCH",
+    "listener_no_auth_user": "MATCH",
+    "durable_mqtt_listener_identity": "MATCH",
+    "listener_credential_and_mtls_both_required": "MATCH",
+    "listener_info_and_deadline": "MATCH",
+    "ordinary_config_conflicts": "MATCH"
+  }
+}
