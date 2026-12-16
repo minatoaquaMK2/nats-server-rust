@@ -2,6 +2,7 @@
 //! Bounded, connection-owned public JetStream transfers. Native-v1 and the
 //! supported Go S2/NATSARC1 subset have distinct on-wire magic.
 use super::*;
+use crate::restore_gate::{may_commit_restore, MAX_RESTORE_BYTES, MIN_RESTORE_BYTES};
 use sha2::{Digest, Sha256};
 use std::{
     fs::File,
@@ -12,7 +13,7 @@ use std::{
 const MAGIC: &[u8; 8] = b"NRJSNP01";
 const PREFIX: &str = "$JS.SNAPSHOT.";
 const HEADER: u64 = 48;
-const MAX_ARCHIVE: u64 = 16 * 1024 * 1024;
+const MAX_ARCHIVE: u64 = MAX_RESTORE_BYTES;
 const MAX_ENTRIES: usize = 65_536;
 const MAX_SESSIONS: usize = 4;
 const MAX_CHUNK: usize = 1024 * 1024;
@@ -31,6 +32,7 @@ pub(crate) struct Transfers {
 }
 struct Download {
     owner: u64,
+    recipient: u64,
     subject: String,
     file: File,
     left: u64,
@@ -169,12 +171,13 @@ impl Transfers {
         self.downloads.len() + self.uploads.len() < MAX_SESSIONS
     }
     pub fn disconnect(&mut self, owner: u64) {
-        self.downloads.retain(|_, t| t.owner != owner);
+        self.downloads
+            .retain(|_, t| t.owner != owner && t.recipient != owner);
         self.uploads.retain(|_, t| t.owner != owner);
     }
     pub fn refresh(&mut self, mut interest: impl FnMut(u64, &str) -> bool) {
         for d in self.downloads.values_mut() {
-            d.interested = interest(d.owner, &d.subject);
+            d.interested = interest(d.recipient, &d.subject);
         }
     }
     fn download(
@@ -184,21 +187,29 @@ impl Transfers {
         name: &str,
         s: &Stream,
         req: DownloadRequest,
+        receiver: impl FnOnce(&str) -> Option<u64>,
     ) -> Answer<Value> {
-        if !self.available()
-            || self
-                .downloads
-                .values()
-                .any(|d| d.owner == owner && d.subject == req.deliver_subject)
-        {
-            return Err(full());
-        }
         if !subject::valid(&req.deliver_subject)
             || req.deliver_subject.contains(['*', '>'])
             || req.deliver_subject.starts_with('$')
             || req.deliver_subject.len() > 1024
         {
             return Err(err(400, 10015, "deliver subject not valid"));
+        }
+        let recipient = receiver(&req.deliver_subject).ok_or_else(|| {
+            err(
+                400,
+                10015,
+                "snapshot deliver subject has ambiguous receivers",
+            )
+        })?;
+        if !self.available()
+            || self
+                .downloads
+                .values()
+                .any(|d| d.recipient == recipient && d.subject == req.deliver_subject)
+        {
+            return Err(full());
         }
         let chunk = if req.chunk_size == 0 {
             128 * 1024
@@ -234,7 +245,7 @@ impl Transfers {
             None | Some("native-v1") => encode(&image, store).map_err(|_| full())?,
             Some("go-v2.15.4") => {
                 if !crate::go_snapshot::supports(&image.stream) {
-                    return Err(err(400,10063,"Go archive requires a non-expiring limits file stream with no consumers; request no_consumers"));
+                    return Err(err(400,10063,"Go archive requires a supported non-expiring limits file stream and portable pull durables; use no_consumers to omit other consumers"));
                 }
                 crate::go_snapshot::write(&image.stream, store).map_err(|_| invalid_archive())?
             }
@@ -246,6 +257,7 @@ impl Transfers {
             key,
             Download {
                 owner,
+                recipient,
                 subject: req.deliver_subject,
                 file,
                 left: bytes,
@@ -301,7 +313,11 @@ impl Transfers {
         let Some((token, size)) = base.rsplit_once('.') else {
             return Outcome::default();
         };
-        let Some(d) = self.downloads.get_mut(token).filter(|d| d.owner == owner) else {
+        let Some(d) = self
+            .downloads
+            .get_mut(token)
+            .filter(|d| d.recipient == owner)
+        else {
             return Outcome::default();
         };
         if data.is_empty() && headers.is_empty() {
@@ -321,7 +337,11 @@ impl Transfers {
         self.downloads.retain(|key, d| {
             if t >= d.total || t >= d.idle {
                 if d.interested {
-                    out.push(target_status(d.owner, &d.subject, "408 No Flow Response"));
+                    out.push(target_status(
+                        d.recipient,
+                        &d.subject,
+                        "408 No Flow Response",
+                    ));
                 }
                 return false;
             }
@@ -336,7 +356,7 @@ impl Transfers {
                 let mut data = vec![0; size];
                 if d.file.read_exact(&mut data).is_err() {
                     out.push(target_status(
-                        d.owner,
+                        d.recipient,
                         &d.subject,
                         "500 Snapshot Read Failed",
                     ));
@@ -350,11 +370,11 @@ impl Transfers {
                 out.push(Message {
                     payload: data,
                     reply: Some(format!("{key}.{size}.{seq}")),
-                    ..targeted(d.owner, &d.subject)
+                    ..targeted(d.recipient, &d.subject)
                 });
             }
             if d.left == 0 && d.inflight.is_empty() {
-                out.push(target_status(d.owner, &d.subject, "204"));
+                out.push(target_status(d.recipient, &d.subject, "204"));
                 false
             } else {
                 true
@@ -365,9 +385,6 @@ impl Transfers {
 }
 
 impl Engine {
-    /// Keep ordinary Core messages under the shared prefix deliverable.
-    /// Reserve only locally shaped upload and numbered ACK controls, including
-    /// late frames sent after cancellation.
     pub fn is_transfer_frame(subject: &str) -> bool {
         fn key(path: &str) -> bool {
             path.split_once('.').is_some_and(|(name, nonce)| {
@@ -407,6 +424,7 @@ impl Engine {
         reply: Option<&str>,
         headers: &[u8],
         payload: &[u8],
+        receiver: impl FnOnce(&str) -> Option<u64>,
     ) -> Option<Outcome> {
         if path.starts_with("$JS.SNAPSHOT.ACK.") {
             return Some(self.transfers.ack(owner, path, headers, payload));
@@ -440,7 +458,10 @@ impl Engine {
                             .streams
                             .get(name)
                             .ok_or_else(|| err(404, 10059, "stream not found"))
-                            .and_then(|s| self.transfers.download(owner, &self.store, name, s, req))
+                            .and_then(|s| {
+                                self.transfers
+                                    .download(owner, &self.store, name, s, req, receiver)
+                            })
                     })
             } else {
                 self.prepare_restore(owner, name, payload)
@@ -540,16 +561,21 @@ impl Engine {
         }
     }
     fn commit_restore(&mut self, mut u: Upload) -> Answer<Value> {
-        self.check_destination(&u.name, &u.config)?;
-        let image = decode_archive(&u.name, &u.config, &mut u.file, u.received)
-            .map_err(|_| invalid_archive())?;
-        if image.name != u.name
-            || image.stream.config != u.config
-            || Counts::stream(&image.stream) != u.state
-            || !valid_archive(&u.name, &image.stream)
-        {
-            return Err(invalid_archive());
+        let destination = self.check_destination(&u.name, &u.config);
+        let validated = destination.as_ref().ok().and_then(|()| {
+            decode_archive(&u.name, &u.config, &mut u.file, u.received)
+                .ok()
+                .filter(|image| {
+                    image.name == u.name
+                        && image.stream.config == u.config
+                        && Counts::stream(&image.stream) == u.state
+                        && valid_archive(&u.name, &image.stream)
+                })
+        });
+        if !may_commit_restore(validated.is_some(), destination.is_ok(), u.received) {
+            return Err(destination.err().unwrap_or_else(invalid_archive));
         }
+        let image = validated.ok_or_else(invalid_archive)?;
         let response = image.stream.info(now());
         // Externally visible admission happens only after save has made the
         // whole file image durable, under the same account/broker lock.
@@ -687,7 +713,7 @@ fn decode(file: &mut File, len: u64) -> io::Result<Archive> {
 }
 
 fn decode_archive(name: &str, config: &Value, file: &mut File, len: u64) -> io::Result<Archive> {
-    if len < 8 || len > MAX_ARCHIVE {
+    if !(MIN_RESTORE_BYTES..=MAX_ARCHIVE).contains(&len) {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
             "invalid archive length",

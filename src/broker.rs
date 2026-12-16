@@ -469,11 +469,12 @@ impl Broker {
         opts.auth_token = String::new();
         opts.sig = String::new();
         opts.jwt = String::new();
+        // The socket ID can survive an accepted CONNECT, not a previous
+        // upload, request or delegated download lifetime on that socket.
+        if let Some(e) = self.engines.get_mut(&client.identity.account) {
+            e.transfer_disconnect(id);
+        }
         if client.connected {
-            // A second CONNECT reuses the socket ID, not the prior transfer owner.
-            if let Some(e) = self.engines.get_mut(&client.identity.account) {
-                e.transfer_disconnect(id);
-            }
             client.clear(self.routes.as_ref(), &mut self.interest)
         }
         client.system = self.cfg.sys.as_ref() == Some(&identity.account);
@@ -733,7 +734,14 @@ impl Broker {
         }
         if let Some(e) = self.engines.get_mut(acct) {
             Self::update_interest(&self.clients, acct, e);
-            let result = e.publish_from(id, &p.subject, p.reply.as_deref(), &p.headers, &p.payload);
+            let result = e.publish_from_with_snapshot_receiver(
+                id,
+                &p.subject,
+                p.reply.as_deref(),
+                &p.headers,
+                &p.payload,
+                |subj| Self::snapshot_receiver(&self.clients, acct, id, subj),
+            );
             sent |= result.handled;
             self.generated(acct, result.messages);
         }
@@ -776,6 +784,35 @@ impl Broker {
             }
         }
         sent
+    }
+    fn snapshot_receiver(
+        clients: &BTreeMap<u64, Client>,
+        account: &str,
+        requester: u64,
+        deliver: &str,
+    ) -> Option<u64> {
+        let eligible = |c: &Client, exact: bool| {
+            c.identity.account == account
+                && c.subs.values().any(|s| {
+                    s.queue.is_none()
+                        && (s.pattern == deliver
+                            || (!exact && subject::matches(&s.pattern, deliver)))
+                        && !c.identity.permissions.subscribe.denied(deliver, None)
+                })
+        };
+        if clients.get(&requester).is_some_and(|c| eligible(c, false)) {
+            return Some(requester);
+        }
+        let mut receivers = clients
+            .iter()
+            .filter(|(_, c)| eligible(c, true))
+            .map(|(&cid, _)| cid);
+        let first = receivers.next().unwrap_or(requester);
+        if receivers.next().is_some() {
+            None
+        } else {
+            Some(first)
+        }
     }
     pub fn inbound(&mut self, msg: Routed) {
         if !self.cfg.accounts.contains_key(&msg.account) {

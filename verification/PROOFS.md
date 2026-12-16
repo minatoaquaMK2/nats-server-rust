@@ -1,6 +1,6 @@
 # Production decision checks
 
-**Status: no accepted formal gate.** The x86-64 Linux cloud host could not create the inner ExecSeal sandbox. Strict and contained-alpha runs for all four requests stopped during sandbox setup. Separately, local experiments on these inputs produced only tainted receipts. Both inspection profiles rejected all four of those receipts. An unavailable sandbox, rejected receipt or broken tool never counts as a rejected mutant.
+**Status: no accepted formal gate.** The x86-64 Linux cloud host could not create the inner ExecSeal sandbox. [Strict](decisions-strict.json) and [contained-alpha](decisions-alpha.json) runs for all five requests stopped during sandbox setup. Separately, local experiments on these inputs produced only tainted receipts. Both inspection profiles rejected all five of those receipts. An unavailable sandbox, rejected receipt or broken tool never counts as a rejected mutant.
 
 | Unit | Exact selected scope | Negative control | Allowed axioms |
 |---|---|---|---|
@@ -8,6 +8,7 @@
 | [Delivery](delivery) | Whether to retain a subscription, for all delivered/max u64 values and either unsubscribe mode | Keep at the positive limit | Quot.sound, propext |
 | [Sequence](../crates/nats-rust-jetstream/proof-sequence) | Append sequence step with an optional expected-sequence guard and overflow boundary | Invert the guard; skip a sequence | Quot.sound, propext |
 | [MQTT](../crates/nats-rust-transports/proof-mqtt) | One inbound QoS 2 packet-state decision | Stage an already staged publication again | propext |
+| [Restore](../crates/nats-rust-jetstream/proof-restore) | Restore admission given two Boolean decisions and a u64 archive length | Allow only one check; accept seven bytes; accept one extra byte | propext |
 
 For each local pilot we checked the SHA-256 of the production Rust file and Lean specification/proof, matching selected function, exact theorem type, con-ron replay, no sorry declarations and the listed axioms. A pilot is not an independent soundness guarantee. None of these selected units verifies parsing, callers, broker concurrency, disk recovery or end-to-end delivery.
 

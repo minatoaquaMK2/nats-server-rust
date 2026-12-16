@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 use super::*;
 use crate::config::{flag, int, only};
+use crate::go_snapshot::{GoConsumerState, GoPending, GoSequencePair};
 use std::collections::{BTreeSet, VecDeque};
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -122,6 +123,7 @@ impl Consumer {
         };
         self.cursor <= floor_limit
             && self.floor <= self.delivery
+            && self.delivery < u64::MAX
             && self.stream_floor <= self.cursor
             && self.pending.len() <= 65_536
             && self.pending.iter().all(|(&seq, p)| {
@@ -130,9 +132,119 @@ impl Consumer {
                     && p.first_delivery > 0
                     && p.first_delivery <= self.delivery
                     && p.deliveries > 0
+                    && p.deliveries <= self.delivery
             })
             && self.skips.len() <= 65_536
             && self.skips.iter().all(|seq| *seq > 0 && *seq <= last)
+    }
+    // Export only the overlapping file-backed explicit pull/DeliverAll
+    // contract. Exclude push, filters, headers-only and advanced delivery
+    // policies rather than silently changing their delivery/floor semantics.
+    fn go_profile(config: &Value) -> bool {
+        config["durable_name"].is_string()
+            && config["deliver_policy"] == "all"
+            && config["ack_policy"] == "explicit"
+            && config["replay_policy"] == "instant"
+            && config["deliver_subject"].is_null()
+            && config["filter_subject"].is_null()
+            && config["filter_subjects"].is_null()
+            && config["headers_only"].is_null()
+            && config["inactive_threshold"].is_null()
+            && config["mem_storage"].is_null()
+            && config["max_deliver"] == -1
+            && config["ack_wait"].as_u64().is_some_and(|n| n > 0)
+    }
+    pub(crate) fn go_state(&self, stream: &Stream) -> Option<GoConsumerState> {
+        if !Self::go_profile(&self.config)
+            || !self.valid_for_snapshot(stream.seq, stream.first())
+            || !self.skips.is_empty()
+            || self.pending.len() > crate::go_snapshot::MAX_GO_PENDING
+        {
+            return None;
+        }
+        let ack_wait = self.config["ack_wait"].as_u64()?;
+        let mut pending = BTreeMap::new();
+        let mut redelivered = BTreeMap::new();
+        for (&seq, value) in &self.pending {
+            if !stream.messages.contains_key(&seq) {
+                return None;
+            }
+            pending.insert(
+                seq,
+                GoPending {
+                    sequence: value.first_delivery,
+                    timestamp: i64::try_from(value.deadline.checked_sub(ack_wait)?).ok()?,
+                },
+            );
+            if value.deliveries > 1 {
+                redelivered.insert(seq, value.deliveries - 1);
+            }
+        }
+        Some(GoConsumerState {
+            delivered: GoSequencePair {
+                consumer: self.delivery,
+                stream: self.cursor,
+            },
+            ack_floor: GoSequencePair {
+                consumer: self.floor,
+                stream: self.stream_floor,
+            },
+            pending,
+            redelivered,
+        })
+    }
+    pub(crate) fn from_go_state(
+        config: Value,
+        state: GoConsumerState,
+        stream: &Stream,
+        now: u64,
+    ) -> Option<Self> {
+        if !Self::go_profile(&config)
+            || state.delivered.consumer == u64::MAX
+            || state.delivered.stream > stream.seq
+            || state.ack_floor.stream > state.delivered.stream
+            || state.ack_floor.consumer > state.delivered.consumer
+            || state.pending.len() > crate::go_snapshot::MAX_GO_PENDING
+            || state.redelivered.len() > state.pending.len()
+        {
+            return None;
+        }
+        let ack_wait = config["ack_wait"].as_u64()?;
+        let mut c = Self::new(config, stream, now);
+        c.delivery = state.delivered.consumer;
+        c.cursor = state.delivered.stream;
+        c.floor = state.ack_floor.consumer;
+        c.stream_floor = state.ack_floor.stream;
+        for (&seq, &count) in &state.redelivered {
+            if count == 0 || count >= c.delivery || !state.pending.contains_key(&seq) {
+                return None;
+            }
+        }
+        let mut seen_delivery = BTreeSet::new();
+        for (seq, p) in state.pending {
+            if seq <= c.stream_floor
+                || seq > c.cursor
+                || !stream.messages.contains_key(&seq)
+                || p.sequence <= c.floor
+                || p.sequence > c.delivery
+                || !seen_delivery.insert(p.sequence)
+            {
+                return None;
+            }
+            let ts = u64::try_from(p.timestamp).ok()?;
+            let deadline = ts.checked_add(ack_wait)?;
+            let deliveries = state.redelivered.get(&seq).copied().unwrap_or(0) + 1;
+            c.pending.insert(
+                seq,
+                Pending {
+                    first_delivery: p.sequence,
+                    deliveries,
+                    deadline,
+                },
+            );
+        }
+        c.valid_for_snapshot(stream.seq, stream.first())
+            .then_some(c)
     }
     pub fn new(config: Value, stream: &Stream, now: u64) -> Self {
         let mut skips = BTreeSet::new();
