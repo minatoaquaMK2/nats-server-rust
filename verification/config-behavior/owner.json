@@ -1,0 +1,60 @@
+{
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "65fbf18383b25b033bd8e71792068dd2e48dd109f776f50aaf2fd55d888106ee",
+  "script_sha256": "789a461740a2dd2d6c5a9bf96e0fc6a755d740930ad154558e45acff682d9a56",
+  "ordinary_subjects_checked_with_and_without_js": [
+    "$JS.SNAPSHOT.app",
+    "$JS.SNAPSHOT.ACK.UNKNOWN",
+    "$JS.SNAPSHOT.RESTORE.UNKNOWN"
+  ],
+  "rust_specific_lifecycle": [
+    [
+      {
+        "cache_enabled": true,
+        "same_inbox_ordinary_before_after": true,
+        "same_account_transfer_target_only": true,
+        "reconnect_cancels_upload": true,
+        "new_owner_installs_after_cancellation": true
+      },
+      {
+        "cache_enabled": false,
+        "same_inbox_ordinary_before_after": true,
+        "same_account_transfer_target_only": true,
+        "reconnect_cancels_upload": true,
+        "new_owner_installs_after_cancellation": true
+      }
+    ],
+    [
+      {
+        "cache_enabled": true,
+        "same_inbox_ordinary_before_after": true,
+        "same_account_transfer_target_only": true,
+        "reconnect_cancels_upload": true,
+        "new_owner_installs_after_cancellation": true
+      },
+      {
+        "cache_enabled": false,
+        "same_inbox_ordinary_before_after": true,
+        "same_account_transfer_target_only": true,
+        "reconnect_cancels_upload": true,
+        "new_owner_installs_after_cancellation": true
+      }
+    ],
+    [
+      {
+        "cache_enabled": true,
+        "same_inbox_ordinary_before_after": true,
+        "same_account_transfer_target_only": true,
+        "reconnect_cancels_upload": true,
+        "new_owner_installs_after_cancellation": true
+      },
+      {
+        "cache_enabled": false,
+        "same_inbox_ordinary_before_after": true,
+        "same_account_transfer_target_only": true,
+        "reconnect_cancels_upload": true,
+        "new_owner_installs_after_cancellation": true
+      }
+    ]
+  ]
+}

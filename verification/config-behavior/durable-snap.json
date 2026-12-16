@@ -1,0 +1,46 @@
+{
+  "rust_sha256": "65fbf18383b25b033bd8e71792068dd2e48dd109f776f50aaf2fd55d888106ee",
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "client": "nats-py 2.17.0",
+  "runs": [
+    {
+      "go_to_rust": true,
+      "rust_to_go": true,
+      "go_source_compressed": true,
+      "native_framed_uncompressed": true,
+      "go_chunks": 41,
+      "rust_chunks": 60,
+      "both_destinations_restart": true,
+      "corrupt_go_crc_failed_closed": true,
+      "portable_explicit_pull_durable_ack_floor_pending_resumes": true,
+      "state": "file stream, nanosecond timestamp, binary body, headers, internal/trailing deleted sequence gaps, Nats-Msg-Id dedup and next sequence",
+      "scope": "nonempty nonexpiring limits-retention plain file stream with an explicit pull durable"
+    },
+    {
+      "go_to_rust": true,
+      "rust_to_go": true,
+      "go_source_compressed": true,
+      "native_framed_uncompressed": true,
+      "go_chunks": 41,
+      "rust_chunks": 60,
+      "both_destinations_restart": true,
+      "corrupt_go_crc_failed_closed": true,
+      "portable_explicit_pull_durable_ack_floor_pending_resumes": true,
+      "state": "file stream, nanosecond timestamp, binary body, headers, internal/trailing deleted sequence gaps, Nats-Msg-Id dedup and next sequence",
+      "scope": "nonempty nonexpiring limits-retention plain file stream with an explicit pull durable"
+    },
+    {
+      "go_to_rust": true,
+      "rust_to_go": true,
+      "go_source_compressed": true,
+      "native_framed_uncompressed": true,
+      "go_chunks": 41,
+      "rust_chunks": 60,
+      "both_destinations_restart": true,
+      "corrupt_go_crc_failed_closed": true,
+      "portable_explicit_pull_durable_ack_floor_pending_resumes": true,
+      "state": "file stream, nanosecond timestamp, binary body, headers, internal/trailing deleted sequence gaps, Nats-Msg-Id dedup and next sequence",
+      "scope": "nonempty nonexpiring limits-retention plain file stream with an explicit pull durable"
+    }
+  ]
+}
