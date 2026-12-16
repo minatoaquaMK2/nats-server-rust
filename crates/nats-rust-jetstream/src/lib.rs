@@ -2,6 +2,7 @@
 //! Native single-node JetStream engine. No code from the Go runtime is used.
 mod flow;
 mod go_snapshot;
+mod restore_gate;
 mod sequence_step;
 mod snapshot;
 mod subject;
@@ -279,7 +280,22 @@ impl Engine {
         headers: &[u8],
         payload: &[u8],
     ) -> Outcome {
-        if let Some(x) = self.transfer(owner, subject, reply, headers, payload) {
+        self.publish_from_with_snapshot_receiver(owner, subject, reply, headers, payload, |_| {
+            Some(owner)
+        })
+    }
+    /// The broker resolves the intended snapshot download receiver in the
+    /// account before selecting one unicast binding for the download.
+    pub fn publish_from_with_snapshot_receiver(
+        &mut self,
+        owner: u64,
+        subject: &str,
+        reply: Option<&str>,
+        headers: &[u8],
+        payload: &[u8],
+        receiver: impl FnOnce(&str) -> Option<u64>,
+    ) -> Outcome {
+        if let Some(x) = self.transfer(owner, subject, reply, headers, payload, receiver) {
             return x;
         }
         let api = subject.strip_prefix("$JS.API.");

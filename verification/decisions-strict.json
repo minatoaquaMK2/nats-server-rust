@@ -1,0 +1,61 @@
+{
+  "policy": "strict",
+  "units": {
+    "subject": {
+      "source": "src/subject/decision.rs",
+      "source_sha256": "37e76b53be27bae606b63e7703784b052d9e518da2adf1a439f0fd2009d8bd83",
+      "selected": [
+        "wildcard_step"
+      ],
+      "exit": 1,
+      "status": "tool_failed",
+      "phase": "sandbox",
+      "gate": "BLOCKED"
+    },
+    "delivery": {
+      "source": "src/delivery.rs",
+      "source_sha256": "603e90ed6d13c7decbe6f0960018335e9d4f949b333274a0be47874f25ea330e",
+      "selected": [
+        "keep_subscription"
+      ],
+      "exit": 1,
+      "status": "tool_failed",
+      "phase": "sandbox",
+      "gate": "BLOCKED"
+    },
+    "sequence": {
+      "source": "crates/nats-rust-jetstream/src/sequence_step.rs",
+      "source_sha256": "21360398e2b260c3c28677e2bb363dd647c83c7f11c4e5fb0c92948460735bfc",
+      "selected": [
+        "sequence_step"
+      ],
+      "exit": 1,
+      "status": "tool_failed",
+      "phase": "sandbox",
+      "gate": "BLOCKED"
+    },
+    "mqtt": {
+      "source": "crates/nats-rust-transports/src/mqtt/decision.rs",
+      "source_sha256": "60251a54c6a4a8ef962d36363992918b51e04f7824322763cd0e07dfa65341cd",
+      "selected": [
+        "inbound_qos2_step"
+      ],
+      "exit": 1,
+      "status": "tool_failed",
+      "phase": "sandbox",
+      "gate": "BLOCKED"
+    },
+    "restore": {
+      "source": "crates/nats-rust-jetstream/src/restore_gate.rs",
+      "source_sha256": "fba81218901d3f81ca154a0c9a4fa45e8b72016a362403b58188ec3e21be1b40",
+      "selected": [
+        "may_commit_restore"
+      ],
+      "exit": 1,
+      "status": "tool_failed",
+      "phase": "sandbox",
+      "gate": "BLOCKED"
+    }
+  },
+  "pass": false
+}

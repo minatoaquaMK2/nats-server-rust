@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "compilation": {
+    "source_root": "..",
+    "crate_root": "src/restore_gate.rs",
+    "crate_name": "nats_restore_admission_gate",
+    "edition": "2021",
+    "source_files": ["src/restore_gate.rs"]
+  },
+  "scope": {"kind":"selected_unit","roots":["may_commit_restore"]},
+  "proof": {
+    "source_root": ".",
+    "sources": [
+      {"module":"Spec","path":"Spec.lean","role":"specification"},
+      {"module":"Proof","path":"Proof.lean","role":"proof"}
+    ]
+  }
+}

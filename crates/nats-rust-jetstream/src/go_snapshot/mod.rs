@@ -3,7 +3,9 @@
 //! external binary, paths from the input, or peer protocols are involved.
 mod s2;
 
-use super::{subject, Record, Store, Stream, Value};
+use super::{config, subject, Consumer, Record, Store, Stream, Value};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{self, Seek, SeekFrom};
 use time::{format_description::well_known::Rfc3339, OffsetDateTime};
@@ -14,6 +16,41 @@ const MAX_STREAM: u64 = 8 * 1024 * 1024;
 const MAX_MESSAGES: usize = 65_536;
 const MAX_STATE: usize = 128 * 1024;
 const MAX_MESSAGE: usize = 1024 * 1024;
+const MAX_GO_CONSUMERS: usize = 64;
+pub(crate) const MAX_GO_PENDING: usize = 1024;
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct GoSequencePair {
+    #[serde(rename = "consumer_seq")]
+    pub(crate) consumer: u64,
+    #[serde(rename = "stream_seq")]
+    pub(crate) stream: u64,
+}
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct GoPending {
+    #[serde(rename = "Sequence")]
+    pub(crate) sequence: u64,
+    #[serde(rename = "Timestamp")]
+    pub(crate) timestamp: i64,
+}
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct GoConsumerState {
+    pub(crate) delivered: GoSequencePair,
+    pub(crate) ack_floor: GoSequencePair,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) pending: BTreeMap<u64, GoPending>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) redelivered: BTreeMap<u64, u64>,
+}
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct GoConsumer {
+    config: Value,
+    state: GoConsumerState,
+}
 
 fn invalid() -> io::Error {
     s2::invalid()
@@ -32,7 +69,8 @@ pub(crate) fn profile(c: &Value) -> bool {
 
 pub(crate) fn supports(s: &Stream) -> bool {
     profile(&s.config)
-        && s.consumers.is_empty()
+        && s.consumers.len() <= MAX_GO_CONSUMERS
+        && s.consumers.values().all(|c| c.go_state(s).is_some())
         && !s.messages.is_empty()
         && s.messages.len() <= MAX_MESSAGES
         && s.bytes() <= MAX_STREAM
@@ -173,7 +211,7 @@ pub(crate) fn read(config: Value, file: &mut File, len: u64) -> io::Result<Strea
     let last = st["last_seq"].as_u64().ok_or_else(invalid)?;
     let bytes = st["bytes"].as_u64().ok_or_else(invalid)?;
     let consumers = st["consumer_count"].as_u64().ok_or_else(invalid)?;
-    if consumers != 0
+    if consumers > MAX_GO_CONSUMERS as u64
         || count == 0
         || count > MAX_MESSAGES as u64
         || first == 0
@@ -188,6 +226,29 @@ pub(crate) fn read(config: Value, file: &mut File, len: u64) -> io::Result<Strea
     let mut stream = Stream::new(config, super::now());
     stream.seq = last;
     stream.last_time = last_time;
+    let mut archived_consumers = BTreeMap::new();
+    for _ in 0..consumers {
+        let e = next(&mut src)?;
+        let durable = e.name.strip_prefix("consumers/").ok_or_else(invalid)?;
+        if e.seq != 0
+            || e.ts <= 0
+            || !e.headers.is_empty()
+            || e.payload.len() > MAX_STATE
+            || !subject::valid_name(durable)
+        {
+            return Err(invalid());
+        }
+        let GoConsumer { config, state } =
+            serde_json::from_slice(e.payload).map_err(|_| invalid())?;
+        if config["durable_name"] != durable
+            || config["name"] != durable
+            || archived_consumers
+                .insert(durable, (config, state))
+                .is_some()
+        {
+            return Err(invalid());
+        }
+    }
     let mut prev = first - 1;
     loop {
         let e = next(&mut src)?;
@@ -233,6 +294,12 @@ pub(crate) fn read(config: Value, file: &mut File, len: u64) -> io::Result<Strea
         );
         prev = e.seq;
     }
+    for (name, (cfg, state)) in archived_consumers {
+        let cfg = config::consumer(name, &cfg).map_err(|_| invalid())?;
+        let consumer =
+            Consumer::from_go_state(cfg, state, &stream, super::now()).ok_or_else(invalid)?;
+        stream.consumers.insert(name.into(), consumer);
+    }
     if stream.messages.len() != count as usize
         || stream.bytes() != bytes
         || stream.first() != first
@@ -261,6 +328,28 @@ pub(crate) fn write(s: &Stream, store: &Store) -> io::Result<(File, u64)> {
         },
         &mut raw,
     )?;
+    for (name, c) in &s.consumers {
+        let state = c.go_state(s).ok_or_else(invalid)?;
+        let name = format!("consumers/{name}");
+        let body = serde_json::to_vec(&GoConsumer {
+            config: c.config.clone(),
+            state,
+        })
+        .map_err(|_| invalid())?;
+        if body.len() > MAX_STATE {
+            return Err(invalid());
+        }
+        element(
+            Entry {
+                name: &name,
+                ts: now as i64,
+                seq: 0,
+                headers: &[],
+                payload: &body,
+            },
+            &mut raw,
+        )?;
+    }
     for (&seq, m) in &s.messages {
         element(
             Entry {

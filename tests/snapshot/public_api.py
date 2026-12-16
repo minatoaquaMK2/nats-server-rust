@@ -88,12 +88,27 @@ async def request(c,subject,payload,kind):
     return data
 
 
-async def snapshot(c,stream,*,exclude=False,archive_format=None,spy=None):
+async def subscription_barrier(c):
+    # In nats-py 2.17.0 PING can go out before a queued SUB. Use a real
+    # self-delivery over this connection before the manager negotiates a
+    # snapshot. No sleep, operation retry, or increased timeout is needed.
+    topic=c.new_inbox()
+    sentinel=await c.subscribe(topic)
+    try:
+        await c.publish(topic,b"ready")
+        got=await sentinel.next_msg(timeout=2)
+        require(got.data==b"ready","subscription-ready barrier")
+    finally:
+        await sentinel.unsubscribe()
+
+
+async def snapshot(c,stream,*,exclude=False,archive_format=None,spy=None,receiver=None):
+    receiver=receiver or c
     target=c.new_inbox()
-    subscription=await c.subscribe(target)
+    subscription=await receiver.subscribe(target)
     shadow=await spy.subscribe(target) if spy else None
-    await c.flush()
-    if spy: await spy.flush()
+    await subscription_barrier(receiver)
+    if spy: await subscription_barrier(spy)
     req={"deliver_subject":target,"chunk_size":1024,"window_size":1024,"no_consumers":exclude}
     if archive_format: req["archive_format"]=archive_format
     meta=await request(c,API+"SNAPSHOT."+stream,req,"stream_snapshot")
@@ -108,7 +123,7 @@ async def snapshot(c,stream,*,exclude=False,archive_format=None,spy=None):
         chunks.append(m.data)
         if m.reply:
             require(m.reply.startswith("$JS.SNAPSHOT.ACK."),m.reply)
-            await c.publish(m.reply,b"")
+            await receiver.publish(m.reply,b"")
     await subscription.unsubscribe()
     if shadow:
         try:
@@ -172,6 +187,41 @@ async def inaccessible(c,inbox,payload):
     raise AssertionError("non-owner unexpectedly got restore ACK")
 
 
+async def reauthenticate_abandons_upload(server,meta,first_chunk):
+    """A new accepted CONNECT cannot continue staging from the previous login."""
+    reader,writer=await asyncio.open_connection("127.0.0.1",server.port)
+    await asyncio.wait_for(reader.readline(),2)
+    connect=b'CONNECT {"verbose":false,"pedantic":false,"headers":true,"no_responders":true}\r\n'
+    reply="_INBOX.snapshot.reauth"
+    async def install_inbox():
+        writer.write(connect+f"SUB {reply} inbox\r\nPING\r\n".encode())
+        await writer.drain()
+        line=await asyncio.wait_for(reader.readline(),2)
+        require(line==b"PONG\r\n",line)
+    async def exchange(subject,body):
+        writer.write(f"PUB {subject} {reply} {len(body)}\r\n".encode()+body+b"\r\n")
+        await writer.drain()
+        line=await asyncio.wait_for(reader.readline(),2)
+        fields=line.split()
+        require(fields[:3] in ([b"MSG",reply.encode(),b"inbox"],
+                              [b"HMSG",reply.encode(),b"inbox"]),line)
+        data=await asyncio.wait_for(reader.readexactly(int(fields[-1])+2),2)
+        return fields[0],data[:-2]
+    try:
+        await install_inbox()
+        kind,body=await exchange(API+"RESTORE.BACKUP",encode({"config":meta["config"],"state":meta["state"]}))
+        require(kind==b"MSG",body)
+        receiver=json.loads(body)["deliver_subject"]
+        require(await exchange(receiver,first_chunk)==(b"MSG",b""),"first chunk not staged")
+        await install_inbox()
+        kind,body=await exchange(receiver,first_chunk)
+        require(kind==b"HMSG" and body.startswith(b"NATS/1.0 503"),
+                "old session still accepted bytes after authentication renewed")
+    finally:
+        writer.close()
+        await writer.wait_closed()
+
+
 async def record_time(c, seq):
     r=await request(c,API+"MSG.GET.BACKUP",{"seq":seq},"stream_msg_get")
     return r["message"]["time"]
@@ -216,6 +266,23 @@ async def native(root,binary):
             await seed(origin,with_consumer=True)
             meta,image,chunks=await snapshot(origin,"BACKUP",spy=unrelated,archive_format="native-v1")
             require(image.startswith(b"NRJSNP01"),"expected native archive")
+            _,delegated,d_chunks=await snapshot(origin,"BACKUP",receiver=unrelated,archive_format="native-v1")
+            require(delegated==image and d_chunks==chunks,"unique pre-subscribed peer got divergent image")
+            ambiguous=origin.new_inbox()
+            async with a.connection() as also:
+                x=await unrelated.subscribe(ambiguous)
+                y=await also.subscribe(ambiguous)
+                await subscription_barrier(unrelated); await subscription_barrier(also)
+                reject=await request(origin,API+"SNAPSHOT.BACKUP",{"deliver_subject":ambiguous},"stream_snapshot")
+                require(reject["error"]["err_code"]==10015,reject)
+                await x.unsubscribe(); await y.unsubscribe()
+            for ordinary in ("$JS.SNAPSHOT.app","$JS.SNAPSHOT.ACK.UNKNOWN","$JS.SNAPSHOT.RESTORE.UNKNOWN"):
+                s=await unrelated.subscribe(ordinary)
+                await subscription_barrier(unrelated)
+                await origin.publish(ordinary,b"ordinary Core NATS data")
+                got=await s.next_msg(timeout=2)
+                require(got.data==b"ordinary Core NATS data","control-like Core publication lost")
+                await s.unsubscribe()
             unsafe=await request(origin,API+"SNAPSHOT.BACKUP",{"deliver_subject":"$JS.API.STREAM.DELETE.BACKUP"},
                                  "stream_snapshot")
             require(unsafe["error"]["err_code"]==10015,unsafe)
@@ -240,6 +307,9 @@ async def native(root,binary):
             await inaccessible(again,abandoned,image[:40])
             valid=await upload(again,await begin(again,meta),image)
             require("error" not in valid,valid)
+        async with b.connection() as ready:
+            await ready.flush()
+        await reauthenticate_abandons_upload(b,meta,image[:3096])
         async with b.connection() as dest,b.connection() as other:
             inbox=await begin(dest,meta)
             await inaccessible(other,inbox,image[:500])
@@ -251,6 +321,9 @@ async def native(root,binary):
         async with b.connection() as recovered:
             await read_back(recovered,True)
         return dict(native_native=True,chunk_count=chunks,safer_owner_scope=True,
+                    single_delegated_exact_receiver=True,ambiguous_delegate_rejected=True,
+                    accepted_reconnect_revokes_active_upload=True,
+                    unrelated_snapshot_prefix_preserves_core_delivery=True,
                     truncated_or_bad_hash_fails_closed=True,existing_no_overwrite=True,
                     preserves_durable_floor_pending_gap_headers_data_sequence=True,
                     sigkill_after_terminal_answer=True)

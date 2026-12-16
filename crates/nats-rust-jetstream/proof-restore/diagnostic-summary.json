@@ -1,0 +1,68 @@
+{
+  "tool": "cargo-anneal 0.2.0-alpha.18",
+  "contract": "may_commit_restore for all Bool x Bool x u64; exact return/no divergence, requires validation, clear destination and 8 <= bytes <= 16777216",
+  "scope": {
+    "kind": "selected_unit",
+    "roots": [
+      "may_commit_restore"
+    ]
+  },
+  "source": [
+    {
+      "relative_path": "src/restore_gate.rs",
+      "sha256": "fba81218901d3f81ca154a0c9a4fa45e8b72016a362403b58188ec3e21be1b40"
+    }
+  ],
+  "strict": {
+    "status": "tool_failed",
+    "phase": "sandbox",
+    "taint_reasons": []
+  },
+  "local": {
+    "status": "tainted_selected_unit_verified",
+    "elaboration_sandbox": "none",
+    "taint_reasons": [
+      "unsandboxed_elaboration"
+    ]
+  },
+  "capture_sha256": "badf3520dd7ded324582588655f99d5606ac1d527352d728e60e151f31a233c7",
+  "audit": {
+    "exactType": true,
+    "replay": true,
+    "kernelsPassed": [
+      "con-ron"
+    ],
+    "sorryDeclarations": []
+  },
+  "replayed_kernel_declarations": 2295,
+  "axioms": [
+    "propext"
+  ],
+  "controls": {
+    "skip_exclusive_validation": {
+      "status": "proof_failed",
+      "phase": "audit",
+      "elaboration_sandbox": "none",
+      "taint_reasons": [
+        "unsandboxed_elaboration"
+      ]
+    },
+    "accept_too_short": {
+      "status": "proof_failed",
+      "phase": "audit",
+      "elaboration_sandbox": "none",
+      "taint_reasons": [
+        "unsandboxed_elaboration"
+      ]
+    },
+    "accept_oversize": {
+      "status": "proof_failed",
+      "phase": "audit",
+      "elaboration_sandbox": "none",
+      "taint_reasons": [
+        "unsandboxed_elaboration"
+      ]
+    }
+  },
+  "assurance_gate_passed": false
+}
