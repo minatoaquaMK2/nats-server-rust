@@ -1,0 +1,19 @@
+{
+  "rust_sha256": "b4b3030000dba2d3c1cc04e1952c3887c4e58f7b58bcaeb79e4ac8da70f9821d",
+  "runtime": {
+    "cross_authority_resume": "refused",
+    "cross_authority_clean_reset": "refused",
+    "new_listener_id": "accepted",
+    "retained_inherited_state": "restored"
+  },
+  "config": {
+    "mixed_token_password": "refused",
+    "incomplete_user": "refused",
+    "ambiguous_auth_block": "refused",
+    "conflicting_guest_and_token": "refused",
+    "guest_scope_mismatch": "refused",
+    "cannot_discard_inherited_user_acl": "refused",
+    "empty_scope": "refused",
+    "unsupported_scope": "refused"
+  }
+}
