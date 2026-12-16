@@ -1,0 +1,532 @@
+{
+  "date_utc": "2026-12-16",
+  "source": "f8f27d35827e1ca9db6db45627b6658aacd849c7",
+  "oracle_version": "v2.15.4",
+  "oracle_commit": "0045630c9d65e23d6173642b071d4c5d78d0de87",
+  "candidate_sha256": "95eb91328dccc39e88546b690efb22af4c6c71f9d0d5d484087cce8b2951fe57",
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "script_sha256": {
+    "crates/nats-rust-routes/tests/route_pool.py": "0ca0a7e1bb59f8dd7fcfa0d696ddbe2fb9c6b7fd315bdc3c179477a53f0569f0",
+    "crates/nats-rust-routes/tests/pool_mesh.py": "63c82cd0159cc30e5d6688503c87177072b83f7ae2d7ac65a24000c03b119fcc",
+    "crates/nats-rust-routes/tests/mesh.py": "35731536ee682fe5a86f6c76308fe2ac86941b0c8381cd88baa172fe4056a0c7",
+    "crates/nats-rust-routes/tests/live_servers.py": "74d1496edd9dc62935a57e7c13dd8f4eb04bafca2fe48ebfcc4a15f3dd917f3d",
+    "crates/nats-rust-routes/tests/route_cli.py": "6a9da331777078e68f449f6567559bba29648fa063183f41420c59bcb11a613c",
+    "crates/nats-rust-routes/tests/route_restart_widths.py": "918537be7f4ce5b4e42af94cbfe056e0e30bc670cba24a23a5859da5d817a14f",
+    "parity/wire.py": "89682f83034854e46167aa0ab2408484131af65ffecdbda1d321c3bdbcb723dd",
+    "parity/topology_cases.py": "10f3b2bb30c59522a7c0d98364872dd9c8448bb1dc0ce0a8beca52e7011bb13e",
+    "parity/js_cases.py": "d0580439ba76c99a61659033d080f99e479085f67e43f584ca69c204a525dfc7",
+    "replay.py": "2cc848519a82de03da9f73ae4360bc47b3c56d8b57fd64d5131099da61cf7678",
+    "recover_bind_collision.py": "72cf392bfd09351e19f3f68b1f556b08ae7a9863b0d18bf39c1a48071271a7e7"
+  },
+  "environment": "Linux x86-64, isolated IPv4 loopback, fresh processes, staged monitor + width + WS candidate.",
+  "notation": "G=Go, R=Rust. Listener or seed first. All counts include explicit Go controls.",
+  "fixture_retry": {
+    "group": "mesh-mixed-4-2",
+    "order_list": [
+      "RGGG",
+      "RGGR",
+      "RGRG",
+      "RGRR"
+    ],
+    "attempt_1": {
+      "returncode": 1,
+      "json_rows": 0,
+      "seconds": 24.32,
+      "log_sha256": "4817d8303f36024d10bb531c55f627542c55278b9cd4fc3859379b27e11c9c87",
+      "passed_before_failure": [
+        "RGGG",
+        "RGGR"
+      ],
+      "affected_order": "RGRG",
+      "classification": "Go fixture failed to bind a localhost port during replacement (EADDRINUSE)."
+    },
+    "attempt_2": {
+      "returncode": 0,
+      "json_rows": 4,
+      "seconds": 32.3,
+      "log_sha256": "0f73f627035cbc605413453e0935399a655fc8aeba8a5316c1878435672ca6f2"
+    },
+    "all_first_run_jobs_sha256": "a079c34e36d274ea09b6347a07e76d91ab325afaa4bcfdfd27425dce4831f15f"
+  },
+  "scope": "Three-node seed or four-node spoke replaced. Verify direct peers, live client URL sets and ordered delivery before, during and after replacement.",
+  "replay": [
+    "check pool_mesh --mixed-widths",
+    "check pool_mesh --mixed-widths --four"
+  ],
+  "jobs": {
+    "mesh-mixed-3": {
+      "returncode": 0,
+      "json_rows": 8,
+      "seconds": 35.0
+    },
+    "mesh-mixed-4-0": {
+      "returncode": 0,
+      "json_rows": 4,
+      "seconds": 32.75
+    },
+    "mesh-mixed-4-1": {
+      "returncode": 0,
+      "json_rows": 4,
+      "seconds": 33.21
+    },
+    "mesh-mixed-4-2": {
+      "returncode": 0,
+      "json_rows": 4,
+      "seconds": 32.3
+    },
+    "mesh-mixed-4-3": {
+      "returncode": 0,
+      "json_rows": 4,
+      "seconds": 33.11
+    }
+  },
+  "results": [
+    {
+      "order": "GGG",
+      "replaced": "A",
+      "widths": [
+        3,
+        2,
+        4
+      ],
+      "physical_per_server": {
+        "A": 11,
+        "B": 11,
+        "C": 12
+      },
+      "ordered_payloads": 448,
+      "account_isolation": true,
+      "live_urls": true
+    },
+    {
+      "order": "GGR",
+      "replaced": "A",
+      "widths": [
+        3,
+        2,
+        4
+      ],
+      "physical_per_server": {
+        "A": 11,
+        "B": 11,
+        "C": 12
+      },
+      "ordered_payloads": 448,
+      "account_isolation": true,
+      "live_urls": true
+    },
+    {
+      "order": "GRG",
+      "replaced": "A",
+      "widths": [
+        3,
+        2,
+        4
+      ],
+      "physical_per_server": {
+        "A": 11,
+        "B": 11,
+        "C": 12
+      },
+      "ordered_payloads": 448,
+      "account_isolation": true,
+      "live_urls": true
+    },
+    {
+      "order": "GRR",
+      "replaced": "A",
+      "widths": [
+        3,
+        2,
+        4
+      ],
+      "physical_per_server": {
+        "A": 11,
+        "B": 11,
+        "C": 12
+      },
+      "ordered_payloads": 448,
+      "account_isolation": true,
+      "live_urls": true
+    },
+    {
+      "order": "RGG",
+      "replaced": "A",
+      "widths": [
+        3,
+        2,
+        4
+      ],
+      "physical_per_server": {
+        "A": 11,
+        "B": 11,
+        "C": 12
+      },
+      "ordered_payloads": 448,
+      "account_isolation": true,
+      "live_urls": true
+    },
+    {
+      "order": "RGR",
+      "replaced": "A",
+      "widths": [
+        3,
+        2,
+        4
+      ],
+      "physical_per_server": {
+        "A": 11,
+        "B": 11,
+        "C": 12
+      },
+      "ordered_payloads": 448,
+      "account_isolation": true,
+      "live_urls": true
+    },
+    {
+      "order": "RRG",
+      "replaced": "A",
+      "widths": [
+        3,
+        2,
+        4
+      ],
+      "physical_per_server": {
+        "A": 11,
+        "B": 11,
+        "C": 12
+      },
+      "ordered_payloads": 448,
+      "account_isolation": true,
+      "live_urls": true
+    },
+    {
+      "order": "RRR",
+      "replaced": "A",
+      "widths": [
+        3,
+        2,
+        4
+      ],
+      "physical_per_server": {
+        "A": 11,
+        "B": 11,
+        "C": 12
+      },
+      "ordered_payloads": 448,
+      "account_isolation": true,
+      "live_urls": true
+    },
+    {
+      "order": "GGGG",
+      "replaced": "B",
+      "widths": [
+        3,
+        2,
+        4,
+        1
+      ],
+      "physical_per_server": {
+        "A": 16,
+        "B": 15,
+        "C": 18,
+        "D": 15
+      },
+      "ordered_payloads": 960,
+      "account_isolation": true,
+      "live_urls": true
+    },
+    {
+      "order": "GGGR",
+      "replaced": "B",
+      "widths": [
+        3,
+        2,
+        4,
+        1
+      ],
+      "physical_per_server": {
+        "A": 16,
+        "B": 15,
+        "C": 18,
+        "D": 15
+      },
+      "ordered_payloads": 960,
+      "account_isolation": true,
+      "live_urls": true
+    },
+    {
+      "order": "GGRG",
+      "replaced": "B",
+      "widths": [
+        3,
+        2,
+        4,
+        1
+      ],
+      "physical_per_server": {
+        "A": 16,
+        "B": 15,
+        "C": 18,
+        "D": 15
+      },
+      "ordered_payloads": 960,
+      "account_isolation": true,
+      "live_urls": true
+    },
+    {
+      "order": "GGRR",
+      "replaced": "B",
+      "widths": [
+        3,
+        2,
+        4,
+        1
+      ],
+      "physical_per_server": {
+        "A": 16,
+        "B": 15,
+        "C": 18,
+        "D": 15
+      },
+      "ordered_payloads": 960,
+      "account_isolation": true,
+      "live_urls": true
+    },
+    {
+      "order": "GRGG",
+      "replaced": "B",
+      "widths": [
+        3,
+        2,
+        4,
+        1
+      ],
+      "physical_per_server": {
+        "A": 16,
+        "B": 15,
+        "C": 18,
+        "D": 15
+      },
+      "ordered_payloads": 960,
+      "account_isolation": true,
+      "live_urls": true
+    },
+    {
+      "order": "GRGR",
+      "replaced": "B",
+      "widths": [
+        3,
+        2,
+        4,
+        1
+      ],
+      "physical_per_server": {
+        "A": 16,
+        "B": 15,
+        "C": 18,
+        "D": 15
+      },
+      "ordered_payloads": 960,
+      "account_isolation": true,
+      "live_urls": true
+    },
+    {
+      "order": "GRRG",
+      "replaced": "B",
+      "widths": [
+        3,
+        2,
+        4,
+        1
+      ],
+      "physical_per_server": {
+        "A": 16,
+        "B": 15,
+        "C": 18,
+        "D": 15
+      },
+      "ordered_payloads": 960,
+      "account_isolation": true,
+      "live_urls": true
+    },
+    {
+      "order": "GRRR",
+      "replaced": "B",
+      "widths": [
+        3,
+        2,
+        4,
+        1
+      ],
+      "physical_per_server": {
+        "A": 16,
+        "B": 15,
+        "C": 18,
+        "D": 15
+      },
+      "ordered_payloads": 960,
+      "account_isolation": true,
+      "live_urls": true
+    },
+    {
+      "order": "RGGG",
+      "replaced": "B",
+      "widths": [
+        3,
+        2,
+        4,
+        1
+      ],
+      "physical_per_server": {
+        "A": 16,
+        "B": 15,
+        "C": 18,
+        "D": 15
+      },
+      "ordered_payloads": 960,
+      "account_isolation": true,
+      "live_urls": true
+    },
+    {
+      "order": "RGGR",
+      "replaced": "B",
+      "widths": [
+        3,
+        2,
+        4,
+        1
+      ],
+      "physical_per_server": {
+        "A": 16,
+        "B": 15,
+        "C": 18,
+        "D": 15
+      },
+      "ordered_payloads": 960,
+      "account_isolation": true,
+      "live_urls": true
+    },
+    {
+      "order": "RGRG",
+      "replaced": "B",
+      "widths": [
+        3,
+        2,
+        4,
+        1
+      ],
+      "physical_per_server": {
+        "A": 16,
+        "B": 15,
+        "C": 18,
+        "D": 15
+      },
+      "ordered_payloads": 960,
+      "account_isolation": true,
+      "live_urls": true
+    },
+    {
+      "order": "RGRR",
+      "replaced": "B",
+      "widths": [
+        3,
+        2,
+        4,
+        1
+      ],
+      "physical_per_server": {
+        "A": 16,
+        "B": 15,
+        "C": 18,
+        "D": 15
+      },
+      "ordered_payloads": 960,
+      "account_isolation": true,
+      "live_urls": true
+    },
+    {
+      "order": "RRGG",
+      "replaced": "B",
+      "widths": [
+        3,
+        2,
+        4,
+        1
+      ],
+      "physical_per_server": {
+        "A": 16,
+        "B": 15,
+        "C": 18,
+        "D": 15
+      },
+      "ordered_payloads": 960,
+      "account_isolation": true,
+      "live_urls": true
+    },
+    {
+      "order": "RRGR",
+      "replaced": "B",
+      "widths": [
+        3,
+        2,
+        4,
+        1
+      ],
+      "physical_per_server": {
+        "A": 16,
+        "B": 15,
+        "C": 18,
+        "D": 15
+      },
+      "ordered_payloads": 960,
+      "account_isolation": true,
+      "live_urls": true
+    },
+    {
+      "order": "RRRG",
+      "replaced": "B",
+      "widths": [
+        3,
+        2,
+        4,
+        1
+      ],
+      "physical_per_server": {
+        "A": 16,
+        "B": 15,
+        "C": 18,
+        "D": 15
+      },
+      "ordered_payloads": 960,
+      "account_isolation": true,
+      "live_urls": true
+    },
+    {
+      "order": "RRRR",
+      "replaced": "B",
+      "widths": [
+        3,
+        2,
+        4,
+        1
+      ],
+      "physical_per_server": {
+        "A": 16,
+        "B": 15,
+        "C": 18,
+        "D": 15
+      },
+      "ordered_payloads": 960,
+      "account_isolation": true,
+      "live_urls": true
+    }
+  ],
+  "summary": {
+    "assignments": 24,
+    "go_controls": 2,
+    "mixed": 20,
+    "rust_only": 2,
+    "ordered_payloads": 18944
+  }
+}
