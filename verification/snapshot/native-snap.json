@@ -1,0 +1,33 @@
+{
+  "sha256": "a9465d4b5df2d93486ea91cfaba13e0d07c949599a51a5f7e51e681b454aa3ae",
+  "client": "nats-py 2.17.0",
+  "runs": [
+    {
+      "native_native": true,
+      "chunk_count": 88,
+      "safer_owner_scope": true,
+      "truncated_or_bad_hash_fails_closed": true,
+      "existing_no_overwrite": true,
+      "preserves_durable_floor_pending_gap_headers_data_sequence": true,
+      "sigkill_after_terminal_answer": true
+    },
+    {
+      "native_native": true,
+      "chunk_count": 88,
+      "safer_owner_scope": true,
+      "truncated_or_bad_hash_fails_closed": true,
+      "existing_no_overwrite": true,
+      "preserves_durable_floor_pending_gap_headers_data_sequence": true,
+      "sigkill_after_terminal_answer": true
+    },
+    {
+      "native_native": true,
+      "chunk_count": 88,
+      "safer_owner_scope": true,
+      "truncated_or_bad_hash_fails_closed": true,
+      "existing_no_overwrite": true,
+      "preserves_durable_floor_pending_gap_headers_data_sequence": true,
+      "sigkill_after_terminal_answer": true
+    }
+  ]
+}
