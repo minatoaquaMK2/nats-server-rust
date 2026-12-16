@@ -304,6 +304,9 @@ pub fn report_scoped(b: &Broker, target: &str, scope: Option<&str>) -> Option<Va
             v["http_req_stats"] = json!(b.http_requests);
             v["max_connect_line"] = json!(b.cfg.max_connect_line);
             b.cfg.properties.annotate(&mut v);
+            if let Some(label) = b.cfg.write_timeout.label() {
+                v["write_timeout"] = json!(label);
+            }
             v["stale_connections"] = json!(b.stale);
             v["stale_connection_stats"] = json!({"clients":b.stale});
             v["slow_consumer_stats"] = json!({"clients":b.slow});

@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "compilation": {
+    "source_root": "../..",
+    "crate_root": "src/write_budget/decision.rs",
+    "crate_name": "nats_write_timeout_decision",
+    "edition": "2021",
+    "source_files": ["src/write_budget/decision.rs"]
+  },
+  "scope": { "kind": "selected_unit", "roots": ["retry_after_deadline"] },
+  "proof": {
+    "source_root": ".",
+    "sources": [
+      { "module": "Spec", "path": "Spec.lean", "role": "specification" },
+      { "module": "Proof", "path": "Proof.lean", "role": "proof" }
+    ]
+  }
+}

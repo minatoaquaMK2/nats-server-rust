@@ -32,6 +32,7 @@ pub struct Config {
     pub ping_interval: Duration,
     pub max_pings: usize,
     pub timeout: Duration,
+    pub write_timeout: crate::write_budget::Policy,
     pub headers: bool,
     pub pid: Option<String>,
     pub ports_dir: Option<PathBuf>,
@@ -81,6 +82,7 @@ impl Default for Config {
             ping_interval: Duration::from_secs(120),
             max_pings: 2,
             timeout: Duration::from_secs(10),
+            write_timeout: Default::default(),
             headers: true,
             pid: None,
             ports_dir: None,
@@ -156,6 +158,7 @@ const KEYS: &[&str] = &[
     "ping_max",
     "max_pings_out",
     "write_deadline",
+    "write_timeout",
     "headers",
     "no_header_support",
     "prof_port",
@@ -295,6 +298,7 @@ impl Config {
                 "ping_interval" => c.ping_interval = duration(v)?,
                 "ping_max" | "max_pings_out" => c.max_pings = number(v)?,
                 "write_deadline" => c.timeout = duration(v)?,
+                "write_timeout" => c.write_timeout = crate::write_budget::Policy::parse(v)?,
                 "headers" => c.headers = boolean(v)?,
                 "no_header_support" => c.headers = !boolean(v)?,
                 "http_port" | "http" | "monitor_port" | "https" | "https_port" => {
@@ -490,6 +494,7 @@ impl Config {
             && self.host == other.host
             && self.port == other.port
             && self.profile == other.profile
+            && self.write_timeout == other.write_timeout
             && self.monitor == other.monitor
             && self.client_name == other.client_name
             && self.https == other.https

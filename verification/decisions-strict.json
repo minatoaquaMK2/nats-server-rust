@@ -45,6 +45,17 @@
       "phase": "sandbox",
       "gate": "BLOCKED"
     },
+    "write-timeout": {
+      "source": "src/write_budget/decision.rs",
+      "source_sha256": "9fb621b56929f125acb0f607f8b68f4babc9ec3d94eb565ae4c2b9a998d182d6",
+      "selected": [
+        "retry_after_deadline"
+      ],
+      "exit": 1,
+      "status": "tool_failed",
+      "phase": "sandbox",
+      "gate": "BLOCKED"
+    },
     "restore": {
       "source": "crates/nats-rust-jetstream/src/restore_gate.rs",
       "source_sha256": "fba81218901d3f81ca154a0c9a4fa45e8b72016a362403b58188ec3e21be1b40",
