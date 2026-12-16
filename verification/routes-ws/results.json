@@ -1,0 +1,611 @@
+{
+  "rust_sha256": "95eb91328dccc39e88546b690efb22af4c6c71f9d0d5d484087cce8b2951fe57",
+  "oracle_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "source_file_checksums": {
+    "Cargo.toml": "2958af0c787aa98b536cddf3c2c02298bfcb488c656f6be4d551fb70126a8f75",
+    "Cargo.lock": "7e9d15203d933b78e875f8e0748edeba90842584f3cbe37dddca0673bea9b8f4",
+    "src/broker.rs": "f05f1c915f2319c96eb840cda62e67f466a209b3539d76510eea8a5a0241c4cc",
+    "src/monitor.rs": "8af17919d042844598b31cd11cb798b41b5cde37e08908156feb8eb771d3f08c",
+    "src/interest.rs": "3e2e16409a8d3186df0b71fe8a07b8972ef7e53d4a3858f70c434636b5d28c30",
+    "src/process_usage.rs": "a07527996231b80e6b7c2aebb55f75104c900af6ac7cf16f1a9b650dfd8e5303",
+    "src/send_queue.rs": "6b9fd254871daaf8891e51d908cdbba871634a0f1aa81dc8d97fd7350c00d7e0",
+    "src/system.rs": "b5eb87c3cd4a667dbd413b0fd93ad00c934908102338f470879d473f41f8fa6f",
+    "src/config.rs": "07d81480118e619bb201719977628fafcca9dd0a720642b276284a752a4e8c4c",
+    "src/lib.rs": "32f3c5c3b46c8ceaf1a6f13e7dc002eedf1f5ca1408cc0a08d59ca9607ef7f6f",
+    "src/mqtt_server.rs": "26f29609fc4e77889a2ba07bcd71a094549439ea41328ef74944ae41a76ce6ba",
+    "src/transport_config.rs": "fe3df4cc4e0e169430ce4c9ecb7dd2f13ec74c527721ac54b90d5f1f1e9b5b4f",
+    "crates/nats-rust-jetstream/src/lib.rs": "1e73c602b188c3ba6f3af9750794b5262f5d738d5d4b8c9d89ab77536056ea83",
+    "crates/nats-rust-jetstream/src/api.rs": "38be61e92581f6d149f1488cc89c6f9cba650ac6eacd67e46ed540c78808aea5",
+    "crates/nats-rust-routes/src/lib.rs": "4084e18765b77637bbb78296acf1746a00500906260de4a097ae40fad11d6ab1",
+    "crates/nats-rust-transports/src/tls.rs": "e60ba8fa8925167d670b41febc4a2302e1349a43aa59ddb1e324203c3444482e",
+    "verification/clients/official_client.py": "c4cbab7dc56dfdae474afdfef26d2131dd4f347d8242d8be8640fb73a948d5dd",
+    "src/subject/decision.rs": "37e76b53be27bae606b63e7703784b052d9e518da2adf1a439f0fd2009d8bd83",
+    "src/delivery.rs": "603e90ed6d13c7decbe6f0960018335e9d4f949b333274a0be47874f25ea330e",
+    "crates/nats-rust-jetstream/src/sequence_step.rs": "21360398e2b260c3c28677e2bb363dd647c83c7f11c4e5fb0c92948460735bfc",
+    "crates/nats-rust-transports/src/mqtt/decision.rs": "60251a54c6a4a8ef962d36363992918b51e04f7824322763cd0e07dfa65341cd"
+  },
+  "workspace": {
+    "passed": 111,
+    "failed": 0,
+    "ignored": 10
+  },
+  "mixed": {
+    "passed": 10,
+    "failed": 0,
+    "ignored": 0
+  },
+  "shape": {
+    "shape.varz": {
+      "verdict": "DIFFERENT",
+      "media_type": [
+        "application/json",
+        "application/json"
+      ],
+      "missing": [
+        "/disk_io_wait_stats",
+        "/disk_io_wait_stats/max_wait_time",
+        "/disk_io_wait_stats/wait_time",
+        "/disk_io_wait_stats/waiters",
+        "/disk_io_wait_stats/waits",
+        "/feature_flags",
+        "/feature_flags/js_ack_fc_v2",
+        "/feature_flags/js_api_reply_v2",
+        "/feature_flags/js_raft_delete_range",
+        "/feature_flags/js_snapshot_sources",
+        "/git_commit",
+        "/gomaxprocs",
+        "/jetstream/config/sync_interval",
+        "/slow_consumer_stats/gateways",
+        "/slow_consumer_stats/leafs",
+        "/slow_consumer_stats/routes",
+        "/stale_connection_stats/gateways",
+        "/stale_connection_stats/leafs",
+        "/stale_connection_stats/routes",
+        "/stalled_clients"
+      ],
+      "extra": [
+        "/jetstream/config/sync_always"
+      ],
+      "types": {}
+    },
+    "shape.connz": {
+      "verdict": "MATCH",
+      "media_type": [
+        "application/json",
+        "application/json"
+      ],
+      "missing": [],
+      "extra": [],
+      "types": {}
+    },
+    "shape.routez": {
+      "verdict": "MATCH",
+      "media_type": [
+        "application/json",
+        "application/json"
+      ],
+      "missing": [],
+      "extra": [],
+      "types": {}
+    },
+    "shape.gatewayz": {
+      "verdict": "MATCH",
+      "media_type": [
+        "application/json",
+        "application/json"
+      ],
+      "missing": [],
+      "extra": [],
+      "types": {}
+    },
+    "shape.leafz": {
+      "verdict": "MATCH",
+      "media_type": [
+        "application/json",
+        "application/json"
+      ],
+      "missing": [],
+      "extra": [],
+      "types": {}
+    },
+    "shape.subsz": {
+      "verdict": "MATCH",
+      "media_type": [
+        "application/json",
+        "application/json"
+      ],
+      "missing": [],
+      "extra": [],
+      "types": {}
+    },
+    "shape.subscriptionsz": {
+      "verdict": "MATCH",
+      "media_type": [
+        "application/json",
+        "application/json"
+      ],
+      "missing": [],
+      "extra": [],
+      "types": {}
+    },
+    "shape.accountz": {
+      "verdict": "MATCH",
+      "media_type": [
+        "application/json",
+        "application/json"
+      ],
+      "missing": [],
+      "extra": [],
+      "types": {}
+    },
+    "shape.accstatz": {
+      "verdict": "MATCH",
+      "media_type": [
+        "application/json",
+        "application/json"
+      ],
+      "missing": [],
+      "extra": [],
+      "types": {}
+    },
+    "shape.jsz": {
+      "verdict": "DIFFERENT",
+      "media_type": [
+        "application/json",
+        "application/json"
+      ],
+      "missing": [
+        "/config/sync_interval"
+      ],
+      "extra": [
+        "/config/sync_always"
+      ],
+      "types": {}
+    },
+    "shape.healthz": {
+      "verdict": "MATCH",
+      "media_type": [
+        "application/json",
+        "application/json"
+      ],
+      "missing": [],
+      "extra": [],
+      "types": {}
+    },
+    "shape.ipqueuesz": {
+      "verdict": "MATCH",
+      "media_type": [
+        "application/json",
+        "application/json"
+      ],
+      "missing": [],
+      "extra": [],
+      "types": {}
+    },
+    "shape.raftz": {
+      "verdict": "MATCH",
+      "media_type": [
+        "text/plain",
+        "text/plain"
+      ],
+      "missing": [],
+      "extra": [],
+      "types": {}
+    }
+  },
+  "matrix": {
+    "rust_sha256": "95eb91328dccc39e88546b690efb22af4c6c71f9d0d5d484087cce8b2951fe57",
+    "oracle_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+    "baseline": {
+      "counts": {
+        "MATCH": 78,
+        "CANDIDATE_ERROR": 5
+      },
+      "by_suite": {
+        "core": {
+          "MATCH": 14
+        },
+        "cli": {
+          "MATCH": 8
+        },
+        "config": {
+          "MATCH": 4
+        },
+        "auth": {
+          "MATCH": 4
+        },
+        "accounts": {
+          "MATCH": 3
+        },
+        "monitor": {
+          "MATCH": 10
+        },
+        "js": {
+          "MATCH": 15
+        },
+        "storage": {
+          "MATCH": 2
+        },
+        "interop": {
+          "CANDIDATE_ERROR": 4
+        },
+        "topology": {
+          "MATCH": 3
+        },
+        "mixed": {
+          "MATCH": 6
+        },
+        "replicas": {
+          "CANDIDATE_ERROR": 1
+        },
+        "transport": {
+          "MATCH": 4
+        },
+        "mqtt": {
+          "MATCH": 5
+        }
+      },
+      "discrepancies": [
+        "interop.reads_go_store",
+        "interop.writes_go_store",
+        "interop.reads_go_durable",
+        "interop.writes_go_durable",
+        "replicas.failover"
+      ]
+    },
+    "extended": {
+      "counts": {
+        "MATCH": 54
+      },
+      "by_suite": {
+        "identity": {
+          "MATCH": 2
+        },
+        "system": {
+          "MATCH": 5
+        },
+        "extended_monitor": {
+          "MATCH": 5
+        },
+        "stream": {
+          "MATCH": 12
+        },
+        "consume": {
+          "MATCH": 11
+        },
+        "recover": {
+          "MATCH": 4
+        },
+        "routed": {
+          "MATCH": 15
+        }
+      },
+      "discrepancies": []
+    },
+    "store_refusal_guard": "verified; not interoperability",
+    "exit": 1
+  },
+  "guard": {
+    "case": "unsupported_go_store_refusal",
+    "rust_sha256": "95eb91328dccc39e88546b690efb22af4c6c71f9d0d5d484087cce8b2951fe57",
+    "reference_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+    "exit": 1,
+    "unchanged_file_contents": 7,
+    "no_added_or_removed_paths": true,
+    "go_ack_floor_before_and_after_rejection": 1,
+    "go_next_delivery_sequence": 2,
+    "go_next_publish_sequence": 3,
+    "raw_interoperability": false
+  },
+  "behavior": [
+    {
+      "sha256": "9f5a3ef9833a44800404ebfb764c7c8fb3a56e7244ea2f4acf0c7f0a6ecd8c43",
+      "counts": {
+        "MATCH": 13
+      }
+    },
+    {
+      "sha256": "6755e2ee6d34ab3dca49ccd91097b7fe3d769d8c3a1f162c56e05da00c97f49f",
+      "counts": {
+        "MATCH": 13
+      }
+    },
+    {
+      "sha256": "cccae59e5a57182ff71b94d84cf15b3d23e64f0f7a03654eacab796a2e7413f4",
+      "counts": {
+        "MATCH": 13
+      }
+    }
+  ],
+  "options": {
+    "option_surface": {
+      "options": {
+        "MATCH": 65
+      },
+      "settings": {
+        "MATCH": 70,
+        "CANDIDATE_ERROR": 31
+      }
+    },
+    "alias_runtime": {
+      "effect": {
+        "MATCH": 13
+      }
+    },
+    "live_options": {
+      "secure_monitor": {
+        "MATCH": 4
+      },
+      "advertise": {
+        "MATCH": 4
+      },
+      "logging": {
+        "MATCH": 23
+      }
+    }
+  },
+  "replay": {
+    "rust_sha256": "95eb91328dccc39e88546b690efb22af4c6c71f9d0d5d484087cce8b2951fe57",
+    "matched_traces": 32,
+    "modeled_steps": 16000,
+    "models": {
+      "core": {
+        "auto_expired": 191,
+        "plain_deliveries": 5208,
+        "publish": 2108,
+        "publish_headers": 621,
+        "queue_deliveries": 1598,
+        "subscribe": 1046,
+        "unsub_immediate": 637,
+        "unsub_lifetime": 273
+      },
+      "cumulative": {
+        "ack_requests": 803,
+        "fetch": 1583,
+        "out_of_order_acks": 372,
+        "pending_at_restart": 44,
+        "publish": 1621,
+        "restart": 24,
+        "state_checks": 4031
+      },
+      "explicit": {
+        "ack_requests": 1384,
+        "fetch": 1384,
+        "out_of_order_acks": 1272,
+        "pending_at_restart": 375,
+        "publish": 1462,
+        "restart": 24,
+        "state_checks": 4254
+      },
+      "stream": {
+        "delete": 481,
+        "global_evictions": 501,
+        "per_subject_evictions": 454,
+        "publish": 2556,
+        "purge": 513,
+        "purged_messages": 1055,
+        "read_exact": 648,
+        "restart": 16,
+        "state_checks": 4000
+      }
+    }
+  },
+  "lifecycle": {
+    "events": [
+      [
+        "CONNECT",
+        {
+          "acc": "A",
+          "name": "parity-client",
+          "user": "tenant",
+          "lang": "parity",
+          "ver": "0.1",
+          "kind": "Client",
+          "client_type": "nats"
+        }
+      ],
+      [
+        "DISCONNECT",
+        {
+          "acc": "A",
+          "name": "parity-client",
+          "user": "tenant",
+          "lang": "parity",
+          "ver": "0.1",
+          "kind": "Client",
+          "client_type": "nats"
+        }
+      ]
+    ],
+    "isolation": true,
+    "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+    "rust_sha256": "95eb91328dccc39e88546b690efb22af4c6c71f9d0d5d484087cce8b2951fe57"
+  },
+  "persistent": {
+    "lifecycle": "MATCH",
+    "offline": "MATCH",
+    "outgoing_qos1": "MATCH",
+    "outgoing_qos2_publish": "MATCH",
+    "outgoing_qos2_pubrel": "MATCH",
+    "outgoing_qos1_restart": "MATCH",
+    "outgoing_qos2_pubrel_restart": "MATCH",
+    "incoming_qos2_reconnect": "MATCH",
+    "incoming_qos2_restart": "MATCH",
+    "offline_restart": "MATCH",
+    "offline_hard_stop": "MATCH",
+    "overlapping_offline": "MATCH",
+    "clean_reset": "MATCH",
+    "paho_nonclean": "MATCH"
+  },
+  "official_client_results": {
+    "core": [
+      "PASS wildcard + binary payload",
+      "PASS inbox/request + headers + no responders",
+      "PASS queue group + plain subscriber",
+      "PASS native client drain"
+    ],
+    "js": [
+      "PASS file stream, publish acknowledgment and durable pull/ack",
+      "PASS same-implementation restart: stream, sequence and durable ack state"
+    ],
+    "async": [
+      "PASS async-nats wildcard + header + binary",
+      "PASS async-nats request/reply and no responders"
+    ],
+    "services": [
+      "PASS durable",
+      "PASS kv",
+      "PASS watch",
+      "PASS objects"
+    ],
+    "client_interop": [
+      "info_then_tls PASS",
+      "tls_then_info PASS",
+      "tls_auto PASS",
+      "tls_optional PASS",
+      "tls_cli PASS",
+      "ws PASS",
+      "wss PASS",
+      "tls_and_wss PASS"
+    ],
+    "mqtt_interop": [
+      "mqtt_to_mqtt_and_nats_qos0 PASS",
+      "mqtt_to_mqtt_and_nats_qos1 PASS",
+      "mqtt_to_mqtt_and_nats_qos2 PASS",
+      "nats_to_mqtt PASS",
+      "parent_wildcard_literal_dot_and_empty_level PASS",
+      "unsubscribe_barrier PASS",
+      "retained_replace_and_replay PASS",
+      "retained_restart PASS",
+      "retained_delete_restart_and_mqtt_mtls PASS"
+    ]
+  },
+  "matcher_pairs": 105740,
+  "anneal": "Source digests only; no clean receipt.",
+  "websocket": [
+    {
+      "comparison": {
+        "custom_default_ignores_offer": "MATCH",
+        "custom_ws_offer_ignored": "MATCH",
+        "custom_wss_mtls": "MATCH",
+        "custom_admission": "MATCH",
+        "deflate_ws": "MATCH",
+        "deflate_alias_wss_mtls": "MATCH",
+        "deflate_option_without_offer": "MATCH"
+      },
+      "report_sha256": "996e5352533da8a3ba1f6093694475f93b4c466b00e2c63c560613a414cfd901"
+    },
+    {
+      "comparison": {
+        "custom_default_ignores_offer": "MATCH",
+        "custom_ws_offer_ignored": "MATCH",
+        "custom_wss_mtls": "MATCH",
+        "custom_admission": "MATCH",
+        "deflate_ws": "MATCH",
+        "deflate_alias_wss_mtls": "MATCH",
+        "deflate_option_without_offer": "MATCH"
+      },
+      "report_sha256": "996e5352533da8a3ba1f6093694475f93b4c466b00e2c63c560613a414cfd901"
+    },
+    {
+      "comparison": {
+        "custom_default_ignores_offer": "MATCH",
+        "custom_ws_offer_ignored": "MATCH",
+        "custom_wss_mtls": "MATCH",
+        "custom_admission": "MATCH",
+        "deflate_ws": "MATCH",
+        "deflate_alias_wss_mtls": "MATCH",
+        "deflate_option_without_offer": "MATCH"
+      },
+      "report_sha256": "996e5352533da8a3ba1f6093694475f93b4c466b00e2c63c560613a414cfd901"
+    }
+  ],
+  "transport_boundaries": {
+    "sha256": {
+      "go": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+      "rust": "95eb91328dccc39e88546b690efb22af4c6c71f9d0d5d484087cce8b2951fe57"
+    },
+    "config": {
+      "tls_minimum_13": {
+        "go": true,
+        "rust": true
+      },
+      "tls_info_fallback": {
+        "go": true,
+        "rust": true
+      },
+      "tls_optional_client_auth": {
+        "go": true,
+        "rust": true
+      },
+      "tls_certificate_mapping": {
+        "go": true,
+        "rust": false
+      },
+      "tls_mixed_plaintext": {
+        "go": true,
+        "rust": false
+      },
+      "tls_missing_server_key": {
+        "go": false,
+        "rust": false
+      },
+      "ws_requires_explicit_security_mode": {
+        "go": false,
+        "rust": false
+      },
+      "ws_origin_policy": {
+        "go": true,
+        "rust": true
+      },
+      "ws_origin_wrong_scheme": {
+        "go": false,
+        "rust": false
+      },
+      "ws_custom_response_headers": {
+        "go": true,
+        "rust": true
+      },
+      "ws_compression": {
+        "go": true,
+        "rust": true
+      },
+      "ws_separate_authorization": {
+        "go": true,
+        "rust": false
+      },
+      "mqtt_requires_jetstream": {
+        "go": false,
+        "rust": false
+      },
+      "mqtt_ack_settings": {
+        "go": true,
+        "rust": true
+      },
+      "mqtt_separate_authorization": {
+        "go": true,
+        "rust": false
+      }
+    },
+    "non_clean": {
+      "go": {
+        "accepted": true,
+        "reason": "Success"
+      },
+      "rust": {
+        "accepted": true,
+        "reason": "Success"
+      }
+    }
+  },
+  "sources_additional": {
+    "crates/nats-rust-transports/src/websocket.rs": "344c001ea1cccc4b323ee2b6a7c6c092e22de98d09084207d1e7d394264acf85",
+    "crates/nats-rust-transports/src/websocket_deflate.rs": "6c1fde87fc3da5664f5f09eb96c7f6adcad1971f85fec6c7bfc06240df6a8793",
+    "crates/nats-rust-transports/Cargo.toml": "cf36e33e8a7b5b1ed5d5f8691126f700ba3b918acd09e7d3ac89e082aca05a84",
+    "crates/nats-rust-routes/src/mesh.rs": "04eac0844f6739d300a8b7cd473489c5928b05106fe065d81659bf5f95de2283",
+    "crates/nats-rust-routes/src/pool.rs": "0c7c93c5ba7ec0283d4ba98e77d827fefb17fe953479054a8a5ad34974390aad",
+    "src/route_config.rs": "e8cd2dc218feaa66fdf69462050b42b7511d0b2b58764b48e5307fc1ea21b720",
+    "crates/nats-rust-transports/tests/transport_boundaries.py": "b8bf45cdcbd6dc1a94c10b3bbcd01534e8a76a54b93ef53b4e2eb96bf603b669"
+  },
+  "source_commit": "f8f27d35827e1ca9db6db45627b6658aacd849c7"
+}

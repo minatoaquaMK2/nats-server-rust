@@ -1,0 +1,28 @@
+{
+  "group": "mesh-mixed-4-2",
+  "order_list": [
+    "RGGG",
+    "RGGR",
+    "RGRG",
+    "RGRR"
+  ],
+  "attempt_1": {
+    "returncode": 1,
+    "json_rows": 0,
+    "seconds": 24.32,
+    "log_sha256": "4817d8303f36024d10bb531c55f627542c55278b9cd4fc3859379b27e11c9c87",
+    "passed_before_failure": [
+      "RGGG",
+      "RGGR"
+    ],
+    "affected_order": "RGRG",
+    "classification": "Go fixture failed to bind a localhost port during replacement (EADDRINUSE)."
+  },
+  "attempt_2": {
+    "returncode": 0,
+    "json_rows": 4,
+    "seconds": 32.3,
+    "log_sha256": "0f73f627035cbc605413453e0935399a655fc8aeba8a5316c1878435672ca6f2"
+  },
+  "all_first_run_jobs_sha256": "a079c34e36d274ea09b6347a07e76d91ab325afaa4bcfdfd27425dce4831f15f"
+}
