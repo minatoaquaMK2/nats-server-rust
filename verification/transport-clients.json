@@ -1,7 +1,7 @@
 {
   "binary_sha256": {
     "go": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
-    "rust": "8209987ec6000063f7c28efb4af7fa2a094ccd5101c5ab2ab5350fa3d8a6abdb"
+    "rust": "b22c1fc9420c307388db5e7b8c4a34aec88876a777b404607f28efc801c27e62"
   },
   "client_versions": {
     "nats-py": "2.17.0",
@@ -10,7 +10,7 @@
   },
   "harness_sha256": {
     "client_interop.py": "ead867a3303051f0965a18731bf92af20fb6e2606c029b29d45b7827b801f008",
-    "mqtt_interop.py": "b4ebe6d567d95d75eae2b2e98c0a7c9f67eae7700ee29ce8ba8095c5d0b4f1f3",
+    "mqtt_interop.py": "2b193b369993ef5b06ad47477d5e3be0002a356816c9b7f441b6dc17fa35bd7a",
     "transport_boundaries.py": "b8bf45cdcbd6dc1a94c10b3bbcd01534e8a76a54b93ef53b4e2eb96bf603b669"
   },
   "payload_bytes_each_way": 196864,

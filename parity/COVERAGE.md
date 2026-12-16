@@ -11,7 +11,7 @@ This is a named-probe inventory, **not a completion percentage**. A green row co
 
 ## Executed snapshot
 
-Candidate SHA-256: `8209987ec6000063f7c28efb4af7fa2a094ccd5101c5ab2ab5350fa3d8a6abdb`
+Candidate SHA-256: `b22c1fc9420c307388db5e7b8c4a34aec88876a777b404607f28efc801c27e62`
 
 CANDIDATE_ERROR: 5 · DIFFERENT: 1 · MATCH: 77
 

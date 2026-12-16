@@ -25,13 +25,14 @@ WAIT = 7
 
 
 @asynccontextmanager
-async def broker(exe, directory, token, secure=False):
+async def broker(exe, directory, token, secure=False, ack_wait=None):
     tcp, port = ports()
     config = [f'listen: "{HOST}:{tcp}"', 'server_name: "mqtt-interop"',
               'jetstream { store_dir: "store" }', f'authorization {{ token: "{token}" }}']
     tls = (', tls { cert_file:"server.crt", key_file:"server.key", '
            'ca_file:"ca.crt", verify:true }') if secure else ''
-    config.append(f'mqtt {{ listen: "{HOST}:{port}"{tls} }}')
+    timer = f', ack_wait: "{ack_wait}"' if ack_wait else ''
+    config.append(f'mqtt {{ listen: "{HOST}:{port}"{tls}{timer} }}')
     (directory / "mqtt.conf").write_text("\n".join(config) + "\n")
     proc = await asyncio.create_subprocess_exec(
         exe, "-c", "mqtt.conf", cwd=directory, stdout=asyncio.subprocess.PIPE,

@@ -68,6 +68,21 @@ def sys_op(exe, name, target="PING"):
     with run(exe, config=SYSTEM) as clients:
         c = clients(user="audit", **{"pass": "fixture"}, no_responders=True)
         destination = c.info["server_id"] if target == "ID" else target
+        if name == "STATSZ":
+            # A TCP readiness socket is short-lived but its close is asynchronous.
+            # Wait for server-side proof that only the real protocol connection
+            # remains. Never filter out an unexpected connection or retry STATSZ.
+            deadline = time.monotonic() + 2.0
+            while True:
+                view = answer(c, "$SYS.REQ.SERVER.PING.CONNZ", {})
+                same(view["server"]["id"], c.info["server_id"], "CONNZ server")
+                rows = view["data"]["connections"]
+                cids = [row["cid"] for row in rows]
+                if view["data"]["num_connections"] == 1 and cids == [c.info["client_id"]]:
+                    break
+                if time.monotonic() >= deadline:
+                    raise TimeoutError(f"CONNZ barrier: expected only {c.info['client_id']}; observed {cids}")
+                time.sleep(0.015)
         response = answer(c, "$SYS.REQ.SERVER." + destination + "." + name, {})
         same(response["server"]["id"], c.info["server_id"])
         same(response["server"]["name"], "reporting")
@@ -82,7 +97,8 @@ def sys_op(exe, name, target="PING"):
             current = next(r for r in rows if r["cid"] == c.info["client_id"])
             return fields(current, "name", "kind", "type", "ip")
         if name == "STATSZ":
-            return fields(response["statsz"], "connections", "active_accounts", "active_servers")
+            return same(fields(response["statsz"], "connections", "active_accounts", "active_servers"),
+                        dict(connections=1, active_accounts=1, active_servers=1), "STATSZ after CONNZ barrier")
         raise ValueError(name)
 
 

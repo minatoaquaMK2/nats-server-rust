@@ -278,3 +278,60 @@ async fn gateways_use_reciprocal_links_and_hide_reply_prefixes() {
     until(|| a.count() == 0).await;
     assert!(!a.has_interest("$G", "_INBOX.a"));
 }
+
+#[tokio::test]
+async fn single_seed_discovers_direct_links_that_outlive_the_seed() {
+    let (seed, _) = node(config('A')).await;
+    let addr = seed.local_addr();
+    let mut bc = config('B');
+    bc.seeds.push(addr);
+    let (b, mut first) = node(bc).await;
+    b.subscribe("$G", "from.c", None);
+    until(|| seed.has_interest("$G", "from.c")).await;
+    let mut cc = config('C');
+    cc.seeds.push(addr);
+    let (c, mut second) = node(cc).await;
+    c.subscribe("$G", "from.b", None);
+    until(|| {
+        seed.count() == 2
+            && b.count() == 2
+            && c.count() == 2
+            && b.has_interest("$G", "from.b")
+            && c.has_interest("$G", "from.c")
+    })
+    .await;
+    let induced = b
+        .peers()
+        .into_iter()
+        .find(|p| p.server_name == "RUST_C")
+        .unwrap();
+    assert!(induced.dialed);
+    assert!(!induced.configured);
+    assert!(b
+        .peers()
+        .iter()
+        .any(|p| p.configured && p.server_name == "RUST_A"));
+    seed.shutdown();
+    until(|| b.count() == 1 && c.count() == 1).await;
+    for _ in 0..8 {
+        assert!(b.publish(publication("from.b")));
+        assert_eq!(next(&mut second).await, publication("from.b"));
+        assert!(c.publish(publication("from.c")));
+        assert_eq!(next(&mut first).await, publication("from.c"));
+    }
+    let mut replacement = config('D');
+    replacement.listen = addr;
+    let (replacement, _) = node(replacement).await;
+    until(|| {
+        b.count() == 2
+            && c.count() == 2
+            && replacement.count() == 2
+            && replacement.has_interest("$G", "from.c")
+            && replacement.has_interest("$G", "from.b")
+    })
+    .await;
+    assert!(b
+        .peers()
+        .iter()
+        .any(|p| p.rid == induced.rid && p.server_name == "RUST_C"));
+}

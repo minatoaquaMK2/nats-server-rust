@@ -35,8 +35,10 @@ For Core only: `target/debug/nats-server -a 127.0.0.1 -p 4222`. See `--help` for
 | Configuration and auth | Native config parser, selected CLI options and reload, token/user, bcrypt, NKey challenge, accounts, permissions and selected import/export behavior | Not the complete CLI, config, operator/JWT, resolver or account service surface |
 | JetStream | Standalone memory/file streams, consumers, retention, acknowledgements, selected KV/object operations and restart recovery | No Raft, quorum, distributed failover, migration or upstream file-store compatibility. Snapshot writes are synchronous. Local mirror/transform support covers selected cases only |
 | Transports | TLS, mTLS, WebSocket, WSS, MQTT 3.1.1, QoS 0/1/2 and retained messages | MQTT clean sessions only. No distributed session state or complete upstream transport options |
-| Topology | TCP routes, leaf and gateway paths exercised with real Go peers | **Trusted loopback only**. Unpooled routes without compression. Leaf or reciprocal gateway pair: one link topology, global account only. No TLS or auth on these inter-server links. No simultaneous topologies or clustered JetStream |
+| Topology | TCP routes with [single-seed discovery](verification/route-mesh.json), leaf and gateway paths exercised with real Go peers | **Trusted loopback only**. Unpooled routes without compression. Leaf or reciprocal gateway pair: one link topology, global account only. No TLS or auth on these inter-server links. No simultaneous topologies or clustered JetStream |
 | Observability | Selected monitoring endpoints, connection and account counters, selected system requests | Not full schemas, event delivery or production observability parity |
+
+**Loopback routing:** an explicitly configured seed can announce additional route endpoints on the same numeric loopback IP and unprivileged ports. These are trusted development links only. Traffic between two spokes survives seed replacement because they establish a direct connection. This is not replicated message storage or JetStream leader failover. See the [protocol boundaries](crates/nats-rust-routes/README.md).
 
 **Storage:** use only a new dedicated `-sd` root or the same directory previously used by this Rust implementation. Files use a distinct `jetstream-rust/<account>/rust-jetstream-v1` namespace. The startup guard rejects recognized populated Go stores rather than serving an apparently empty broker. It is not a universal format detector or a migration tool. Never point either implementation at the other's live data. A passing Rust-to-Rust restart or refusal check does not establish cross-engine compatibility. Keep independent backups.
 
@@ -59,6 +61,10 @@ export NATS_GO_ORACLE="$PWD/parity/oracle/nats-server"
 cargo test --locked -p nats-rust-routes --test mixed -- --ignored --test-threads=1
 python3 -B crates/nats-rust-routes/tests/live_servers.py --parity parity \
   --go "$NATS_GO_ORACLE" --rust target/debug/nats-server --topology all
+python3 -B crates/nats-rust-routes/tests/mesh.py --parity parity \
+  --go "$NATS_GO_ORACLE" --rust target/debug/nats-server
+python3 -B crates/nats-rust-routes/tests/mesh.py --parity parity \
+  --go "$NATS_GO_ORACLE" --rust target/debug/nats-server --all-four
 python3 -B parity/matrix.py --go "$NATS_GO_ORACLE" \
   --rust target/debug/nats-server --out target/compat-run-1
 ```

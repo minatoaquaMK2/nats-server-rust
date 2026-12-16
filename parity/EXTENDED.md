@@ -23,3 +23,7 @@ For reproducible evidence across a concurrent build, run both suites against one
     python3 matrix.py --rust ../target/debug/nats-server --out reports
 
 The matrix writes separate baseline, extension and guard reports. It also writes a compact JSON summary that verifies both reports refer to the same candidate. A discrepancy in either suite is an overall failure. The default guard is for a port explicitly rejecting the official store format; use --no-refusal-guard after implementing actual raw-store interoperability.
+
+## Harness revision 2: STATSZ synchronization
+
+The system-account STATSZ check now polls the server's own CONNZ response for at most two seconds until exactly the real protocol client's CID remains. The earlier TCP readiness connection can otherwise appear transiently in the official broker's first statistics response. After the barrier, one STATSZ response must show exactly one connection, active account and active server; no additional connections are filtered, counters normalized away, or statistics retried. The 54 case IDs and baseline remain unchanged. The extension script hash in every report distinguishes this revision.

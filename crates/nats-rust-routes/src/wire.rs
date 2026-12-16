@@ -92,7 +92,12 @@ impl Interest {
     }
 }
 
-pub(crate) fn greeting(config: &ServerConfig, dialed: bool, client: Option<&str>) -> Bytes {
+pub(crate) fn greeting(
+    config: &ServerConfig,
+    dialed: bool,
+    client: Option<&str>,
+    gossip: u8,
+) -> Bytes {
     let mut response = String::new();
     if dialed {
         let connect = json!({
@@ -109,6 +114,9 @@ pub(crate) fn greeting(config: &ServerConfig, dialed: bool, client: Option<&str>
         "cluster":config.cluster_name, "headers":true, "max_payload":config.max_payload,
         "version":env!("CARGO_PKG_VERSION"), "go":"rust", "proto":2, "compression":"off"
     });
+    if gossip != 0 {
+        info["gossip_mode"] = json!(gossip);
+    }
     if let Some(client) = client {
         info["connect_urls"] = json!([client]);
     }
