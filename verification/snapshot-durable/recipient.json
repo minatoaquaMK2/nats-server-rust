@@ -1,0 +1,72 @@
+{
+  "rust_sha256": "c457c1829653258bcf0d36c4a45c8d16ea551df68eac8ae061ef15eb0b6d69e4",
+  "script_sha256": "1b4b7f16a94483c7305bf4de1fd4617a18ad52c8420e919ec112839821fa2231",
+  "runs": [
+    [
+      {
+        "cache_enabled": true,
+        "manager_reset": true,
+        "receiver_reset": true,
+        "fresh_session_each_time": true,
+        "late_interest_not_retargeted": true,
+        "ordinary_core_fanout_after_end": true,
+        "other_account_same_subject_isolated": true,
+        "chunks": 3
+      },
+      {
+        "cache_enabled": false,
+        "manager_reset": true,
+        "receiver_reset": true,
+        "fresh_session_each_time": true,
+        "late_interest_not_retargeted": true,
+        "ordinary_core_fanout_after_end": true,
+        "other_account_same_subject_isolated": true,
+        "chunks": 3
+      }
+    ],
+    [
+      {
+        "cache_enabled": true,
+        "manager_reset": true,
+        "receiver_reset": true,
+        "fresh_session_each_time": true,
+        "late_interest_not_retargeted": true,
+        "ordinary_core_fanout_after_end": true,
+        "other_account_same_subject_isolated": true,
+        "chunks": 3
+      },
+      {
+        "cache_enabled": false,
+        "manager_reset": true,
+        "receiver_reset": true,
+        "fresh_session_each_time": true,
+        "late_interest_not_retargeted": true,
+        "ordinary_core_fanout_after_end": true,
+        "other_account_same_subject_isolated": true,
+        "chunks": 3
+      }
+    ],
+    [
+      {
+        "cache_enabled": true,
+        "manager_reset": true,
+        "receiver_reset": true,
+        "fresh_session_each_time": true,
+        "late_interest_not_retargeted": true,
+        "ordinary_core_fanout_after_end": true,
+        "other_account_same_subject_isolated": true,
+        "chunks": 3
+      },
+      {
+        "cache_enabled": false,
+        "manager_reset": true,
+        "receiver_reset": true,
+        "fresh_session_each_time": true,
+        "late_interest_not_retargeted": true,
+        "ordinary_core_fanout_after_end": true,
+        "other_account_same_subject_isolated": true,
+        "chunks": 3
+      }
+    ]
+  ]
+}

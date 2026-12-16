@@ -2,7 +2,7 @@
 
 Independent, **partial** implementation targeting [nats-io/nats-server v2.15.4](https://github.com/nats-io/nats-server/tree/0045630c9d65e23d6173642b071d4c5d78d0de87) (peeled source commit `0045630c9d65e23d6173642b071d4c5d78d0de87`). Apache-2.0; see [NOTICE](NOTICE). The broker is Rust, not a Go sidecar, FFI binding, protocol forwarder, or fork of a Go binary. The reference executable is needed only for differential tests. This is **not a drop-in or production replacement**.
 
-**[Public stream backup and restore](parity/SNAPSHOT-TRANSFER.md)**: standalone file-stream subset with optional portable explicit-ACK pull durables and one designated same-account receiver. No direct store import. The [earlier same-connection revision](verification/snapshot/README.md) predates this durable support.
+**[Public stream backup and restore](parity/SNAPSHOT-TRANSFER.md)** · [tests and limitations](verification/snapshot-durable/README.md): standalone file-stream subset with optional portable explicit-ACK pull durables and one designated same-account receiver. No direct store import. The [earlier same-connection revision](verification/snapshot/README.md) predates this durable support.
 
 **[Route and WebSocket integration](verification/routes-ws/README.md)**: CLI clusters now use three shared routes by default unless legacy mode is negotiated. [Route contract and tests](crates/nats-rust-routes/README.md) · [opt-in WebSocket compression and response fields](crates/nats-rust-transports/WS-EXTENSIONS.md). These features do not add clustered JetStream or enable external inter-server links.
 
