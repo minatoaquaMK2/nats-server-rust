@@ -1,0 +1,46 @@
+{
+  "rust_sha256": "8209987ec6000063f7c28efb4af7fa2a094ccd5101c5ab2ab5350fa3d8a6abdb",
+  "matched_traces": 32,
+  "modeled_steps": 16000,
+  "models": {
+    "core": {
+      "auto_expired": 191,
+      "plain_deliveries": 5208,
+      "publish": 2108,
+      "publish_headers": 621,
+      "queue_deliveries": 1598,
+      "subscribe": 1046,
+      "unsub_immediate": 637,
+      "unsub_lifetime": 273
+    },
+    "cumulative": {
+      "ack_requests": 803,
+      "fetch": 1583,
+      "out_of_order_acks": 372,
+      "pending_at_restart": 44,
+      "publish": 1621,
+      "restart": 24,
+      "state_checks": 4031
+    },
+    "explicit": {
+      "ack_requests": 1384,
+      "fetch": 1384,
+      "out_of_order_acks": 1272,
+      "pending_at_restart": 375,
+      "publish": 1462,
+      "restart": 24,
+      "state_checks": 4254
+    },
+    "stream": {
+      "delete": 481,
+      "global_evictions": 501,
+      "per_subject_evictions": 454,
+      "publish": 2556,
+      "purge": 513,
+      "purged_messages": 1055,
+      "read_exact": 648,
+      "restart": 16,
+      "state_checks": 4000
+    }
+  }
+}

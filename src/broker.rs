@@ -1,0 +1,750 @@
+//! Routing state is serialized; network writers and credential checks run
+//! outside the critical section. Every path carries an explicit account.
+use crate::{
+    auth::Principal,
+    config::Config,
+    proto::{Command, Connect, Publication},
+    subject, VERSION,
+};
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
+use bytes::Bytes;
+use chrono::{DateTime, Utc};
+use nats_rust_jetstream::{Engine, Message};
+use nats_rust_routes::{Publication as Routed, Routes};
+use serde_json::{json, Value};
+use std::{
+    collections::{BTreeMap, HashMap},
+    net::SocketAddr,
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        Arc,
+    },
+    time::{Duration, Instant},
+};
+use tokio::sync::{mpsc, Notify};
+#[derive(Default, Clone, Copy)]
+pub struct Counters {
+    pub in_msgs: u64,
+    pub in_bytes: u64,
+    pub out_msgs: u64,
+    pub out_bytes: u64,
+}
+pub struct Subscription {
+    pub pattern: String,
+    pub queue: Option<String>,
+    pub delivered: u64,
+    pub max: u64,
+}
+pub struct Client {
+    pub peer: SocketAddr,
+    pub start: DateTime<Utc>,
+    pub last: DateTime<Utc>,
+    pub opts: Connect,
+    pub connected: bool,
+    first_pong: bool,
+    pub pending: Arc<AtomicUsize>,
+    pub stop: Arc<Notify>,
+    limit: usize,
+    tx: mpsc::UnboundedSender<Bytes>,
+    pub subs: BTreeMap<String, Subscription>,
+    pub stats: Counters,
+    pub identity: Arc<Principal>,
+    pub nonce: String,
+    pub ws: bool,
+    pub mqtt: bool,
+    pub tls: bool,
+    pub local: SocketAddr,
+    pub grants: HashMap<String, (Instant, usize)>,
+}
+impl Client {
+    pub fn new(
+        peer: SocketAddr,
+        local: SocketAddr,
+        tx: mpsc::UnboundedSender<Bytes>,
+        limit: usize,
+        ws: bool,
+        tls: bool,
+    ) -> Self {
+        let now = Utc::now();
+        Self {
+            peer,
+            local,
+            start: now,
+            last: now,
+            opts: Connect::default(),
+            connected: false,
+            first_pong: false,
+            pending: Arc::new(AtomicUsize::new(0)),
+            stop: Arc::new(Notify::new()),
+            limit,
+            tx,
+            subs: BTreeMap::new(),
+            stats: Counters::default(),
+            identity: Arc::default(),
+            nonce: String::new(),
+            grants: HashMap::new(),
+            ws,
+            mqtt: false,
+            tls,
+        }
+    }
+    pub fn send(&self, msg: impl Into<Bytes>) -> bool {
+        let bytes = msg.into();
+        let n = bytes.len();
+        let prior = self.pending.fetch_add(n, Ordering::Relaxed);
+        if prior.saturating_add(n) > self.limit || self.tx.send(bytes).is_err() {
+            self.pending.fetch_sub(n, Ordering::Relaxed);
+            self.stop.notify_one();
+            return false;
+        }
+        true
+    }
+    pub fn err(&self, why: &str) {
+        self.send(format!("-ERR '{why}'\r\n"));
+    }
+    fn ok(&self) {
+        if self.opts.verbose {
+            self.send("+OK\r\n");
+        }
+    }
+    pub fn sub_count(&self) -> usize {
+        self.subs.len()
+    }
+    fn remove_sub(&mut self, sid: &str, routes: Option<&Routes>) {
+        if let Some(s) = self.subs.remove(sid) {
+            if let Some(r) = routes {
+                r.unsubscribe(&self.identity.account, &s.pattern, s.queue.as_deref());
+            }
+        }
+    }
+    fn clear(&mut self, routes: Option<&Routes>) {
+        if let Some(r) = routes {
+            for s in self.subs.values() {
+                r.unsubscribe(&self.identity.account, &s.pattern, s.queue.as_deref())
+            }
+        }
+        self.subs.clear();
+        self.grants.clear()
+    }
+    fn grant(&mut self, reply: &str) {
+        if let Some((max, ttl)) = self.identity.permissions.response {
+            let now = Instant::now();
+            if self.grants.len() >= 4096 {
+                self.grants.retain(|_, v| v.0 > now)
+            }
+            if self.grants.len() < 4096 {
+                self.grants.insert(reply.into(), (now + ttl, max));
+            }
+        }
+    }
+    fn allow_publish(&mut self, subject: &str) -> bool {
+        if self.identity.permissions.publish.allowed(subject, None) {
+            return true;
+        }
+        if let Some((expires, left)) = self.grants.get_mut(subject) {
+            let ok = *expires > Instant::now() && *left > 0;
+            if ok {
+                *left -= 1
+            }
+            if !ok || *left == 0 {
+                self.grants.remove(subject);
+            }
+            return ok;
+        }
+        false
+    }
+}
+struct Reply {
+    account: String,
+    subject: String,
+    expires: Instant,
+}
+pub struct Broker {
+    pub cfg: Arc<Config>,
+    pub id: String,
+    pub name: String,
+    pub start: DateTime<Utc>,
+    pub total: u64,
+    pub clients: BTreeMap<u64, Client>,
+    pub stats: Counters,
+    pub closed: std::collections::VecDeque<Value>,
+    pub account_stats: BTreeMap<String, Counters>,
+    pub engines: BTreeMap<String, Engine>,
+    pub routes: Option<Routes>,
+    pub slow: u64,
+    responses: HashMap<(String, String), Reply>,
+    pub last_reload: DateTime<Utc>,
+}
+impl Broker {
+    pub fn new(cfg: Config, id: String) -> std::io::Result<Self> {
+        let name = cfg.name.clone().unwrap_or_else(|| id.clone());
+        let now = Utc::now();
+        let mut engines = BTreeMap::new();
+        if cfg.jetstream {
+            crate::storage_guard::validate(&cfg.store_dir)?
+        }
+        for (acct, conf) in &cfg.accounts {
+            if conf.jetstream {
+                let mut e = Engine::open(cfg.store_dir.join("jetstream-rust").join(acct))?;
+                e.set_server_name(&name);
+                engines.insert(acct.clone(), e);
+            }
+        }
+        Ok(Self {
+            cfg: Arc::new(cfg),
+            id,
+            name,
+            start: now,
+            total: 0,
+            clients: BTreeMap::new(),
+            stats: Counters::default(),
+            responses: HashMap::new(),
+            closed: Default::default(),
+            account_stats: BTreeMap::new(),
+            engines,
+            routes: None,
+            slow: 0,
+            last_reload: now,
+        })
+    }
+    pub fn info(&self) -> Value {
+        let mut info = json!({"server_id":self.id,"server_name":self.name,"version":VERSION,"go":"rust","host":self.cfg.host,"port":self.cfg.port,"headers":self.cfg.headers,"max_payload":self.cfg.max_payload,"proto":1});
+        info["api_lvl"] = 5.into();
+        if self.cfg.requires_auth() {
+            info["auth_required"] = true.into()
+        }
+        if let Some(cluster) = &self.cfg.cluster {
+            info["cluster"] = cluster.cluster_name.clone().into();
+            if let Some(routes) = self.routes.as_ref() {
+                info["connect_urls"] = json!(routes.connect_urls())
+            }
+        }
+        if let Some(tls) = self.cfg.transports.tls.as_ref() {
+            info["tls_required"] = true.into();
+            if tls.requires_client_certificate() {
+                info["tls_verify"] = true.into()
+            }
+        }
+        if self.cfg.jetstream && !self.engines.is_empty() {
+            info["jetstream"] = true.into();
+        }
+        info
+    }
+    pub fn broadcast_discovery(&self) {
+        if self.cfg.cluster.is_none() {
+            return;
+        }
+        let info = self.info();
+        for (&id, c) in &self.clients {
+            if c.connected && c.opts.protocol == 1 && !c.ws && !c.mqtt {
+                let mut update = info.clone();
+                update["client_id"] = id.into();
+                update["client_ip"] = c.peer.ip().to_string().into();
+                c.send(format!("INFO {update}\r\n"));
+            }
+        }
+    }
+    fn client_info(&self, id: u64, client: &Client) -> Value {
+        let mut info = self.info();
+        info["client_id"] = id.into();
+        info["client_ip"] = client.peer.ip().to_string().into();
+        if client.ws {
+            info["host"] = client.local.ip().to_string().into();
+            info["port"] = client.local.port().into()
+        }
+        if client.ws {
+            let map = info.as_object_mut().unwrap();
+            map.remove("connect_urls");
+            map.remove("tls_required");
+            map.remove("tls_verify");
+            if client.tls {
+                info["tls_required"] = true.into();
+                info["tls_available"] = true.into();
+                if self
+                    .cfg
+                    .transports
+                    .ws
+                    .as_ref()
+                    .and_then(|w| w.2.tls.as_ref())
+                    .is_some_and(|t| t.requires_client_certificate())
+                {
+                    info["tls_verify"] = true.into()
+                }
+            }
+        }
+        info
+    }
+    pub fn register(&mut self, mut client: Client) -> Option<(u64, String)> {
+        if self.clients.len() >= self.cfg.max_clients {
+            return None;
+        }
+        self.total += 1;
+        let id = self.total;
+        let mut info = self.client_info(id, &client);
+        if self.cfg.auth.challenge {
+            client.nonce = URL_SAFE_NO_PAD.encode(rand::random::<[u8; 16]>());
+            info["nonce"] = client.nonce.clone().into()
+        }
+        self.clients.insert(id, client);
+        Some((id, format!("INFO {info}\r\n")))
+    }
+    pub fn remove(&mut self, id: u64) {
+        if let Some(mut c) = self.clients.remove(&id) {
+            if self.cfg.max_closed > 0 && c.connected {
+                while self.closed.len() >= self.cfg.max_closed {
+                    self.closed.pop_front();
+                }
+                let now = Utc::now();
+                let mut row = crate::monitor::connection(id, &c, now);
+                row["stop"] = json!(now);
+                row["reason"] = "Client Closed".into();
+                row["authorized_user"] = c.identity.name.clone().into();
+                self.closed.push_back(row)
+            }
+            c.clear(self.routes.as_ref())
+        }
+    }
+    pub fn reload(&mut self, cfg: Config) -> Result<(), String> {
+        if !self.cfg.reloadable(&cfg) {
+            return Err("configuration change requires restart".into());
+        }
+        let auth_changed = self.cfg.auth != cfg.auth;
+        if auth_changed {
+            // Revoke before switching policies; queued work must not survive a change
+            // of account ownership or a removal of credentials.
+            let ids: Vec<_> = self.clients.keys().copied().collect();
+            for id in ids {
+                let c = &self.clients[&id];
+                c.err("Authorization Violation");
+                c.stop.notify_one();
+                self.remove(id)
+            }
+            self.responses.clear()
+        }
+        for c in self.clients.values_mut() {
+            c.limit = cfg.max_pending
+        }
+        self.cfg = Arc::new(cfg);
+        self.last_reload = Utc::now();
+        Ok(())
+    }
+    pub fn connect(
+        &mut self,
+        id: u64,
+        mut opts: Connect,
+        identity: Option<Arc<Principal>>,
+        snapshot: &Config,
+    ) -> bool {
+        let Some(client) = self.clients.get_mut(&id) else {
+            return false;
+        };
+        let Some(identity) = identity.filter(|_| snapshot.auth == self.cfg.auth) else {
+            client.err("Authorization Violation");
+            return false;
+        };
+        if !(0..=1).contains(&opts.protocol) {
+            client.err("invalid client protocol");
+            return false;
+        }
+        opts.headers &= self.cfg.headers;
+        if opts.no_responders && !opts.headers {
+            client.err("no responders requires headers support");
+            return false;
+        }
+        opts.pass = String::new();
+        opts.auth_token = String::new();
+        opts.sig = String::new();
+        opts.jwt = String::new();
+        if client.connected {
+            client.clear(self.routes.as_ref())
+        }
+        client.opts = opts;
+        client.connected = true;
+        client.identity = identity;
+        client.ok();
+        true
+    }
+    pub fn handle(&mut self, id: u64, command: Command) -> bool {
+        let Some(client) = self.clients.get_mut(&id) else {
+            return false;
+        };
+        if !client.connected && self.cfg.requires_auth() {
+            client.err("Authorization Violation");
+            return false;
+        }
+        client.last = Utc::now();
+        match command {
+            Command::Connect(_) => return false, // only via connect() after credential checks
+            Command::Ping => {
+                client.send("PONG\r\n");
+                // A topology change may have occurred between registration
+                // and CONNECT, when protocol support was not known. Like Go,
+                // put the current account-aware INFO AFTER the first PONG.
+                if client.connected && !client.first_pong {
+                    client.first_pong = true;
+                    if client.opts.protocol >= 1 && !client.mqtt {
+                        let c = &self.clients[&id];
+                        let mut info = self.client_info(id, c);
+                        info["connect_info"] = true.into();
+                        info["remote_account"] = c.identity.account.clone().into();
+                        if self.cfg.sys.as_ref() == Some(&c.identity.account) {
+                            info["acc_is_sys"] = true.into();
+                        }
+                        c.send(format!("INFO {info}\r\n"));
+                    }
+                }
+            }
+            Command::Pong | Command::Ignore => {}
+            Command::Sub {
+                pattern,
+                queue,
+                sid,
+            } => {
+                if self.cfg.max_subs != 0 && client.subs.len() >= self.cfg.max_subs {
+                    client.err("maximum subscriptions exceeded");
+                    return true;
+                }
+                if !subject::valid(&pattern, false) {
+                    client.err("Invalid Subject");
+                    return true;
+                }
+                if self.cfg.max_tokens > 0 && pattern.split('.').count() > self.cfg.max_tokens {
+                    client.err(&format!(
+                        "Permissions Violation for Subscription to \"{pattern}\", too many tokens"
+                    ));
+                    return true;
+                }
+                if !client
+                    .identity
+                    .permissions
+                    .subscribe
+                    .allowed(&pattern, queue.as_deref())
+                {
+                    let detail = queue
+                        .as_ref()
+                        .map(|q| format!(" using queue \"{q}\""))
+                        .unwrap_or_default();
+                    client.err(&format!(
+                        "Permissions Violation for Subscription to \"{pattern}\"{detail}"
+                    ));
+                    return true;
+                }
+                if let std::collections::btree_map::Entry::Vacant(e) = client.subs.entry(sid) {
+                    if let Some(r) = self.routes.as_ref() {
+                        r.subscribe(&client.identity.account, &pattern, queue.as_deref())
+                    }
+                    e.insert(Subscription {
+                        pattern,
+                        queue,
+                        delivered: 0,
+                        max: 0,
+                    });
+                }
+                client.ok();
+            }
+            Command::Unsub { sid, max } => {
+                if let Some(s) = client.subs.get_mut(&sid) {
+                    let maximum = max.unwrap_or(0);
+                    if crate::delivery::keep_subscription(s.delivered, maximum, true) {
+                        s.max = maximum
+                    } else {
+                        client.remove_sub(&sid, self.routes.as_ref());
+                    }
+                }
+                client.ok();
+            }
+            Command::Pub(mut p) => {
+                if client.opts.pedantic && !subject::valid(&p.subject, true) {
+                    client.err("Invalid Publish Subject");
+                    return true;
+                }
+                if !client.allow_publish(&p.subject) {
+                    client.err(&format!(
+                        "Permissions Violation for Publish to \"{}\"",
+                        p.subject
+                    ));
+                    return true;
+                }
+                let acct = client.identity.account.clone();
+                let report = client.opts.no_responders;
+                client.ok();
+                for s in [
+                    &mut client.stats,
+                    &mut self.stats,
+                    self.account_stats.entry(acct.clone()).or_default(),
+                ] {
+                    s.in_msgs += 1;
+                    s.in_bytes += p.size() as u64
+                }
+                if let Some(mapping) = self
+                    .cfg
+                    .accounts
+                    .get(&acct)
+                    .and_then(|a| a.apply_mappings(&p.subject))
+                {
+                    p.subject = mapping
+                }
+                let sent = self.publish(id, &acct, &p);
+                if !sent && report {
+                    if let Some(reply) = p.reply.as_deref() {
+                        self.no_responders(id, reply, &p.subject)
+                    }
+                }
+            }
+        }
+        true
+    }
+    fn no_responders(&self, id: u64, reply: &str, subject: &str) {
+        let c = &self.clients[&id];
+        if let Some((sid, _)) = c
+            .subs
+            .iter()
+            .find(|(_, s)| s.queue.is_none() && subject::matches(&s.pattern, reply))
+        {
+            let headers = Bytes::from(format!("NATS/1.0 503\r\nNats-Subject: {subject}\r\n\r\n"));
+            c.send(
+                Publication {
+                    subject: reply.to_owned(),
+                    reply: None,
+                    headers,
+                    payload: Bytes::new(),
+                }
+                .encode(sid, true),
+            );
+        }
+    }
+    fn update_interest(clients: &BTreeMap<u64, Client>, account: &str, e: &mut Engine) {
+        e.update_interest(|subj| {
+            clients.values().any(|c| {
+                c.identity.account == account
+                    && c.subs.values().any(|s| {
+                        subject::matches(&s.pattern, subj)
+                            && !c
+                                .identity
+                                .permissions
+                                .subscribe
+                                .denied(subj, s.queue.as_deref())
+                    })
+            })
+        })
+    }
+    pub fn tick(&mut self) {
+        let now = Instant::now();
+        self.responses.retain(|_, r| r.expires > now);
+        let mut deliveries = Vec::new();
+        for (acct, e) in &mut self.engines {
+            Self::update_interest(&self.clients, acct, e);
+            let msgs = e.tick();
+            if !msgs.is_empty() {
+                deliveries.push((acct.clone(), msgs))
+            }
+        }
+        for (acct, msgs) in deliveries {
+            self.generated(&acct, msgs)
+        }
+    }
+    fn generated(&mut self, account: &str, msgs: Vec<Message>) {
+        for msg in msgs {
+            let p = Publication {
+                subject: msg.subject,
+                reply: msg.reply,
+                headers: msg.headers.into(),
+                payload: msg.payload.into(),
+            };
+            self.dispatch(0, account, &p, msg.original_subject.as_deref(), None);
+        }
+    }
+    fn publish(&mut self, id: u64, acct: &str, p: &Publication) -> bool {
+        if p.subject.starts_with("_R_.") {
+            if let Some(r) = self.responses.remove(&(acct.into(), p.subject.clone())) {
+                if r.expires > Instant::now() {
+                    let mut reply = p.clone();
+                    reply.subject = r.subject;
+                    return self.dispatch(0, &r.account, &reply, None, None);
+                }
+            }
+        }
+        let mut sent = self.dispatch(id, acct, p, None, None);
+        if p.subject.starts_with("$SYS.REQ.") {
+            if let Some(inbox) = p.reply.as_ref().filter(|s| subject::valid(s, true)) {
+                if let Some(result) = crate::system::answer(self, id, p) {
+                    let response = Publication {
+                        subject: inbox.clone(),
+                        reply: None,
+                        headers: Bytes::new(),
+                        payload: Bytes::from(result.to_string()),
+                    };
+                    self.dispatch(0, acct, &response, None, None);
+                    sent = true;
+                }
+            }
+        }
+        if let Some(e) = self.engines.get_mut(acct) {
+            Self::update_interest(&self.clients, acct, e);
+            let result = e.publish(&p.subject, p.reply.as_deref(), &p.headers, &p.payload);
+            sent |= result.handled;
+            self.generated(acct, result.messages);
+        }
+        let cfg = self.cfg.clone();
+        if let Some(a) = cfg.accounts.get(acct) {
+            for export in &a.streams {
+                if let Some(subject) =
+                    subject::transform(&export.source, &export.target, &p.subject)
+                {
+                    let mut out = p.clone();
+                    out.subject = subject;
+                    out.reply = None;
+                    sent |= self.dispatch(0, &export.account, &out, None, None);
+                }
+            }
+            for service in &a.services {
+                if let Some(subject) =
+                    subject::transform(&service.source, &service.target, &p.subject)
+                {
+                    let mut out = p.clone();
+                    out.subject = subject;
+                    if let Some(reply) = &p.reply {
+                        if self.responses.len() >= 65536 {
+                            continue;
+                        }
+                        let routed =
+                            format!("_R_.{}", URL_SAFE_NO_PAD.encode(rand::random::<[u8; 18]>()));
+                        self.responses.insert(
+                            (service.account.clone(), routed.clone()),
+                            Reply {
+                                account: acct.into(),
+                                subject: reply.clone(),
+                                expires: Instant::now() + Duration::from_secs(120),
+                            },
+                        );
+                        out.reply = Some(routed)
+                    }
+                    sent |= self.dispatch(0, &service.account, &out, None, None);
+                }
+            }
+        }
+        sent
+    }
+    pub fn inbound(&mut self, msg: Routed) {
+        if !self.cfg.accounts.contains_key(&msg.account) {
+            return;
+        }
+        let p = Publication {
+            subject: msg.subject,
+            reply: msg.reply,
+            headers: msg.headers,
+            payload: msg.payload,
+        };
+        self.dispatch(0, &msg.account, &p, None, Some(&msg.queues));
+    }
+    fn dispatch(
+        &mut self,
+        from: u64,
+        account: &str,
+        p: &Publication,
+        wire: Option<&str>,
+        remote: Option<&[String]>,
+    ) -> bool {
+        let mut groups: HashMap<String, Vec<(u64, String)>> = HashMap::new();
+        let mut recipients = Vec::new();
+        for (&cid, c) in &self.clients {
+            if c.identity.account != account || cid == from && !c.opts.echo {
+                continue;
+            }
+            for (sid, s) in &c.subs {
+                if !subject::matches(&s.pattern, &p.subject)
+                    || c.identity
+                        .permissions
+                        .subscribe
+                        .denied(&p.subject, s.queue.as_deref())
+                {
+                    continue;
+                }
+                let item = (cid, sid.clone());
+                if let Some(q) = s.queue.as_ref() {
+                    if remote.map_or(true, |which| which.contains(q)) {
+                        groups.entry(q.clone()).or_default().push(item)
+                    }
+                } else {
+                    recipients.push(item)
+                }
+            }
+        }
+        let mut sent = false;
+        if remote.is_none() {
+            if let Some(r) = &self.routes {
+                let count = groups
+                    .iter()
+                    .map(|(k, members)| (k.clone(), members.len()))
+                    .collect();
+                let (delivered, selected) = r.publish_weighted(
+                    Routed {
+                        account: account.into(),
+                        subject: p.subject.clone(),
+                        reply: p.reply.clone(),
+                        headers: p.headers.clone(),
+                        payload: p.payload.clone(),
+                        queues: Vec::new(),
+                    },
+                    &count,
+                );
+                sent |= delivered;
+                for group in selected {
+                    groups.remove(&group);
+                }
+            }
+        }
+        for (_, mut members) in groups {
+            let i = rand::random::<usize>() % members.len();
+            recipients.push(members.swap_remove(i))
+        }
+        let mut p = p.clone();
+        if let Some(w) = wire {
+            p.subject = w.to_owned()
+        }
+        for (id, sid) in recipients {
+            let c = self.clients.get_mut(&id).unwrap();
+            if c.send(p.encode(&sid, c.opts.headers)) {
+                sent = true;
+                if let Some(reply) = &p.reply {
+                    c.grant(reply)
+                }
+                let s = c.subs.get_mut(&sid).unwrap();
+                s.delivered = s.delivered.saturating_add(1);
+                if !crate::delivery::keep_subscription(s.delivered, s.max, false) {
+                    c.remove_sub(&sid, self.routes.as_ref());
+                }
+                let sz = p.payload.len() + if c.opts.headers { p.headers.len() } else { 0 };
+                for stats in [
+                    &mut c.stats,
+                    &mut self.stats,
+                    self.account_stats.entry(account.into()).or_default(),
+                ] {
+                    stats.out_msgs += 1;
+                    stats.out_bytes += sz as u64
+                }
+            } else {
+                self.slow += 1
+            }
+        }
+        sent
+    }
+}
+
+#[cfg(test)]
+mod lifetime {
+    #[test]
+    fn delivery_budget_boundaries() {
+        use crate::delivery::keep_subscription;
+        for delivered in (0..=255u64).chain([u64::MAX - 1, u64::MAX]) {
+            for maximum in (0..=255u64).chain([u64::MAX - 1, u64::MAX]) {
+                let remaining = maximum.saturating_sub(delivered);
+                assert_eq!(keep_subscription(delivered, maximum, true), remaining != 0);
+                assert_eq!(
+                    keep_subscription(delivered, maximum, false),
+                    maximum == 0 || remaining != 0
+                );
+            }
+        }
+    }
+}

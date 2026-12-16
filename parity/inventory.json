@@ -1,0 +1,4305 @@
+{
+  "cli_registrations": [
+    {
+      "kind": "BoolVar",
+      "line": 6503,
+      "name": "h",
+      "target": "showHelp"
+    },
+    {
+      "kind": "BoolVar",
+      "line": 6504,
+      "name": "help",
+      "target": "showHelp"
+    },
+    {
+      "kind": "IntVar",
+      "line": 6505,
+      "name": "port",
+      "target": "opts.Port"
+    },
+    {
+      "kind": "IntVar",
+      "line": 6506,
+      "name": "p",
+      "target": "opts.Port"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6507,
+      "name": "n",
+      "target": "opts.ServerName"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6508,
+      "name": "name",
+      "target": "opts.ServerName"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6509,
+      "name": "server_name",
+      "target": "opts.ServerName"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6510,
+      "name": "addr",
+      "target": "opts.Host"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6511,
+      "name": "a",
+      "target": "opts.Host"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6512,
+      "name": "net",
+      "target": "opts.Host"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6513,
+      "name": "client_advertise",
+      "target": "opts.ClientAdvertise"
+    },
+    {
+      "kind": "BoolVar",
+      "line": 6514,
+      "name": "D",
+      "target": "opts.Debug"
+    },
+    {
+      "kind": "BoolVar",
+      "line": 6515,
+      "name": "debug",
+      "target": "opts.Debug"
+    },
+    {
+      "kind": "BoolVar",
+      "line": 6516,
+      "name": "V",
+      "target": "opts.Trace"
+    },
+    {
+      "kind": "BoolVar",
+      "line": 6517,
+      "name": "VV",
+      "target": "trcAndVerboseTrc"
+    },
+    {
+      "kind": "BoolVar",
+      "line": 6518,
+      "name": "trace",
+      "target": "opts.Trace"
+    },
+    {
+      "kind": "BoolVar",
+      "line": 6519,
+      "name": "DV",
+      "target": "dbgAndTrace"
+    },
+    {
+      "kind": "BoolVar",
+      "line": 6520,
+      "name": "DVV",
+      "target": "dbgAndTrcAndVerboseTrc"
+    },
+    {
+      "kind": "BoolVar",
+      "line": 6521,
+      "name": "T",
+      "target": "opts.Logtime"
+    },
+    {
+      "kind": "BoolVar",
+      "line": 6522,
+      "name": "logtime",
+      "target": "opts.Logtime"
+    },
+    {
+      "kind": "BoolVar",
+      "line": 6523,
+      "name": "logtime_utc",
+      "target": "opts.LogtimeUTC"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6524,
+      "name": "user",
+      "target": "opts.Username"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6525,
+      "name": "pass",
+      "target": "opts.Password"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6526,
+      "name": "auth",
+      "target": "opts.Authorization"
+    },
+    {
+      "kind": "IntVar",
+      "line": 6527,
+      "name": "m",
+      "target": "opts.HTTPPort"
+    },
+    {
+      "kind": "IntVar",
+      "line": 6528,
+      "name": "http_port",
+      "target": "opts.HTTPPort"
+    },
+    {
+      "kind": "IntVar",
+      "line": 6529,
+      "name": "ms",
+      "target": "opts.HTTPSPort"
+    },
+    {
+      "kind": "IntVar",
+      "line": 6530,
+      "name": "https_port",
+      "target": "opts.HTTPSPort"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6531,
+      "name": "c",
+      "target": "configFile"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6532,
+      "name": "config",
+      "target": "configFile"
+    },
+    {
+      "kind": "BoolVar",
+      "line": 6533,
+      "name": "t",
+      "target": "opts.CheckConfig"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6534,
+      "name": "test_reload",
+      "target": "opts.CheckReloadTo"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6535,
+      "name": "sl",
+      "target": "signal"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6536,
+      "name": "signal",
+      "target": "signal"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6537,
+      "name": "P",
+      "target": "opts.PidFile"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6538,
+      "name": "pid",
+      "target": "opts.PidFile"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6539,
+      "name": "ports_file_dir",
+      "target": "opts.PortsFileDir"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6540,
+      "name": "l",
+      "target": "opts.LogFile"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6541,
+      "name": "log",
+      "target": "opts.LogFile"
+    },
+    {
+      "kind": "Int64Var",
+      "line": 6542,
+      "name": "log_size_limit",
+      "target": "opts.LogSizeLimit"
+    },
+    {
+      "kind": "BoolVar",
+      "line": 6543,
+      "name": "s",
+      "target": "opts.Syslog"
+    },
+    {
+      "kind": "BoolVar",
+      "line": 6544,
+      "name": "syslog",
+      "target": "opts.Syslog"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6545,
+      "name": "r",
+      "target": "opts.RemoteSyslog"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6546,
+      "name": "remote_syslog",
+      "target": "opts.RemoteSyslog"
+    },
+    {
+      "kind": "BoolVar",
+      "line": 6547,
+      "name": "version",
+      "target": "showVersion"
+    },
+    {
+      "kind": "BoolVar",
+      "line": 6548,
+      "name": "v",
+      "target": "showVersion"
+    },
+    {
+      "kind": "IntVar",
+      "line": 6549,
+      "name": "profile",
+      "target": "opts.ProfPort"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6550,
+      "name": "routes",
+      "target": "opts.RoutesStr"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6551,
+      "name": "cluster",
+      "target": "opts.Cluster.ListenStr"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6552,
+      "name": "cluster_listen",
+      "target": "opts.Cluster.ListenStr"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6553,
+      "name": "cluster_advertise",
+      "target": "opts.Cluster.Advertise"
+    },
+    {
+      "kind": "BoolVar",
+      "line": 6554,
+      "name": "no_advertise",
+      "target": "opts.Cluster.NoAdvertise"
+    },
+    {
+      "kind": "IntVar",
+      "line": 6555,
+      "name": "connect_retries",
+      "target": "opts.Cluster.ConnectRetries"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6556,
+      "name": "cluster_name",
+      "target": "opts.Cluster.Name"
+    },
+    {
+      "kind": "BoolVar",
+      "line": 6557,
+      "name": "help_tls",
+      "target": "showTLSHelp"
+    },
+    {
+      "kind": "BoolVar",
+      "line": 6558,
+      "name": "tls",
+      "target": "opts.TLS"
+    },
+    {
+      "kind": "BoolFunc",
+      "line": 6559,
+      "name": "tlsverify",
+      "target": null
+    },
+    {
+      "kind": "StringVar",
+      "line": 6571,
+      "name": "tlscert",
+      "target": "opts.TLSCert"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6572,
+      "name": "tlskey",
+      "target": "opts.TLSKey"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6573,
+      "name": "tlscacert",
+      "target": "opts.TLSCaCert"
+    },
+    {
+      "kind": "IntVar",
+      "line": 6574,
+      "name": "max_traced_msg_len",
+      "target": "opts.MaxTracedMsgLen"
+    },
+    {
+      "kind": "BoolVar",
+      "line": 6575,
+      "name": "js",
+      "target": "opts.JetStream"
+    },
+    {
+      "kind": "BoolVar",
+      "line": 6576,
+      "name": "jetstream",
+      "target": "opts.JetStream"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6577,
+      "name": "sd",
+      "target": "opts.StoreDir"
+    },
+    {
+      "kind": "StringVar",
+      "line": 6578,
+      "name": "store_dir",
+      "target": "opts.StoreDir"
+    }
+  ],
+  "config_top_level_cases": [
+    {
+      "line": 1198,
+      "names": [
+        "listen"
+      ]
+    },
+    {
+      "line": 1206,
+      "names": [
+        "client_advertise"
+      ]
+    },
+    {
+      "line": 1208,
+      "names": [
+        "port"
+      ]
+    },
+    {
+      "line": 1210,
+      "names": [
+        "server_name"
+      ]
+    },
+    {
+      "line": 1218,
+      "names": [
+        "host",
+        "net"
+      ]
+    },
+    {
+      "line": 1220,
+      "names": [
+        "debug"
+      ]
+    },
+    {
+      "line": 1223,
+      "names": [
+        "trace"
+      ]
+    },
+    {
+      "line": 1226,
+      "names": [
+        "trace_verbose"
+      ]
+    },
+    {
+      "line": 1231,
+      "names": [
+        "trace_headers"
+      ]
+    },
+    {
+      "line": 1236,
+      "names": [
+        "logtime"
+      ]
+    },
+    {
+      "line": 1239,
+      "names": [
+        "logtime_utc"
+      ]
+    },
+    {
+      "line": 1242,
+      "names": [
+        "mappings",
+        "maps"
+      ]
+    },
+    {
+      "line": 1250,
+      "names": [
+        "disable_sublist_cache",
+        "no_sublist_cache"
+      ]
+    },
+    {
+      "line": 1252,
+      "names": [
+        "accounts"
+      ]
+    },
+    {
+      "line": 1258,
+      "names": [
+        "default_sentinel"
+      ]
+    },
+    {
+      "line": 1260,
+      "names": [
+        "authorization"
+      ]
+    },
+    {
+      "line": 1325,
+      "names": [
+        "http"
+      ]
+    },
+    {
+      "line": 1334,
+      "names": [
+        "https"
+      ]
+    },
+    {
+      "line": 1343,
+      "names": [
+        "http_port",
+        "monitor_port"
+      ]
+    },
+    {
+      "line": 1345,
+      "names": [
+        "https_port"
+      ]
+    },
+    {
+      "line": 1347,
+      "names": [
+        "http_base_path"
+      ]
+    },
+    {
+      "line": 1349,
+      "names": [
+        "cluster"
+      ]
+    },
+    {
+      "line": 1355,
+      "names": [
+        "gateway"
+      ]
+    },
+    {
+      "line": 1360,
+      "names": [
+        "leaf",
+        "leafnodes"
+      ]
+    },
+    {
+      "line": 1366,
+      "names": [
+        "store_dir",
+        "storedir"
+      ]
+    },
+    {
+      "line": 1373,
+      "names": [
+        "jetstream"
+      ]
+    },
+    {
+      "line": 1379,
+      "names": [
+        "logfile",
+        "log_file"
+      ]
+    },
+    {
+      "line": 1381,
+      "names": [
+        "logfile_size_limit",
+        "log_size_limit"
+      ]
+    },
+    {
+      "line": 1383,
+      "names": [
+        "logfile_max_num",
+        "log_max_num"
+      ]
+    },
+    {
+      "line": 1385,
+      "names": [
+        "syslog"
+      ]
+    },
+    {
+      "line": 1388,
+      "names": [
+        "remote_syslog"
+      ]
+    },
+    {
+      "line": 1390,
+      "names": [
+        "pidfile",
+        "pid_file"
+      ]
+    },
+    {
+      "line": 1392,
+      "names": [
+        "ports_file_dir"
+      ]
+    },
+    {
+      "line": 1394,
+      "names": [
+        "prof_port"
+      ]
+    },
+    {
+      "line": 1396,
+      "names": [
+        "prof_block_rate"
+      ]
+    },
+    {
+      "line": 1398,
+      "names": [
+        "max_control_line"
+      ]
+    },
+    {
+      "line": 1405,
+      "names": [
+        "max_connect_line"
+      ]
+    },
+    {
+      "line": 1417,
+      "names": [
+        "allowed_algorithms"
+      ]
+    },
+    {
+      "line": 1432,
+      "names": [
+        "max_payload"
+      ]
+    },
+    {
+      "line": 1439,
+      "names": [
+        "max_pending"
+      ]
+    },
+    {
+      "line": 1441,
+      "names": [
+        "proxy_protocol"
+      ]
+    },
+    {
+      "line": 1443,
+      "names": [
+        "max_connections",
+        "max_conn"
+      ]
+    },
+    {
+      "line": 1447,
+      "names": [
+        "max_traced_msg_len"
+      ]
+    },
+    {
+      "line": 1449,
+      "names": [
+        "max_subscriptions",
+        "max_subs"
+      ]
+    },
+    {
+      "line": 1451,
+      "names": [
+        "max_sub_tokens",
+        "max_subscription_tokens"
+      ]
+    },
+    {
+      "line": 1463,
+      "names": [
+        "ping_interval"
+      ]
+    },
+    {
+      "line": 1465,
+      "names": [
+        "ping_max"
+      ]
+    },
+    {
+      "line": 1467,
+      "names": [
+        "tls"
+      ]
+    },
+    {
+      "line": 1488,
+      "names": [
+        "ocsp"
+      ]
+    },
+    {
+      "line": 1555,
+      "names": [
+        "allow_non_tls"
+      ]
+    },
+    {
+      "line": 1557,
+      "names": [
+        "write_deadline"
+      ]
+    },
+    {
+      "line": 1559,
+      "names": [
+        "write_timeout"
+      ]
+    },
+    {
+      "line": 1561,
+      "names": [
+        "lame_duck_duration"
+      ]
+    },
+    {
+      "line": 1574,
+      "names": [
+        "lame_duck_grace_period"
+      ]
+    },
+    {
+      "line": 1587,
+      "names": [
+        "operator",
+        "operators",
+        "roots",
+        "root",
+        "root_operators",
+        "root_operator"
+      ]
+    },
+    {
+      "line": 1650,
+      "names": [
+        "resolver",
+        "account_resolver",
+        "accounts_resolver"
+      ]
+    },
+    {
+      "line": 1787,
+      "names": [
+        "resolver_tls"
+      ]
+    },
+    {
+      "line": 1803,
+      "names": [
+        "resolver_preload"
+      ]
+    },
+    {
+      "line": 1833,
+      "names": [
+        "resolver_pinned_accounts"
+      ]
+    },
+    {
+      "line": 1860,
+      "names": [
+        "no_auth_user"
+      ]
+    },
+    {
+      "line": 1862,
+      "names": [
+        "system_account",
+        "system"
+      ]
+    },
+    {
+      "line": 1866,
+      "names": [
+        "no_system_account",
+        "no_system",
+        "no_sys_acc"
+      ]
+    },
+    {
+      "line": 1868,
+      "names": [
+        "no_header_support"
+      ]
+    },
+    {
+      "line": 1870,
+      "names": [
+        "trusted",
+        "trusted_keys"
+      ]
+    },
+    {
+      "line": 1900,
+      "names": [
+        "connect_error_reports"
+      ]
+    },
+    {
+      "line": 1902,
+      "names": [
+        "reconnect_error_reports"
+      ]
+    },
+    {
+      "line": 1904,
+      "names": [
+        "websocket",
+        "ws"
+      ]
+    },
+    {
+      "line": 1909,
+      "names": [
+        "mqtt"
+      ]
+    },
+    {
+      "line": 1914,
+      "names": [
+        "server_tags"
+      ]
+    },
+    {
+      "line": 1942,
+      "names": [
+        "server_metadata"
+      ]
+    },
+    {
+      "line": 1960,
+      "names": [
+        "feature_flags"
+      ]
+    },
+    {
+      "line": 1983,
+      "names": [
+        "default_js_domain"
+      ]
+    },
+    {
+      "line": 1995,
+      "names": [
+        "ocsp_cache"
+      ]
+    },
+    {
+      "line": 2023,
+      "names": [
+        "no_fast_producer_stall"
+      ]
+    },
+    {
+      "line": 2025,
+      "names": [
+        "max_closed_clients"
+      ]
+    },
+    {
+      "line": 2027,
+      "names": [
+        "proxies"
+      ]
+    }
+  ],
+  "counts": {
+    "cli_registered_names": 65,
+    "config_top_level_case_groups": 76,
+    "config_top_level_names": 101,
+    "go_test_declarations": 4800,
+    "go_test_files": 130,
+    "go_test_lines": 351803,
+    "js_api_literal_constants": 74,
+    "js_dispatch_pair_entries": 28,
+    "js_error_entries": 227,
+    "local_operational_probes": 83,
+    "monitor_registered_paths": 16,
+    "non_test_go_files": 128,
+    "non_test_go_lines": 158375
+  },
+  "gates": [
+    {
+      "additional_evidence_needed": "Full parser option matrix, delivery under backpressure, slow consumers, reconnect load.",
+      "anchors": [
+        {
+          "file": "server/parser.go",
+          "line": 140,
+          "symbol": "parse"
+        },
+        {
+          "file": "server/client.go",
+          "line": 2370,
+          "symbol": "processConnect"
+        },
+        {
+          "file": "server/client.go",
+          "line": 3145,
+          "symbol": "processSub"
+        },
+        {
+          "file": "server/client.go",
+          "line": 4593,
+          "symbol": "processInboundClientMsg"
+        },
+        {
+          "file": "test/proto_test.go",
+          "line": 34,
+          "symbol": "TestProtoBasics"
+        },
+        {
+          "file": "test/proto_test.go",
+          "line": 98,
+          "symbol": "TestQueueSub"
+        }
+      ],
+      "checks": [
+        "core.binary_and_empty",
+        "core.connect_null_options",
+        "core.echo_off",
+        "core.fragmented",
+        "core.greeting",
+        "core.header_downgrade",
+        "core.header_passthrough",
+        "core.inline_ping",
+        "core.no_responders",
+        "core.queues",
+        "core.request_reply",
+        "core.unsubscribe_total",
+        "core.verbose",
+        "core.wildcard_overlap"
+      ],
+      "scope": "Real TCP; negotiated INFO, null client options, partial writes, wildcard and queue fan-out, binary payloads, headers, echo, reply and no-responders.",
+      "suites": [
+        "core"
+      ],
+      "title": "Core client protocol"
+    },
+    {
+      "additional_evidence_needed": "Unexercised flags and aliases, nested options, full reload matrix, platform services, log rotation.",
+      "anchors": [
+        {
+          "file": "server/opts.go",
+          "line": 6489,
+          "symbol": "ConfigureOptions"
+        },
+        {
+          "file": "server/opts.go",
+          "line": 1192,
+          "symbol": "processConfigFileLine"
+        },
+        {
+          "file": "server/reload.go",
+          "line": 1943,
+          "symbol": "Reload"
+        },
+        {
+          "file": "server/reload_test.go",
+          "line": 133,
+          "symbol": "TestConfigReloadUnsupported"
+        }
+      ],
+      "checks": [
+        "cli.config_check",
+        "cli.config_unknown_key",
+        "cli.help_options",
+        "cli.pid_file",
+        "cli.ports_file",
+        "cli.reloadable",
+        "cli.restart_required",
+        "cli.version",
+        "config.include",
+        "config.precedence",
+        "config.reload_sighup",
+        "config.subject_mapping"
+      ],
+      "scope": "Selected CLI shape, config validation and digest, reload classification, live SIGHUP, include, flag precedence, subject mappings, PID/ports lifecycle.",
+      "suites": [
+        "cli",
+        "config"
+      ],
+      "title": "Process and configuration"
+    },
+    {
+      "additional_evidence_needed": "Operator/JWT resolver lifecycle, account limits, callouts, distributed revocation and service latency.",
+      "anchors": [
+        {
+          "file": "server/auth.go",
+          "line": 421,
+          "symbol": "checkAuthentication"
+        },
+        {
+          "file": "server/auth.go",
+          "line": 438,
+          "symbol": "isClientAuthorized"
+        },
+        {
+          "file": "server/opts.go",
+          "line": 3855,
+          "symbol": "parseAccounts"
+        },
+        {
+          "file": "server/opts.go",
+          "line": 4770,
+          "symbol": "parseAuthorization"
+        },
+        {
+          "file": "server/accounts_test.go",
+          "line": 307,
+          "symbol": "TestMultiAccountsIsolation"
+        }
+      ],
+      "checks": [
+        "accounts.isolation",
+        "accounts.service_import",
+        "accounts.stream_import",
+        "auth.permissions",
+        "auth.required",
+        "auth.token",
+        "auth.user_pass"
+      ],
+      "scope": "Synthetic user/token fixtures, required auth, subject permissions, account isolation and stream/service import routing.",
+      "suites": [
+        "auth",
+        "accounts"
+      ],
+      "title": "Identity and account boundaries"
+    },
+    {
+      "additional_evidence_needed": "Complete JSON schemas, sorted/query variants, profiler/runtime-specific output and live system events.",
+      "anchors": [
+        {
+          "file": "server/server.go",
+          "line": 3837,
+          "symbol": "StartMonitoring"
+        },
+        {
+          "file": "server/monitor.go",
+          "line": 2064,
+          "symbol": "HandleVarz"
+        },
+        {
+          "file": "server/monitor_test.go",
+          "line": 260,
+          "symbol": "TestMonitorVarzSubscriptionsResetProperly"
+        }
+      ],
+      "checks": [
+        "monitor.accountz",
+        "monitor.accstatz",
+        "monitor.connz",
+        "monitor.gatewayz",
+        "monitor.healthz",
+        "monitor.jsz",
+        "monitor.leafz",
+        "monitor.routez",
+        "monitor.subsz",
+        "monitor.varz"
+      ],
+      "scope": "Selected JSON fields for health, counters and subscriptions, and endpoint shapes on an idle node.",
+      "suites": [
+        "monitor"
+      ],
+      "title": "HTTP monitoring"
+    },
+    {
+      "additional_evidence_needed": "TLS policy variants and rotation, compressed WebSockets, long-lived MQTT sessions, wills, MQTT clusters.",
+      "anchors": [
+        {
+          "file": "server/opts.go",
+          "line": 5329,
+          "symbol": "parseTLS"
+        },
+        {
+          "file": "server/websocket.go",
+          "line": 1265,
+          "symbol": "startWebsocketServer"
+        },
+        {
+          "file": "server/mqtt.go",
+          "line": 807,
+          "symbol": "mqttParse"
+        },
+        {
+          "file": "server/websocket_test.go",
+          "line": 2243,
+          "symbol": "TestWSPubSub"
+        },
+        {
+          "file": "server/mqtt_test.go",
+          "line": 2723,
+          "symbol": "TestMQTTPublish"
+        }
+      ],
+      "checks": [
+        "mqtt.bridge_qos0",
+        "mqtt.bridge_qos1",
+        "mqtt.bridge_qos2",
+        "mqtt.retained",
+        "mqtt.subscribe",
+        "transport.tls_after_info",
+        "transport.tls_first",
+        "transport.websocket",
+        "transport.websocket_tls"
+      ],
+      "scope": "TLS after INFO and handshake-first; WebSocket and WSS upgrade plus binary traffic; MQTT 3.1.1 QoS 0/1/2 publication to NATS, subscription and retained delivery.",
+      "suites": [
+        "transport",
+        "mqtt"
+      ],
+      "title": "Alternate transports"
+    },
+    {
+      "additional_evidence_needed": "Route pools, compression, account pinning, mesh discovery, queue redistribution, reconnection storms.",
+      "anchors": [
+        {
+          "file": "server/route.go",
+          "line": 1973,
+          "symbol": "createRoute"
+        },
+        {
+          "file": "server/leafnode.go",
+          "line": 1367,
+          "symbol": "createLeafNode"
+        },
+        {
+          "file": "server/gateway.go",
+          "line": 785,
+          "symbol": "createGateway"
+        },
+        {
+          "file": "server/routes_test.go",
+          "line": 217,
+          "symbol": "TestServerRoutesWithClients"
+        },
+        {
+          "file": "server/gateway_test.go",
+          "line": 399,
+          "symbol": "TestGatewayBasic"
+        }
+      ],
+      "checks": [
+        "mixed.gateway_dialer",
+        "mixed.gateway_listener",
+        "mixed.leaf_dialer",
+        "mixed.leaf_listener",
+        "mixed.route_dialer",
+        "mixed.route_listener",
+        "topology.gateway",
+        "topology.leaf",
+        "topology.route"
+      ],
+      "scope": "Two-way ordered HPUB over isolated route, leaf and gateway pairs, both native and Go listening or dialing the candidate.",
+      "suites": [
+        "topology",
+        "mixed"
+      ],
+      "title": "Server-to-server topology"
+    },
+    {
+      "additional_evidence_needed": "Every API variant and error, flow control, heartbeats, retention policies, mirrors/sources, republish, KV/object store workflows and advanced batching.",
+      "anchors": [
+        {
+          "file": "server/jetstream_api.go",
+          "line": 1542,
+          "symbol": "jsStreamCreateRequest"
+        },
+        {
+          "file": "server/consumer.go",
+          "line": 4714,
+          "symbol": "processNextMsgReq"
+        },
+        {
+          "file": "server/consumer.go",
+          "line": 3866,
+          "symbol": "processAckMsg"
+        },
+        {
+          "file": "server/memstore.go",
+          "line": 408,
+          "symbol": "StoreMsg"
+        },
+        {
+          "file": "server/jetstream_test.go",
+          "line": 482,
+          "symbol": "TestJetStreamPubAck"
+        }
+      ],
+      "checks": [
+        "js.account_info",
+        "js.delete_purge",
+        "js.duplicate_ids",
+        "js.durable_lifecycle",
+        "js.expected_sequence",
+        "js.max_msgs",
+        "js.negative_ack",
+        "js.publish_read",
+        "js.pull_ack",
+        "js.pull_empty",
+        "js.pull_filter",
+        "js.push_ack",
+        "js.stream_lifecycle",
+        "js.subject_limits",
+        "js.subject_overlap"
+      ],
+      "scope": "Account info, stream lifecycle, overlap/errors, sequence expectations, deduplication, limits, purge, durable filters, pull and push, +ACK and -NAK.",
+      "suites": [
+        "js"
+      ],
+      "title": "JetStream API and delivery"
+    },
+    {
+      "additional_evidence_needed": "All block/index versions, encryption, compression, snapshots, crash recovery, disk-full behavior and larger migration histories.",
+      "anchors": [
+        {
+          "file": "server/filestore.go",
+          "line": 408,
+          "symbol": "newFileStore"
+        },
+        {
+          "file": "server/filestore.go",
+          "line": 5794,
+          "symbol": "StoreMsg"
+        },
+        {
+          "file": "server/filestore.go",
+          "line": 9770,
+          "symbol": "LoadMsg"
+        },
+        {
+          "file": "server/filestore_test.go",
+          "line": 183,
+          "symbol": "TestFileStoreBasicWriteMsgsAndRestore"
+        }
+      ],
+      "checks": [
+        "interop.reads_go_durable",
+        "interop.reads_go_store",
+        "interop.writes_go_durable",
+        "interop.writes_go_store",
+        "storage.durable_restart",
+        "storage.self_restart"
+      ],
+      "scope": "Clean process restart on the same directory; binary message data, next sequence and durable ACK floor, including Go-to-candidate and candidate-to-Go handoff.",
+      "suites": [
+        "storage",
+        "interop"
+      ],
+      "title": "Local and cross-version storage"
+    },
+    {
+      "additional_evidence_needed": "Mixed-version quorum, partitions, minority behavior, snapshot catch-up, placement and membership changes.",
+      "anchors": [
+        {
+          "file": "server/raft.go",
+          "line": 732,
+          "symbol": "startRaftNode"
+        },
+        {
+          "file": "server/jetstream_cluster.go",
+          "line": 4059,
+          "symbol": "createRaftGroup"
+        },
+        {
+          "file": "server/jetstream_cluster_1_test.go",
+          "line": 74,
+          "symbol": "TestJetStreamClusterLeader"
+        },
+        {
+          "file": "server/raft_test.go",
+          "line": 39,
+          "symbol": "TestNRGSimple"
+        }
+      ],
+      "checks": [
+        "replicas.failover"
+      ],
+      "scope": "Real three-replica file stream, confirmed current followers, stop the leader, elect a different leader, read the pre-handoff write and commit the next write.",
+      "suites": [
+        "replicas"
+      ],
+      "title": "Replication"
+    },
+    {
+      "additional_evidence_needed": "Go embedding API is not a Rust source-compatible interface. Define and test the library contract, platform adapters, resource and performance targets separately.",
+      "anchors": [
+        {
+          "file": "server/server.go",
+          "line": 756,
+          "symbol": "NewServer"
+        },
+        {
+          "file": "server/server.go",
+          "line": 3699,
+          "symbol": "InProcessConn"
+        },
+        {
+          "file": "server/service.go",
+          "line": 20,
+          "symbol": "Run"
+        }
+      ],
+      "checks": [],
+      "scope": "None. These checks execute processes rather than testing an embedded library API.",
+      "suites": [],
+      "title": "Embedding and portability"
+    }
+  ],
+  "go_files": {
+    "conf/fuzz.go": {
+      "lines": 24,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "conf/lex.go": {
+      "lines": 1321,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "conf/lex_test.go": {
+      "lines": 1676,
+      "test_declarations": 66,
+      "test_file": true
+    },
+    "conf/parse.go": {
+      "lines": 514,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "conf/parse_test.go": {
+      "lines": 1060,
+      "test_declarations": 29,
+      "test_file": true
+    },
+    "internal/antithesis/noop.go": {
+      "lines": 27,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "internal/antithesis/test_assert.go": {
+      "lines": 111,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "internal/ldap/dn.go": {
+      "lines": 305,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "internal/ldap/dn_test.go": {
+      "lines": 225,
+      "test_declarations": 5,
+      "test_file": true
+    },
+    "internal/ocsp/ocsp.go": {
+      "lines": 276,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "internal/testhelper/logging.go": {
+      "lines": 127,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "logger/log.go": {
+      "lines": 405,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "logger/log_test.go": {
+      "lines": 327,
+      "test_declarations": 10,
+      "test_file": true
+    },
+    "logger/syslog.go": {
+      "lines": 132,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "logger/syslog_test.go": {
+      "lines": 237,
+      "test_declarations": 13,
+      "test_file": true
+    },
+    "logger/syslog_windows.go": {
+      "lines": 112,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "logger/syslog_windows_test.go": {
+      "lines": 140,
+      "test_declarations": 4,
+      "test_file": true
+    },
+    "main.go": {
+      "lines": 146,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/accounts.go": {
+      "lines": 5564,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/accounts_test.go": {
+      "lines": 4963,
+      "test_declarations": 81,
+      "test_file": true
+    },
+    "server/archive/archive.go": {
+      "lines": 356,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/archive/archive_test.go": {
+      "lines": 244,
+      "test_declarations": 7,
+      "test_file": true
+    },
+    "server/ats/ats.go": {
+      "lines": 97,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/ats/ats_test.go": {
+      "lines": 97,
+      "test_declarations": 3,
+      "test_file": true
+    },
+    "server/auth.go": {
+      "lines": 1980,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/auth_callout.go": {
+      "lines": 689,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/auth_callout_test.go": {
+      "lines": 6441,
+      "test_declarations": 77,
+      "test_file": true
+    },
+    "server/auth_test.go": {
+      "lines": 1246,
+      "test_declarations": 23,
+      "test_file": true
+    },
+    "server/avl/norace_test.go": {
+      "lines": 211,
+      "test_declarations": 3,
+      "test_file": true
+    },
+    "server/avl/seqset.go": {
+      "lines": 789,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/avl/seqset_test.go": {
+      "lines": 612,
+      "test_declarations": 19,
+      "test_file": true
+    },
+    "server/benchmark_publish_test.go": {
+      "lines": 185,
+      "test_declarations": 0,
+      "test_file": true
+    },
+    "server/certidp/certidp.go": {
+      "lines": 312,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/certidp/certidp_test.go": {
+      "lines": 56,
+      "test_declarations": 1,
+      "test_file": true
+    },
+    "server/certidp/messages.go": {
+      "lines": 106,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/certidp/ocsp_responder.go": {
+      "lines": 92,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/certidp/ocsp_responder_test.go": {
+      "lines": 29,
+      "test_declarations": 1,
+      "test_file": true
+    },
+    "server/certstore/certstore.go": {
+      "lines": 104,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/certstore/certstore_other.go": {
+      "lines": 45,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/certstore/certstore_windows.go": {
+      "lines": 965,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/certstore/errors.go": {
+      "lines": 79,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/certstore_windows_test.go": {
+      "lines": 350,
+      "test_declarations": 4,
+      "test_file": true
+    },
+    "server/ciphersuites.go": {
+      "lines": 79,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/client.go": {
+      "lines": 7433,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/client_proxyproto.go": {
+      "lines": 415,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/client_proxyproto_test.go": {
+      "lines": 925,
+      "test_declarations": 31,
+      "test_file": true
+    },
+    "server/client_test.go": {
+      "lines": 5577,
+      "test_declarations": 115,
+      "test_file": true
+    },
+    "server/closed_conns_test.go": {
+      "lines": 270,
+      "test_declarations": 7,
+      "test_file": true
+    },
+    "server/config_check_test.go": {
+      "lines": 2636,
+      "test_declarations": 3,
+      "test_file": true
+    },
+    "server/const.go": {
+      "lines": 256,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/consumer.go": {
+      "lines": 7536,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/core_benchmarks_test.go": {
+      "lines": 607,
+      "test_declarations": 0,
+      "test_file": true
+    },
+    "server/cron.go": {
+      "lines": 327,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/dios.go": {
+      "lines": 85,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/dirstore.go": {
+      "lines": 1031,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/dirstore_test.go": {
+      "lines": 1613,
+      "test_declarations": 29,
+      "test_file": true
+    },
+    "server/disk_avail.go": {
+      "lines": 37,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/disk_avail_netbsd.go": {
+      "lines": 21,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/disk_avail_openbsd.go": {
+      "lines": 37,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/disk_avail_solaris.go": {
+      "lines": 38,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/disk_avail_wasm.go": {
+      "lines": 20,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/disk_avail_windows.go": {
+      "lines": 21,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/elastic/elastic.go": {
+      "lines": 60,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/errors.go": {
+      "lines": 420,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/errors_gen.go": {
+      "lines": 238,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/errors_test.go": {
+      "lines": 74,
+      "test_declarations": 2,
+      "test_file": true
+    },
+    "server/events.go": {
+      "lines": 3510,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/events_test.go": {
+      "lines": 4408,
+      "test_declarations": 56,
+      "test_file": true
+    },
+    "server/feature_flags.go": {
+      "lines": 172,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/feature_flags_test.go": {
+      "lines": 69,
+      "test_declarations": 3,
+      "test_file": true
+    },
+    "server/filestore.go": {
+      "lines": 15293,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/filestore_test.go": {
+      "lines": 19840,
+      "test_declarations": 335,
+      "test_file": true
+    },
+    "server/gateway.go": {
+      "lines": 3419,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/gateway_test.go": {
+      "lines": 8176,
+      "test_declarations": 98,
+      "test_file": true
+    },
+    "server/gsl/gsl.go": {
+      "lines": 566,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/gsl/gsl_test.go": {
+      "lines": 489,
+      "test_declarations": 23,
+      "test_file": true
+    },
+    "server/ipqueue.go": {
+      "lines": 334,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/ipqueue_test.go": {
+      "lines": 735,
+      "test_declarations": 10,
+      "test_file": true
+    },
+    "server/jetstream.go": {
+      "lines": 3115,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/jetstream_api.go": {
+      "lines": 6052,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/jetstream_batching.go": {
+      "lines": 1156,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/jetstream_batching_test.go": {
+      "lines": 6368,
+      "test_declarations": 67,
+      "test_file": true
+    },
+    "server/jetstream_benchmark_test.go": {
+      "lines": 2494,
+      "test_declarations": 0,
+      "test_file": true
+    },
+    "server/jetstream_cluster.go": {
+      "lines": 15329,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/jetstream_cluster_1_test.go": {
+      "lines": 17543,
+      "test_declarations": 219,
+      "test_file": true
+    },
+    "server/jetstream_cluster_2_test.go": {
+      "lines": 11579,
+      "test_declarations": 159,
+      "test_file": true
+    },
+    "server/jetstream_cluster_3_test.go": {
+      "lines": 16330,
+      "test_declarations": 198,
+      "test_file": true
+    },
+    "server/jetstream_cluster_4_test.go": {
+      "lines": 13522,
+      "test_declarations": 174,
+      "test_file": true
+    },
+    "server/jetstream_cluster_long_test.go": {
+      "lines": 1193,
+      "test_declarations": 7,
+      "test_file": true
+    },
+    "server/jetstream_consumer_test.go": {
+      "lines": 15541,
+      "test_declarations": 226,
+      "test_file": true
+    },
+    "server/jetstream_errors.go": {
+      "lines": 102,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/jetstream_errors_generated.go": {
+      "lines": 3518,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/jetstream_errors_test.go": {
+      "lines": 83,
+      "test_declarations": 4,
+      "test_file": true
+    },
+    "server/jetstream_events.go": {
+      "lines": 383,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/jetstream_helpers_test.go": {
+      "lines": 2593,
+      "test_declarations": 0,
+      "test_file": true
+    },
+    "server/jetstream_jwt_test.go": {
+      "lines": 2528,
+      "test_declarations": 21,
+      "test_file": true
+    },
+    "server/jetstream_leafnode_test.go": {
+      "lines": 2199,
+      "test_declarations": 17,
+      "test_file": true
+    },
+    "server/jetstream_meta_benchmark_test.go": {
+      "lines": 350,
+      "test_declarations": 0,
+      "test_file": true
+    },
+    "server/jetstream_sourcing_scaling_test.go": {
+      "lines": 283,
+      "test_declarations": 1,
+      "test_file": true
+    },
+    "server/jetstream_super_cluster_test.go": {
+      "lines": 6992,
+      "test_declarations": 64,
+      "test_file": true
+    },
+    "server/jetstream_test.go": {
+      "lines": 29961,
+      "test_declarations": 423,
+      "test_file": true
+    },
+    "server/jetstream_tpm_test.go": {
+      "lines": 248,
+      "test_declarations": 5,
+      "test_file": true
+    },
+    "server/jetstream_versioning.go": {
+      "lines": 310,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/jetstream_versioning_test.go": {
+      "lines": 808,
+      "test_declarations": 20,
+      "test_file": true
+    },
+    "server/jwt.go": {
+      "lines": 517,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/jwt_test.go": {
+      "lines": 12538,
+      "test_declarations": 145,
+      "test_file": true
+    },
+    "server/leafnode.go": {
+      "lines": 4044,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/leafnode_proxy_test.go": {
+      "lines": 1410,
+      "test_declarations": 18,
+      "test_file": true
+    },
+    "server/leafnode_test.go": {
+      "lines": 15547,
+      "test_declarations": 179,
+      "test_file": true
+    },
+    "server/log.go": {
+      "lines": 298,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/log_test.go": {
+      "lines": 536,
+      "test_declarations": 7,
+      "test_file": true
+    },
+    "server/memstore.go": {
+      "lines": 3182,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/memstore_test.go": {
+      "lines": 1984,
+      "test_declarations": 45,
+      "test_file": true
+    },
+    "server/monitor.go": {
+      "lines": 4511,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/monitor_sort_opts.go": {
+      "lines": 217,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/monitor_test.go": {
+      "lines": 7689,
+      "test_declarations": 121,
+      "test_file": true
+    },
+    "server/mqtt.go": {
+      "lines": 6916,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/mqtt_ex_bench_test.go": {
+      "lines": 358,
+      "test_declarations": 0,
+      "test_file": true
+    },
+    "server/mqtt_ex_test_test.go": {
+      "lines": 382,
+      "test_declarations": 2,
+      "test_file": true
+    },
+    "server/mqtt_test.go": {
+      "lines": 11956,
+      "test_declarations": 168,
+      "test_file": true
+    },
+    "server/msgtrace.go": {
+      "lines": 903,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/msgtrace_test.go": {
+      "lines": 6807,
+      "test_declarations": 42,
+      "test_file": true
+    },
+    "server/nkey.go": {
+      "lines": 47,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/nkey_test.go": {
+      "lines": 303,
+      "test_declarations": 5,
+      "test_file": true
+    },
+    "server/norace_1_test.go": {
+      "lines": 8541,
+      "test_declarations": 100,
+      "test_file": true
+    },
+    "server/norace_2_test.go": {
+      "lines": 4068,
+      "test_declarations": 45,
+      "test_file": true
+    },
+    "server/ocsp.go": {
+      "lines": 1012,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/ocsp_peer.go": {
+      "lines": 405,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/ocsp_responsecache.go": {
+      "lines": 636,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/opts.go": {
+      "lines": 7003,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/opts_test.go": {
+      "lines": 4848,
+      "test_declarations": 92,
+      "test_file": true
+    },
+    "server/parser.go": {
+      "lines": 1370,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/parser_fuzz_test.go": {
+      "lines": 98,
+      "test_declarations": 0,
+      "test_file": true
+    },
+    "server/parser_test.go": {
+      "lines": 1116,
+      "test_declarations": 24,
+      "test_file": true
+    },
+    "server/ping_test.go": {
+      "lines": 68,
+      "test_declarations": 1,
+      "test_file": true
+    },
+    "server/proto.go": {
+      "lines": 275,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/pse/pse_darwin.go": {
+      "lines": 86,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/pse/pse_dragonfly.go": {
+      "lines": 36,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/pse/pse_freebsd_cgo.go": {
+      "lines": 85,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/pse/pse_freebsd_sysctl.go": {
+      "lines": 125,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/pse/pse_linux.go": {
+      "lines": 128,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/pse/pse_netbsd.go": {
+      "lines": 36,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/pse/pse_openbsd.go": {
+      "lines": 36,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/pse/pse_rumprun.go": {
+      "lines": 25,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/pse/pse_solaris.go": {
+      "lines": 45,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/pse/pse_test.go": {
+      "lines": 78,
+      "test_declarations": 2,
+      "test_file": true
+    },
+    "server/pse/pse_wasm.go": {
+      "lines": 25,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/pse/pse_windows.go": {
+      "lines": 317,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/pse/pse_windows_test.go": {
+      "lines": 166,
+      "test_declarations": 3,
+      "test_file": true
+    },
+    "server/pse/pse_zos.go": {
+      "lines": 25,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/raft.go": {
+      "lines": 6671,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/raft_benchmark_test.go": {
+      "lines": 124,
+      "test_declarations": 0,
+      "test_file": true
+    },
+    "server/raft_chain_of_blocks_helpers_test.go": {
+      "lines": 378,
+      "test_declarations": 0,
+      "test_file": true
+    },
+    "server/raft_helpers_test.go": {
+      "lines": 516,
+      "test_declarations": 0,
+      "test_file": true
+    },
+    "server/raft_test.go": {
+      "lines": 11526,
+      "test_declarations": 212,
+      "test_file": true
+    },
+    "server/raft_transport.go": {
+      "lines": 114,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/raft_transport_helpers_test.go": {
+      "lines": 178,
+      "test_declarations": 0,
+      "test_file": true
+    },
+    "server/rate_counter.go": {
+      "lines": 65,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/rate_counter_test.go": {
+      "lines": 52,
+      "test_declarations": 1,
+      "test_file": true
+    },
+    "server/reload.go": {
+      "lines": 3750,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/reload_test.go": {
+      "lines": 10674,
+      "test_declarations": 119,
+      "test_file": true
+    },
+    "server/ring.go": {
+      "lines": 93,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/ring_test.go": {
+      "lines": 76,
+      "test_declarations": 2,
+      "test_file": true
+    },
+    "server/route.go": {
+      "lines": 3390,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/routes_test.go": {
+      "lines": 6085,
+      "test_declarations": 82,
+      "test_file": true
+    },
+    "server/scheduler.go": {
+      "lines": 397,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/sdm.go": {
+      "lines": 80,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/sendq.go": {
+      "lines": 118,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/server.go": {
+      "lines": 5651,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/server_fuzz_test.go": {
+      "lines": 410,
+      "test_declarations": 0,
+      "test_file": true
+    },
+    "server/server_test.go": {
+      "lines": 2686,
+      "test_declarations": 47,
+      "test_file": true
+    },
+    "server/service.go": {
+      "lines": 28,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/service_test.go": {
+      "lines": 52,
+      "test_declarations": 1,
+      "test_file": true
+    },
+    "server/service_windows.go": {
+      "lines": 146,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/service_windows_test.go": {
+      "lines": 179,
+      "test_declarations": 2,
+      "test_file": true
+    },
+    "server/signal.go": {
+      "lines": 226,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/signal_test.go": {
+      "lines": 532,
+      "test_declarations": 20,
+      "test_file": true
+    },
+    "server/signal_wasm.go": {
+      "lines": 30,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/signal_windows.go": {
+      "lines": 110,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/split_test.go": {
+      "lines": 570,
+      "test_declarations": 12,
+      "test_file": true
+    },
+    "server/store.go": {
+      "lines": 919,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/store_test.go": {
+      "lines": 2064,
+      "test_declarations": 35,
+      "test_file": true
+    },
+    "server/stream.go": {
+      "lines": 9911,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/stream_backup.go": {
+      "lines": 595,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/stree/dump.go": {
+      "lines": 70,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/stree/helper_test.go": {
+      "lines": 62,
+      "test_declarations": 0,
+      "test_file": true
+    },
+    "server/stree/leaf.go": {
+      "lines": 46,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/stree/node.go": {
+      "lines": 47,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/stree/node10.go": {
+      "lines": 107,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/stree/node16.go": {
+      "lines": 105,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/stree/node256.go": {
+      "lines": 80,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/stree/node4.go": {
+      "lines": 100,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/stree/node48.go": {
+      "lines": 111,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/stree/parts.go": {
+      "lines": 169,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/stree/stree.go": {
+      "lines": 552,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/stree/stree_test.go": {
+      "lines": 2286,
+      "test_declarations": 61,
+      "test_file": true
+    },
+    "server/stree/util.go": {
+      "lines": 47,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/subject_fuzz_test.go": {
+      "lines": 71,
+      "test_declarations": 0,
+      "test_file": true
+    },
+    "server/subject_transform.go": {
+      "lines": 911,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/subject_transform_test.go": {
+      "lines": 381,
+      "test_declarations": 7,
+      "test_file": true
+    },
+    "server/sublist.go": {
+      "lines": 1897,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/sublist_test.go": {
+      "lines": 2642,
+      "test_declarations": 71,
+      "test_file": true
+    },
+    "server/sysmem/mem_bsd.go": {
+      "lines": 20,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/sysmem/mem_darwin.go": {
+      "lines": 20,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/sysmem/mem_linux.go": {
+      "lines": 27,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/sysmem/mem_solaris.go": {
+      "lines": 37,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/sysmem/mem_wasm.go": {
+      "lines": 21,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/sysmem/mem_windows.go": {
+      "lines": 51,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/sysmem/mem_zos.go": {
+      "lines": 21,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/sysmem/sysctl.go": {
+      "lines": 33,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/test_test.go": {
+      "lines": 402,
+      "test_declarations": 0,
+      "test_file": true
+    },
+    "server/thw/helper_test.go": {
+      "lines": 57,
+      "test_declarations": 0,
+      "test_file": true
+    },
+    "server/thw/thw.go": {
+      "lines": 244,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/thw/thw_test.go": {
+      "lines": 387,
+      "test_declarations": 9,
+      "test_file": true
+    },
+    "server/tpm/js_ek_tpm_other.go": {
+      "lines": 23,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/tpm/js_ek_tpm_test.go": {
+      "lines": 80,
+      "test_declarations": 2,
+      "test_file": true
+    },
+    "server/tpm/js_ek_tpm_windows.go": {
+      "lines": 281,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/trust_test.go": {
+      "lines": 119,
+      "test_declarations": 3,
+      "test_file": true
+    },
+    "server/util.go": {
+      "lines": 416,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/util_test.go": {
+      "lines": 311,
+      "test_declarations": 7,
+      "test_file": true
+    },
+    "server/websocket.go": {
+      "lines": 1687,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "server/websocket_test.go": {
+      "lines": 5496,
+      "test_declarations": 73,
+      "test_file": true
+    },
+    "test/accounts_cycles_test.go": {
+      "lines": 663,
+      "test_declarations": 16,
+      "test_file": true
+    },
+    "test/auth_test.go": {
+      "lines": 236,
+      "test_declarations": 13,
+      "test_file": true
+    },
+    "test/bench_test.go": {
+      "lines": 1569,
+      "test_declarations": 0,
+      "test_file": true
+    },
+    "test/client_auth_test.go": {
+      "lines": 573,
+      "test_declarations": 4,
+      "test_file": true
+    },
+    "test/client_cluster_test.go": {
+      "lines": 467,
+      "test_declarations": 5,
+      "test_file": true
+    },
+    "test/cluster_test.go": {
+      "lines": 684,
+      "test_declarations": 12,
+      "test_file": true
+    },
+    "test/cluster_tls_test.go": {
+      "lines": 175,
+      "test_declarations": 3,
+      "test_file": true
+    },
+    "test/fanout_test.go": {
+      "lines": 129,
+      "test_declarations": 2,
+      "test_file": true
+    },
+    "test/gateway_test.go": {
+      "lines": 839,
+      "test_declarations": 12,
+      "test_file": true
+    },
+    "test/gosrv_test.go": {
+      "lines": 65,
+      "test_declarations": 3,
+      "test_file": true
+    },
+    "test/leafnode_test.go": {
+      "lines": 4552,
+      "test_declarations": 64,
+      "test_file": true
+    },
+    "test/log_test.go": {
+      "lines": 132,
+      "test_declarations": 1,
+      "test_file": true
+    },
+    "test/maxpayload_test.go": {
+      "lines": 158,
+      "test_declarations": 3,
+      "test_file": true
+    },
+    "test/monitor_test.go": {
+      "lines": 884,
+      "test_declarations": 15,
+      "test_file": true
+    },
+    "test/new_routes_test.go": {
+      "lines": 2128,
+      "test_declarations": 31,
+      "test_file": true
+    },
+    "test/norace_test.go": {
+      "lines": 706,
+      "test_declarations": 7,
+      "test_file": true
+    },
+    "test/ocsp_peer_test.go": {
+      "lines": 3185,
+      "test_declarations": 24,
+      "test_file": true
+    },
+    "test/ocsp_test.go": {
+      "lines": 4387,
+      "test_declarations": 27,
+      "test_file": true
+    },
+    "test/operator_test.go": {
+      "lines": 685,
+      "test_declarations": 12,
+      "test_file": true
+    },
+    "test/opts_test.go": {
+      "lines": 45,
+      "test_declarations": 2,
+      "test_file": true
+    },
+    "test/pedantic_test.go": {
+      "lines": 109,
+      "test_declarations": 2,
+      "test_file": true
+    },
+    "test/pid_test.go": {
+      "lines": 45,
+      "test_declarations": 1,
+      "test_file": true
+    },
+    "test/ping_test.go": {
+      "lines": 231,
+      "test_declarations": 4,
+      "test_file": true
+    },
+    "test/port_test.go": {
+      "lines": 52,
+      "test_declarations": 1,
+      "test_file": true
+    },
+    "test/ports_test.go": {
+      "lines": 208,
+      "test_declarations": 2,
+      "test_file": true
+    },
+    "test/proto_test.go": {
+      "lines": 321,
+      "test_declarations": 12,
+      "test_file": true
+    },
+    "test/route_discovery_test.go": {
+      "lines": 682,
+      "test_declarations": 9,
+      "test_file": true
+    },
+    "test/routes_test.go": {
+      "lines": 1174,
+      "test_declarations": 18,
+      "test_file": true
+    },
+    "test/service_latency_test.go": {
+      "lines": 2026,
+      "test_declarations": 21,
+      "test_file": true
+    },
+    "test/services_test.go": {
+      "lines": 616,
+      "test_declarations": 8,
+      "test_file": true
+    },
+    "test/system_services_test.go": {
+      "lines": 355,
+      "test_declarations": 5,
+      "test_file": true
+    },
+    "test/test.go": {
+      "lines": 662,
+      "test_declarations": 0,
+      "test_file": false
+    },
+    "test/test_test.go": {
+      "lines": 164,
+      "test_declarations": 1,
+      "test_file": true
+    },
+    "test/tls_test.go": {
+      "lines": 2138,
+      "test_declarations": 27,
+      "test_file": true
+    },
+    "test/user_authorization_test.go": {
+      "lines": 316,
+      "test_declarations": 2,
+      "test_file": true
+    },
+    "test/verbose_test.go": {
+      "lines": 82,
+      "test_declarations": 3,
+      "test_file": true
+    }
+  },
+  "js_api_literal_constants": {
+    "JSApiAccountInfo": {
+      "line": 50,
+      "subject": "$JS.API.INFO"
+    },
+    "JSApiAccountPurge": {
+      "line": 238,
+      "subject": "$JS.API.ACCOUNT.PURGE.*"
+    },
+    "JSApiAccountPurgeT": {
+      "line": 239,
+      "subject": "$JS.API.ACCOUNT.PURGE.%s"
+    },
+    "JSApiConsumerCreate": {
+      "line": 123,
+      "subject": "$JS.API.CONSUMER.CREATE.*"
+    },
+    "JSApiConsumerCreateEx": {
+      "line": 125,
+      "subject": "$JS.API.CONSUMER.CREATE.*.>"
+    },
+    "JSApiConsumerCreateExT": {
+      "line": 126,
+      "subject": "$JS.API.CONSUMER.CREATE.%s.%s.%s"
+    },
+    "JSApiConsumerCreateT": {
+      "line": 124,
+      "subject": "$JS.API.CONSUMER.CREATE.%s"
+    },
+    "JSApiConsumerDelete": {
+      "line": 149,
+      "subject": "$JS.API.CONSUMER.DELETE.*.*"
+    },
+    "JSApiConsumerDeleteT": {
+      "line": 150,
+      "subject": "$JS.API.CONSUMER.DELETE.%s.%s"
+    },
+    "JSApiConsumerEvacuatePeer": {
+      "line": 209,
+      "subject": "$JS.API.CONSUMER.PEER.EVACUATE.*.*"
+    },
+    "JSApiConsumerEvacuatePeerT": {
+      "line": 210,
+      "subject": "$JS.API.CONSUMER.PEER.EVACUATE.%s.%s"
+    },
+    "JSApiConsumerInfo": {
+      "line": 144,
+      "subject": "$JS.API.CONSUMER.INFO.*.*"
+    },
+    "JSApiConsumerInfoT": {
+      "line": 145,
+      "subject": "$JS.API.CONSUMER.INFO.%s.%s"
+    },
+    "JSApiConsumerLeaderStepDown": {
+      "line": 199,
+      "subject": "$JS.API.CONSUMER.LEADER.STEPDOWN.*.*"
+    },
+    "JSApiConsumerLeaderStepDownT": {
+      "line": 200,
+      "subject": "$JS.API.CONSUMER.LEADER.STEPDOWN.%s.%s"
+    },
+    "JSApiConsumerList": {
+      "line": 139,
+      "subject": "$JS.API.CONSUMER.LIST.*"
+    },
+    "JSApiConsumerListT": {
+      "line": 140,
+      "subject": "$JS.API.CONSUMER.LIST.%s"
+    },
+    "JSApiConsumerPause": {
+      "line": 154,
+      "subject": "$JS.API.CONSUMER.PAUSE.*.*"
+    },
+    "JSApiConsumerPauseT": {
+      "line": 155,
+      "subject": "$JS.API.CONSUMER.PAUSE.%s.%s"
+    },
+    "JSApiConsumerRemovePeer": {
+      "line": 204,
+      "subject": "$JS.API.CONSUMER.PEER.REMOVE.*.*"
+    },
+    "JSApiConsumerRemovePeerT": {
+      "line": 205,
+      "subject": "$JS.API.CONSUMER.PEER.REMOVE.%s.%s"
+    },
+    "JSApiConsumerResetT": {
+      "line": 161,
+      "subject": "$JS.API.CONSUMER.RESET.%s.%s"
+    },
+    "JSApiConsumerUnpin": {
+      "line": 164,
+      "subject": "$JS.API.CONSUMER.UNPIN.*.*"
+    },
+    "JSApiConsumerUnpinT": {
+      "line": 165,
+      "subject": "$JS.API.CONSUMER.UNPIN.%s.%s"
+    },
+    "JSApiConsumers": {
+      "line": 135,
+      "subject": "$JS.API.CONSUMER.NAMES.*"
+    },
+    "JSApiConsumersT": {
+      "line": 136,
+      "subject": "$JS.API.CONSUMER.NAMES.%s"
+    },
+    "JSApiDurableCreate": {
+      "line": 130,
+      "subject": "$JS.API.CONSUMER.DURABLE.CREATE.*.*"
+    },
+    "JSApiDurableCreateT": {
+      "line": 131,
+      "subject": "$JS.API.CONSUMER.DURABLE.CREATE.%s.%s"
+    },
+    "JSApiEvacuateServer": {
+      "line": 225,
+      "subject": "$JS.API.SERVER.EVACUATE"
+    },
+    "JSApiLeaderStepDown": {
+      "line": 215,
+      "subject": "$JS.API.META.LEADER.STEPDOWN"
+    },
+    "JSApiMetaRescue": {
+      "line": 233,
+      "subject": "$JS.API.META.RESCUE"
+    },
+    "JSApiMsgDelete": {
+      "line": 97,
+      "subject": "$JS.API.STREAM.MSG.DELETE.*"
+    },
+    "JSApiMsgDeleteT": {
+      "line": 98,
+      "subject": "$JS.API.STREAM.MSG.DELETE.%s"
+    },
+    "JSApiMsgGet": {
+      "line": 102,
+      "subject": "$JS.API.STREAM.MSG.GET.*"
+    },
+    "JSApiMsgGetT": {
+      "line": 103,
+      "subject": "$JS.API.STREAM.MSG.GET.%s"
+    },
+    "JSApiPrefix": {
+      "line": 46,
+      "subject": "$JS.API"
+    },
+    "JSApiRemoveServer": {
+      "line": 220,
+      "subject": "$JS.API.SERVER.REMOVE"
+    },
+    "JSApiRequestNextT": {
+      "line": 158,
+      "subject": "$JS.API.CONSUMER.MSG.NEXT.%s.%s"
+    },
+    "JSApiServerStreamCancelMove": {
+      "line": 252,
+      "subject": "$JS.API.ACCOUNT.STREAM.CANCEL_MOVE.*.*"
+    },
+    "JSApiServerStreamCancelMoveT": {
+      "line": 253,
+      "subject": "$JS.API.ACCOUNT.STREAM.CANCEL_MOVE.%s.%s"
+    },
+    "JSApiServerStreamMove": {
+      "line": 244,
+      "subject": "$JS.API.ACCOUNT.STREAM.MOVE.*.*"
+    },
+    "JSApiServerStreamMoveT": {
+      "line": 245,
+      "subject": "$JS.API.ACCOUNT.STREAM.MOVE.%s.%s"
+    },
+    "JSApiStreamCancelMove": {
+      "line": 189,
+      "subject": "$JS.API.STREAM.CANCEL_MOVE.*"
+    },
+    "JSApiStreamCancelMoveT": {
+      "line": 190,
+      "subject": "$JS.API.STREAM.CANCEL_MOVE.%s"
+    },
+    "JSApiStreamCreate": {
+      "line": 54,
+      "subject": "$JS.API.STREAM.CREATE.*"
+    },
+    "JSApiStreamCreateT": {
+      "line": 55,
+      "subject": "$JS.API.STREAM.CREATE.%s"
+    },
+    "JSApiStreamDelete": {
+      "line": 75,
+      "subject": "$JS.API.STREAM.DELETE.*"
+    },
+    "JSApiStreamDeleteT": {
+      "line": 76,
+      "subject": "$JS.API.STREAM.DELETE.%s"
+    },
+    "JSApiStreamEvacuatePeer": {
+      "line": 181,
+      "subject": "$JS.API.STREAM.PEER.EVACUATE.*"
+    },
+    "JSApiStreamEvacuatePeerT": {
+      "line": 182,
+      "subject": "$JS.API.STREAM.PEER.EVACUATE.%s"
+    },
+    "JSApiStreamInfo": {
+      "line": 70,
+      "subject": "$JS.API.STREAM.INFO.*"
+    },
+    "JSApiStreamInfoT": {
+      "line": 71,
+      "subject": "$JS.API.STREAM.INFO.%s"
+    },
+    "JSApiStreamLeaderStepDown": {
+      "line": 194,
+      "subject": "$JS.API.STREAM.LEADER.STEPDOWN.*"
+    },
+    "JSApiStreamLeaderStepDownT": {
+      "line": 195,
+      "subject": "$JS.API.STREAM.LEADER.STEPDOWN.%s"
+    },
+    "JSApiStreamList": {
+      "line": 66,
+      "subject": "$JS.API.STREAM.LIST"
+    },
+    "JSApiStreamPurge": {
+      "line": 80,
+      "subject": "$JS.API.STREAM.PURGE.*"
+    },
+    "JSApiStreamPurgeT": {
+      "line": 81,
+      "subject": "$JS.API.STREAM.PURGE.%s"
+    },
+    "JSApiStreamRemovePeer": {
+      "line": 176,
+      "subject": "$JS.API.STREAM.PEER.REMOVE.*"
+    },
+    "JSApiStreamRemovePeerT": {
+      "line": 177,
+      "subject": "$JS.API.STREAM.PEER.REMOVE.%s"
+    },
+    "JSApiStreamRestore": {
+      "line": 92,
+      "subject": "$JS.API.STREAM.RESTORE.*"
+    },
+    "JSApiStreamRestoreT": {
+      "line": 93,
+      "subject": "$JS.API.STREAM.RESTORE.%s"
+    },
+    "JSApiStreamSnapshot": {
+      "line": 87,
+      "subject": "$JS.API.STREAM.SNAPSHOT.*"
+    },
+    "JSApiStreamSnapshotT": {
+      "line": 88,
+      "subject": "$JS.API.STREAM.SNAPSHOT.%s"
+    },
+    "JSApiStreamUpdate": {
+      "line": 59,
+      "subject": "$JS.API.STREAM.UPDATE.*"
+    },
+    "JSApiStreamUpdateT": {
+      "line": 60,
+      "subject": "$JS.API.STREAM.UPDATE.%s"
+    },
+    "JSApiStreams": {
+      "line": 64,
+      "subject": "$JS.API.STREAM.NAMES"
+    },
+    "JSDirectGetLastBySubject": {
+      "line": 113,
+      "subject": "$JS.API.DIRECT.GET.*.>"
+    },
+    "JSDirectGetLastBySubjectT": {
+      "line": 114,
+      "subject": "$JS.API.DIRECT.GET.%s.%s"
+    },
+    "JSDirectMsgGet": {
+      "line": 108,
+      "subject": "$JS.API.DIRECT.GET.*"
+    },
+    "JSDirectMsgGetT": {
+      "line": 109,
+      "subject": "$JS.API.DIRECT.GET.%s"
+    },
+    "jsAPIAccountPre": {
+      "line": 256,
+      "subject": "$JS.API.ACCOUNT."
+    },
+    "jsAllAPI": {
+      "line": 41,
+      "subject": "$JS.API.>"
+    },
+    "jsDirectGetPre": {
+      "line": 117,
+      "subject": "$JS.API.DIRECT.GET"
+    },
+    "jsRequestNextPre": {
+      "line": 168,
+      "subject": "$JS.API.CONSUMER.MSG.NEXT."
+    }
+  },
+  "js_dispatch_pairs": [
+    {
+      "handler": "jsStreamCreateRequest",
+      "line": 1136,
+      "name": "JSApiStreamCreate",
+      "subject": "$JS.API.STREAM.CREATE.*"
+    },
+    {
+      "handler": "jsStreamUpdateRequest",
+      "line": 1137,
+      "name": "JSApiStreamUpdate",
+      "subject": "$JS.API.STREAM.UPDATE.*"
+    },
+    {
+      "handler": "jsStreamDeleteRequest",
+      "line": 1138,
+      "name": "JSApiStreamDelete",
+      "subject": "$JS.API.STREAM.DELETE.*"
+    },
+    {
+      "handler": "jsStreamPurgeRequest",
+      "line": 1139,
+      "name": "JSApiStreamPurge",
+      "subject": "$JS.API.STREAM.PURGE.*"
+    },
+    {
+      "handler": "jsStreamSnapshotRequest",
+      "line": 1140,
+      "name": "JSApiStreamSnapshot",
+      "subject": "$JS.API.STREAM.SNAPSHOT.*"
+    },
+    {
+      "handler": "jsStreamRestoreRequest",
+      "line": 1141,
+      "name": "JSApiStreamRestore",
+      "subject": "$JS.API.STREAM.RESTORE.*"
+    },
+    {
+      "handler": "jsStreamRemovePeerRequest",
+      "line": 1142,
+      "name": "JSApiStreamRemovePeer",
+      "subject": "$JS.API.STREAM.PEER.REMOVE.*"
+    },
+    {
+      "handler": "jsStreamEvacuatePeerRequest",
+      "line": 1143,
+      "name": "JSApiStreamEvacuatePeer",
+      "subject": "$JS.API.STREAM.PEER.EVACUATE.*"
+    },
+    {
+      "handler": "jsStreamCancelMoveRequest",
+      "line": 1144,
+      "name": "JSApiStreamCancelMove",
+      "subject": "$JS.API.STREAM.CANCEL_MOVE.*"
+    },
+    {
+      "handler": "jsStreamLeaderStepDownRequest",
+      "line": 1145,
+      "name": "JSApiStreamLeaderStepDown",
+      "subject": "$JS.API.STREAM.LEADER.STEPDOWN.*"
+    },
+    {
+      "handler": "jsConsumerLeaderStepDownRequest",
+      "line": 1146,
+      "name": "JSApiConsumerLeaderStepDown",
+      "subject": "$JS.API.CONSUMER.LEADER.STEPDOWN.*.*"
+    },
+    {
+      "handler": "jsConsumerRemovePeerRequest",
+      "line": 1147,
+      "name": "JSApiConsumerRemovePeer",
+      "subject": "$JS.API.CONSUMER.PEER.REMOVE.*.*"
+    },
+    {
+      "handler": "jsConsumerEvacuatePeerRequest",
+      "line": 1148,
+      "name": "JSApiConsumerEvacuatePeer",
+      "subject": "$JS.API.CONSUMER.PEER.EVACUATE.*.*"
+    },
+    {
+      "handler": "jsMsgDeleteRequest",
+      "line": 1149,
+      "name": "JSApiMsgDelete",
+      "subject": "$JS.API.STREAM.MSG.DELETE.*"
+    },
+    {
+      "handler": "jsMsgGetRequest",
+      "line": 1150,
+      "name": "JSApiMsgGet",
+      "subject": "$JS.API.STREAM.MSG.GET.*"
+    },
+    {
+      "handler": "jsConsumerCreateRequest",
+      "line": 1151,
+      "name": "JSApiConsumerCreateEx",
+      "subject": "$JS.API.CONSUMER.CREATE.*.>"
+    },
+    {
+      "handler": "jsConsumerCreateRequest",
+      "line": 1152,
+      "name": "JSApiConsumerCreate",
+      "subject": "$JS.API.CONSUMER.CREATE.*"
+    },
+    {
+      "handler": "jsConsumerCreateRequest",
+      "line": 1153,
+      "name": "JSApiDurableCreate",
+      "subject": "$JS.API.CONSUMER.DURABLE.CREATE.*.*"
+    },
+    {
+      "handler": "jsConsumerDeleteRequest",
+      "line": 1154,
+      "name": "JSApiConsumerDelete",
+      "subject": "$JS.API.CONSUMER.DELETE.*.*"
+    },
+    {
+      "handler": "jsConsumerPauseRequest",
+      "line": 1155,
+      "name": "JSApiConsumerPause",
+      "subject": "$JS.API.CONSUMER.PAUSE.*.*"
+    },
+    {
+      "handler": "jsConsumerUnpinRequest",
+      "line": 1156,
+      "name": "JSApiConsumerUnpin",
+      "subject": "$JS.API.CONSUMER.UNPIN.*.*"
+    },
+    {
+      "handler": "jsAccountInfoRequest",
+      "line": 1162,
+      "name": "JSApiAccountInfo",
+      "subject": "$JS.API.INFO"
+    },
+    {
+      "handler": "jsStreamNamesRequest",
+      "line": 1163,
+      "name": "JSApiStreams",
+      "subject": "$JS.API.STREAM.NAMES"
+    },
+    {
+      "handler": "jsStreamListRequest",
+      "line": 1164,
+      "name": "JSApiStreamList",
+      "subject": "$JS.API.STREAM.LIST"
+    },
+    {
+      "handler": "jsStreamInfoRequest",
+      "line": 1165,
+      "name": "JSApiStreamInfo",
+      "subject": "$JS.API.STREAM.INFO.*"
+    },
+    {
+      "handler": "jsConsumerNamesRequest",
+      "line": 1166,
+      "name": "JSApiConsumers",
+      "subject": "$JS.API.CONSUMER.NAMES.*"
+    },
+    {
+      "handler": "jsConsumerListRequest",
+      "line": 1167,
+      "name": "JSApiConsumerList",
+      "subject": "$JS.API.CONSUMER.LIST.*"
+    },
+    {
+      "handler": "jsConsumerInfoRequest",
+      "line": 1168,
+      "name": "JSApiConsumerInfo",
+      "subject": "$JS.API.CONSUMER.INFO.*.*"
+    }
+  ],
+  "js_error_ids": [
+    {
+      "code": 400,
+      "err_code": 10040,
+      "name": "JSClusterPeerNotMemberErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10019,
+      "name": "JSConsumerEphemeralWithDurableInSubjectErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10022,
+      "name": "JSStreamExternalDelPrefixOverlapsErrF"
+    },
+    {
+      "code": 400,
+      "err_code": 10002,
+      "name": "JSAccountResourcesExceededErr"
+    },
+    {
+      "code": 503,
+      "err_code": 10008,
+      "name": "JSClusterNotAvailErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10065,
+      "name": "JSStreamSubjectOverlapErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10071,
+      "name": "JSStreamWrongLastSequenceErrF"
+    },
+    {
+      "code": 400,
+      "err_code": 10073,
+      "name": "JSTemplateNameNotMatchSubjectErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10005,
+      "name": "JSClusterNoPeersErrF"
+    },
+    {
+      "code": 400,
+      "err_code": 10020,
+      "name": "JSConsumerEphemeralWithDurableNameErr"
+    },
+    {
+      "code": 503,
+      "err_code": 10023,
+      "name": "JSInsufficientResourcesErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10030,
+      "name": "JSMirrorMaxMessageSizeTooBigErr"
+    },
+    {
+      "code": 500,
+      "err_code": 10067,
+      "name": "JSStreamTemplateDeleteErrF"
+    },
+    {
+      "code": 400,
+      "err_code": 10003,
+      "name": "JSBadRequestErr"
+    },
+    {
+      "code": 503,
+      "err_code": 10036,
+      "name": "JSClusterUnSupportFeatureErr"
+    },
+    {
+      "code": 404,
+      "err_code": 10014,
+      "name": "JSConsumerNotFoundErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10046,
+      "name": "JSSourceMaxMessageSizeTooBigErr"
+    },
+    {
+      "code": 500,
+      "err_code": 10048,
+      "name": "JSStreamAssignmentErrF"
+    },
+    {
+      "code": 400,
+      "err_code": 10054,
+      "name": "JSStreamMessageExceedsMaximumErr"
+    },
+    {
+      "code": 500,
+      "err_code": 10066,
+      "name": "JSStreamTemplateCreateErrF"
+    },
+    {
+      "code": 400,
+      "err_code": 10025,
+      "name": "JSInvalidJSONErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10024,
+      "name": "JSStreamInvalidExternalDeliverySubjErrF"
+    },
+    {
+      "code": 500,
+      "err_code": 10062,
+      "name": "JSStreamRestoreErrF"
+    },
+    {
+      "code": 503,
+      "err_code": 10004,
+      "name": "JSClusterIncompleteErr"
+    },
+    {
+      "code": 503,
+      "err_code": 10035,
+      "name": "JSNoAccountErr"
+    },
+    {
+      "code": 500,
+      "err_code": 10041,
+      "name": "JSRaftGeneralErrF"
+    },
+    {
+      "code": 500,
+      "err_code": 10042,
+      "name": "JSRestoreSubscribeFailedErrF"
+    },
+    {
+      "code": 500,
+      "err_code": 10050,
+      "name": "JSStreamDeleteErrF"
+    },
+    {
+      "code": 400,
+      "err_code": 10021,
+      "name": "JSStreamExternalApiOverlapErrF"
+    },
+    {
+      "code": 400,
+      "err_code": 10034,
+      "name": "JSMirrorWithSubjectsErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10143,
+      "name": "JSMirrorWithFirstSeqErr"
+    },
+    {
+      "code": 503,
+      "err_code": 10076,
+      "name": "JSNotEnabledErr"
+    },
+    {
+      "code": 503,
+      "err_code": 10039,
+      "name": "JSNotEnabledForAccountErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10043,
+      "name": "JSSequenceNotFoundErrF"
+    },
+    {
+      "code": 400,
+      "err_code": 10055,
+      "name": "JSStreamMirrorNotUpdatableErr"
+    },
+    {
+      "code": 503,
+      "err_code": 10063,
+      "name": "JSStreamSequenceNotMatchErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10070,
+      "name": "JSStreamWrongLastMsgIDErrF"
+    },
+    {
+      "code": 500,
+      "err_code": 10072,
+      "name": "JSTempStorageFailedErr"
+    },
+    {
+      "code": 500,
+      "err_code": 10047,
+      "name": "JSStorageResourcesExceededErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10056,
+      "name": "JSStreamMismatchErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10060,
+      "name": "JSStreamNotMatchErr"
+    },
+    {
+      "code": 500,
+      "err_code": 10029,
+      "name": "JSMirrorConsumerSetupFailedErrF"
+    },
+    {
+      "code": 400,
+      "err_code": 10038,
+      "name": "JSNotEmptyRequestErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10058,
+      "name": "JSStreamNameExistErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10011,
+      "name": "JSClusterTagsErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10026,
+      "name": "JSMaximumConsumersLimitErr"
+    },
+    {
+      "code": 500,
+      "err_code": 10045,
+      "name": "JSSourceConsumerSetupFailedErrF"
+    },
+    {
+      "code": 500,
+      "err_code": 10012,
+      "name": "JSConsumerCreateErrF"
+    },
+    {
+      "code": 400,
+      "err_code": 10016,
+      "name": "JSConsumerDurableNameNotInSubjectErr"
+    },
+    {
+      "code": 500,
+      "err_code": 10053,
+      "name": "JSStreamLimitsErrF"
+    },
+    {
+      "code": 400,
+      "err_code": 10061,
+      "name": "JSStreamReplicasNotUpdatableErr"
+    },
+    {
+      "code": 404,
+      "err_code": 10068,
+      "name": "JSStreamTemplateNotFoundErr"
+    },
+    {
+      "code": 500,
+      "err_code": 10007,
+      "name": "JSClusterNotAssignedErr"
+    },
+    {
+      "code": 500,
+      "err_code": 10009,
+      "name": "JSClusterNotLeaderErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10013,
+      "name": "JSConsumerNameExistErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10031,
+      "name": "JSMirrorWithSourcesErr"
+    },
+    {
+      "code": 404,
+      "err_code": 10059,
+      "name": "JSStreamNotFoundErr"
+    },
+    {
+      "code": 503,
+      "err_code": 10010,
+      "name": "JSClusterRequiredErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10018,
+      "name": "JSConsumerDurableNameNotSetErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10027,
+      "name": "JSMaximumStreamsLimitErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10032,
+      "name": "JSMirrorWithStartSeqAndTimeErr"
+    },
+    {
+      "code": 500,
+      "err_code": 10064,
+      "name": "JSStreamSnapshotErrF"
+    },
+    {
+      "code": 500,
+      "err_code": 10069,
+      "name": "JSStreamUpdateErrF"
+    },
+    {
+      "code": 500,
+      "err_code": 10006,
+      "name": "JSClusterNotActiveErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10017,
+      "name": "JSConsumerDurableNameNotMatchSubjectErr"
+    },
+    {
+      "code": 500,
+      "err_code": 10028,
+      "name": "JSMemoryResourcesExceededErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10033,
+      "name": "JSMirrorWithSubjectFiltersErr"
+    },
+    {
+      "code": 500,
+      "err_code": 10049,
+      "name": "JSStreamCreateErrF"
+    },
+    {
+      "code": 400,
+      "err_code": 10044,
+      "name": "JSClusterServerNotMemberErr"
+    },
+    {
+      "code": 404,
+      "err_code": 10037,
+      "name": "JSNoMessageFoundErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10015,
+      "name": "JSSnapshotDeliverSubjectInvalidErr"
+    },
+    {
+      "code": 500,
+      "err_code": 10051,
+      "name": "JSStreamGeneralErrorF"
+    },
+    {
+      "code": 500,
+      "err_code": 10052,
+      "name": "JSStreamInvalidConfigF"
+    },
+    {
+      "code": 500,
+      "err_code": 10074,
+      "name": "JSStreamReplicasNotSupportedErr"
+    },
+    {
+      "code": 500,
+      "err_code": 10057,
+      "name": "JSStreamMsgDeleteFailedF"
+    },
+    {
+      "code": 503,
+      "err_code": 10075,
+      "name": "JSPeerRemapErr"
+    },
+    {
+      "code": 503,
+      "err_code": 10077,
+      "name": "JSStreamStoreFailedF"
+    },
+    {
+      "code": 400,
+      "err_code": 10078,
+      "name": "JSConsumerConfigRequiredErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10079,
+      "name": "JSConsumerDeliverToWildcardsErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10080,
+      "name": "JSConsumerPushMaxWaitingErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10081,
+      "name": "JSConsumerDeliverCycleErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10082,
+      "name": "JSConsumerMaxPendingAckPolicyRequiredErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10083,
+      "name": "JSConsumerSmallHeartbeatErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10084,
+      "name": "JSConsumerPullRequiresAckErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10085,
+      "name": "JSConsumerPullNotDurableErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10086,
+      "name": "JSConsumerPullWithRateLimitErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10087,
+      "name": "JSConsumerMaxWaitingNegativeErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10088,
+      "name": "JSConsumerHBRequiresPushErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10089,
+      "name": "JSConsumerFCRequiresPushErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10090,
+      "name": "JSConsumerDirectRequiresPushErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10091,
+      "name": "JSConsumerDirectRequiresEphemeralErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10092,
+      "name": "JSConsumerOnMappedErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10093,
+      "name": "JSConsumerFilterNotSubsetErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10094,
+      "name": "JSConsumerInvalidPolicyErrF"
+    },
+    {
+      "code": 400,
+      "err_code": 10095,
+      "name": "JSConsumerInvalidSamplingErrF"
+    },
+    {
+      "code": 500,
+      "err_code": 10096,
+      "name": "JSStreamInvalidErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10098,
+      "name": "JSConsumerWQRequiresExplicitAckErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10099,
+      "name": "JSConsumerWQMultipleUnfilteredErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10100,
+      "name": "JSConsumerWQConsumerNotUniqueErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10101,
+      "name": "JSConsumerWQConsumerNotDeliverAllErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10102,
+      "name": "JSConsumerNameTooLongErrF"
+    },
+    {
+      "code": 400,
+      "err_code": 10103,
+      "name": "JSConsumerBadDurableNameErr"
+    },
+    {
+      "code": 500,
+      "err_code": 10104,
+      "name": "JSConsumerStoreFailedErrF"
+    },
+    {
+      "code": 400,
+      "err_code": 10105,
+      "name": "JSConsumerExistingActiveErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10106,
+      "name": "JSConsumerReplacementWithDifferentNameErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10107,
+      "name": "JSConsumerDescriptionTooLongErrF"
+    },
+    {
+      "code": 400,
+      "err_code": 10097,
+      "name": "JSStreamHeaderExceedsMaximumErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10108,
+      "name": "JSConsumerWithFlowControlNeedsHeartbeats"
+    },
+    {
+      "code": 400,
+      "err_code": 10109,
+      "name": "JSStreamSealedErr"
+    },
+    {
+      "code": 500,
+      "err_code": 10110,
+      "name": "JSStreamPurgeFailedF"
+    },
+    {
+      "code": 500,
+      "err_code": 10111,
+      "name": "JSStreamRollupFailedF"
+    },
+    {
+      "code": 400,
+      "err_code": 10112,
+      "name": "JSConsumerInvalidDeliverSubject"
+    },
+    {
+      "code": 400,
+      "err_code": 10113,
+      "name": "JSStreamMaxBytesRequired"
+    },
+    {
+      "code": 400,
+      "err_code": 10114,
+      "name": "JSConsumerMaxRequestBatchNegativeErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10115,
+      "name": "JSConsumerMaxRequestExpiresTooSmall"
+    },
+    {
+      "code": 400,
+      "err_code": 10116,
+      "name": "JSConsumerMaxDeliverBackoffErr"
+    },
+    {
+      "code": 500,
+      "err_code": 10117,
+      "name": "JSStreamInfoMaxSubjectsErr"
+    },
+    {
+      "code": 500,
+      "err_code": 10118,
+      "name": "JSStreamOfflineErr"
+    },
+    {
+      "code": 500,
+      "err_code": 10119,
+      "name": "JSConsumerOfflineErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10120,
+      "name": "JSNoLimitsErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10121,
+      "name": "JSConsumerMaxPendingAckExcessErrF"
+    },
+    {
+      "code": 400,
+      "err_code": 10122,
+      "name": "JSStreamMaxStreamBytesExceeded"
+    },
+    {
+      "code": 400,
+      "err_code": 10123,
+      "name": "JSStreamMoveAndScaleErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10124,
+      "name": "JSStreamMoveInProgressErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10125,
+      "name": "JSConsumerMaxRequestBatchExceededF"
+    },
+    {
+      "code": 400,
+      "err_code": 10126,
+      "name": "JSConsumerReplicasExceedsStream"
+    },
+    {
+      "code": 400,
+      "err_code": 10127,
+      "name": "JSConsumerNameContainsPathSeparatorsErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10128,
+      "name": "JSStreamNameContainsPathSeparatorsErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10129,
+      "name": "JSStreamReconfigureNotInProgressErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10130,
+      "name": "JSStreamNameExistRestoreFailedErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10131,
+      "name": "JSConsumerCreateFilterSubjectMismatchErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10132,
+      "name": "JSConsumerCreateDurableAndNameMismatch"
+    },
+    {
+      "code": 400,
+      "err_code": 10133,
+      "name": "JSReplicasCountCannotBeNegative"
+    },
+    {
+      "code": 400,
+      "err_code": 10134,
+      "name": "JSConsumerReplicasShouldMatchStream"
+    },
+    {
+      "code": 400,
+      "err_code": 10135,
+      "name": "JSConsumerMetadataLengthErrF"
+    },
+    {
+      "code": 400,
+      "err_code": 10136,
+      "name": "JSConsumerDuplicateFilterSubjects"
+    },
+    {
+      "code": 400,
+      "err_code": 10137,
+      "name": "JSConsumerMultipleFiltersNotAllowed"
+    },
+    {
+      "code": 400,
+      "err_code": 10138,
+      "name": "JSConsumerOverlappingSubjectFilters"
+    },
+    {
+      "code": 400,
+      "err_code": 10139,
+      "name": "JSConsumerEmptyFilter"
+    },
+    {
+      "code": 400,
+      "err_code": 10140,
+      "name": "JSSourceDuplicateDetected"
+    },
+    {
+      "code": 400,
+      "err_code": 10141,
+      "name": "JSSourceInvalidStreamName"
+    },
+    {
+      "code": 400,
+      "err_code": 10142,
+      "name": "JSMirrorInvalidStreamName"
+    },
+    {
+      "code": 400,
+      "err_code": 10144,
+      "name": "JSSourceMultipleFiltersNotAllowed"
+    },
+    {
+      "code": 400,
+      "err_code": 10145,
+      "name": "JSSourceInvalidSubjectFilter"
+    },
+    {
+      "code": 400,
+      "err_code": 10146,
+      "name": "JSSourceInvalidTransformDestination"
+    },
+    {
+      "code": 400,
+      "err_code": 10147,
+      "name": "JSSourceOverlappingSubjectFilters"
+    },
+    {
+      "code": 400,
+      "err_code": 10148,
+      "name": "JSConsumerAlreadyExists"
+    },
+    {
+      "code": 400,
+      "err_code": 10149,
+      "name": "JSConsumerDoesNotExist"
+    },
+    {
+      "code": 400,
+      "err_code": 10150,
+      "name": "JSMirrorMultipleFiltersNotAllowed"
+    },
+    {
+      "code": 400,
+      "err_code": 10151,
+      "name": "JSMirrorInvalidSubjectFilter"
+    },
+    {
+      "code": 400,
+      "err_code": 10152,
+      "name": "JSMirrorOverlappingSubjectFilters"
+    },
+    {
+      "code": 400,
+      "err_code": 10153,
+      "name": "JSConsumerInactiveThresholdExcess"
+    },
+    {
+      "code": 400,
+      "err_code": 10154,
+      "name": "JSMirrorInvalidTransformDestination"
+    },
+    {
+      "code": 400,
+      "err_code": 10155,
+      "name": "JSStreamTransformInvalidSource"
+    },
+    {
+      "code": 400,
+      "err_code": 10156,
+      "name": "JSStreamTransformInvalidDestination"
+    },
+    {
+      "code": 400,
+      "err_code": 10157,
+      "name": "JSPedanticErrF"
+    },
+    {
+      "code": 409,
+      "err_code": 10158,
+      "name": "JSStreamDuplicateMessageConflict"
+    },
+    {
+      "code": 400,
+      "err_code": 10159,
+      "name": "JSConsumerPriorityPolicyWithoutGroup"
+    },
+    {
+      "code": 400,
+      "err_code": 10160,
+      "name": "JSConsumerInvalidPriorityGroupErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10161,
+      "name": "JSConsumerEmptyGroupName"
+    },
+    {
+      "code": 400,
+      "err_code": 10162,
+      "name": "JSConsumerInvalidGroupNameErr"
+    },
+    {
+      "code": 503,
+      "err_code": 10163,
+      "name": "JSStreamExpectedLastSeqPerSubjectNotReady"
+    },
+    {
+      "code": 400,
+      "err_code": 10164,
+      "name": "JSStreamWrongLastSequenceConstantErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10165,
+      "name": "JSMessageTTLInvalidErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10166,
+      "name": "JSMessageTTLDisabledErr"
+    },
+    {
+      "code": 429,
+      "err_code": 10167,
+      "name": "JSStreamTooManyRequests"
+    },
+    {
+      "code": 400,
+      "err_code": 10168,
+      "name": "JSMessageIncrDisabledErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10169,
+      "name": "JSMessageIncrMissingErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10170,
+      "name": "JSMessageIncrPayloadErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10171,
+      "name": "JSMessageIncrInvalidErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10172,
+      "name": "JSMessageCounterBrokenErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10173,
+      "name": "JSMirrorWithCountersErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10174,
+      "name": "JSAtomicPublishDisabledErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10175,
+      "name": "JSAtomicPublishMissingSeqErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10176,
+      "name": "JSAtomicPublishIncompleteBatchErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10177,
+      "name": "JSAtomicPublishUnsupportedHeaderBatchErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10178,
+      "name": "JSConsumerPushWithPriorityGroupErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10179,
+      "name": "JSAtomicPublishInvalidBatchIDErr"
+    },
+    {
+      "code": 412,
+      "err_code": 10180,
+      "name": "JSStreamMinLastSeqErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10181,
+      "name": "JSConsumerAckPolicyInvalidErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10182,
+      "name": "JSConsumerReplayPolicyInvalidErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10183,
+      "name": "JSConsumerAckWaitNegativeErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10184,
+      "name": "JSConsumerBackOffNegativeErr"
+    },
+    {
+      "code": 412,
+      "err_code": 10185,
+      "name": "JSRequiredApiLevelErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10186,
+      "name": "JSMirrorWithMsgSchedulesErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10187,
+      "name": "JSSourceWithMsgSchedulesErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10188,
+      "name": "JSMessageSchedulesDisabledErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10189,
+      "name": "JSMessageSchedulesPatternInvalidErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10190,
+      "name": "JSMessageSchedulesTargetInvalidErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10191,
+      "name": "JSMessageSchedulesTTLInvalidErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10192,
+      "name": "JSMessageSchedulesRollupInvalidErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10193,
+      "name": "JSStreamExpectedLastSeqPerSubjectInvalid"
+    },
+    {
+      "code": 500,
+      "err_code": 10194,
+      "name": "JSStreamOfflineReasonErrF"
+    },
+    {
+      "code": 500,
+      "err_code": 10195,
+      "name": "JSConsumerOfflineReasonErrF"
+    },
+    {
+      "code": 400,
+      "err_code": 10196,
+      "name": "JSConsumerPriorityGroupWithPolicyNone"
+    },
+    {
+      "code": 400,
+      "err_code": 10197,
+      "name": "JSConsumerPinnedTTLWithoutPriorityPolicyNone"
+    },
+    {
+      "code": 400,
+      "err_code": 10198,
+      "name": "JSMirrorWithAtomicPublishErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10199,
+      "name": "JSAtomicPublishTooLargeBatchErrF"
+    },
+    {
+      "code": 400,
+      "err_code": 10200,
+      "name": "JSAtomicPublishInvalidBatchCommitErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10201,
+      "name": "JSAtomicPublishContainsDuplicateMessageErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10202,
+      "name": "JSClusterServerMemberChangeInflightErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10203,
+      "name": "JSMessageSchedulesSourceInvalidErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10204,
+      "name": "JSConsumerInvalidResetErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10205,
+      "name": "JSBatchPublishDisabledErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10206,
+      "name": "JSBatchPublishInvalidPatternErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10207,
+      "name": "JSBatchPublishInvalidBatchIDErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10208,
+      "name": "JSBatchPublishUnknownBatchIDErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10209,
+      "name": "JSMirrorWithBatchPublishErr"
+    },
+    {
+      "code": 429,
+      "err_code": 10210,
+      "name": "JSAtomicPublishTooManyInflight"
+    },
+    {
+      "code": 429,
+      "err_code": 10211,
+      "name": "JSBatchPublishTooManyInflight"
+    },
+    {
+      "code": 400,
+      "err_code": 10212,
+      "name": "JSMessageSchedulesSchedulerInvalidErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10213,
+      "name": "JSMirrorDurableConsumerCfgInvalid"
+    },
+    {
+      "code": 400,
+      "err_code": 10214,
+      "name": "JSMirrorConsumerRequiresAckFCErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10215,
+      "name": "JSSourceDurableConsumerCfgInvalid"
+    },
+    {
+      "code": 400,
+      "err_code": 10216,
+      "name": "JSSourceDurableConsumerDuplicateDetected"
+    },
+    {
+      "code": 400,
+      "err_code": 10217,
+      "name": "JSSourceConsumerRequiresAckFCErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10218,
+      "name": "JSConsumerAckFCRequiresPushErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10219,
+      "name": "JSConsumerAckFCRequiresFCErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10220,
+      "name": "JSConsumerAckFCRequiresMaxAckPendingErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10221,
+      "name": "JSConsumerAckFCRequiresNoAckWaitErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10222,
+      "name": "JSConsumerAckFCRequiresNoMaxDeliverErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10223,
+      "name": "JSMessageSchedulesTimeZoneInvalidErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10224,
+      "name": "JSClusterRescueErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10225,
+      "name": "JSConsumerStreamIdentityMismatchF"
+    },
+    {
+      "code": 400,
+      "err_code": 10226,
+      "name": "JSStreamReconfigureInProgressErr"
+    },
+    {
+      "code": 400,
+      "err_code": 10227,
+      "name": "JSMessageSourceHdrNotAllowedErr"
+    },
+    {
+      "code": 500,
+      "err_code": 10228,
+      "name": "JSSourceConsumerFlowControlStalledErr"
+    }
+  ],
+  "monitor_routes": [
+    {
+      "handler": "s.HandleRoot",
+      "line": 3963,
+      "path": "/"
+    },
+    {
+      "handler": "s.HandleVarz",
+      "line": 3965,
+      "path": "/varz"
+    },
+    {
+      "handler": "s.HandleConnz",
+      "line": 3967,
+      "path": "/connz"
+    },
+    {
+      "handler": "s.HandleRoutez",
+      "line": 3969,
+      "path": "/routez"
+    },
+    {
+      "handler": "s.HandleGatewayz",
+      "line": 3971,
+      "path": "/gatewayz"
+    },
+    {
+      "handler": "s.HandleLeafz",
+      "line": 3973,
+      "path": "/leafz"
+    },
+    {
+      "handler": "s.HandleSubsz",
+      "line": 3975,
+      "path": "/subsz"
+    },
+    {
+      "handler": "s.HandleSubsz",
+      "line": 3977,
+      "path": "/subscriptionsz"
+    },
+    {
+      "handler": "s.HandleStacksz",
+      "line": 3979,
+      "path": "/stacksz"
+    },
+    {
+      "handler": "s.HandleAccountz",
+      "line": 3981,
+      "path": "/accountz"
+    },
+    {
+      "handler": "s.HandleAccountStatz",
+      "line": 3983,
+      "path": "/accstatz"
+    },
+    {
+      "handler": "s.HandleJsz",
+      "line": 3985,
+      "path": "/jsz"
+    },
+    {
+      "handler": "s.HandleHealthz",
+      "line": 3987,
+      "path": "/healthz"
+    },
+    {
+      "handler": "s.HandleIPQueuesz",
+      "line": 3989,
+      "path": "/ipqueuesz"
+    },
+    {
+      "handler": "s.HandleRaftz",
+      "line": 3991,
+      "path": "/raftz"
+    },
+    {
+      "handler": "expvar.Handler()",
+      "line": 3993,
+      "path": "/debug/vars"
+    }
+  ],
+  "reference": {
+    "commit": "0045630c9d65e23d6173642b071d4c5d78d0de87",
+    "oracle_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+    "release_archive_sha256": "f18e89a0646174fef4eae3ba9f6e8bec96f277657f089f1c2e6b51d3f37b9d85",
+    "tag": "v2.15.4",
+    "tag_object": "13a6ce7eca8cbbe13beb27d85e6c63ba3cbed3af"
+  }
+}

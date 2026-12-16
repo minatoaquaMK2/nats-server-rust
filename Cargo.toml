@@ -1,0 +1,37 @@
+[package]
+name = "nats-server-rust"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "Apache-2.0"
+description = "Independent native Rust server port targeting the nats-server v2.15.4 protocol"
+publish = false
+
+[[bin]]
+name = "nats-server"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+bytes = "1"
+rand = "0.8"
+chrono = { version = "0.4", default-features = false, features = ["clock","serde"] }
+subtle = "2"
+bcrypt = "0.17"
+sha2 = "0.10"
+base64 = "0.22"
+nkeys = "0.4"
+humantime = "2"
+nats-conf = { path="crates/nats-conf" }
+nats-rust-jetstream = { path="crates/nats-rust-jetstream" }
+nats-rust-routes = { path="crates/nats-rust-routes" }
+nats-rust-transports = { path="crates/nats-rust-transports" }
+
+[workspace]
+members = ["crates/*"]
+resolver = "2"
+
+[dev-dependencies]
+tempfile = "3"

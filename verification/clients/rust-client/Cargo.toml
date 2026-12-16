@@ -1,0 +1,12 @@
+[package]
+name = "nats-compat-official-client"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+async-nats = { version = "=0.53.0", default-features = false, features = ["ring"] }
+futures-util = "0.3"
+tokio = { version = "1", features = ["macros", "rt", "time"] }
+
+[workspace]

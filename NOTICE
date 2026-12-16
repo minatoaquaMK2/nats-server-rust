@@ -1,0 +1,11 @@
+
+This project is an unofficial, incomplete Rust reimplementation of NATS Server.
+Original project: https://github.com/nats-io/nats-server
+Target tag: v2.15.4
+Target commit: 0045630c9d65e23d6173642b071d4c5d78d0de87
+Copyright The NATS Authors. Licensed under Apache License 2.0.
+All source in src/ is a separate native Rust implementation, not an official release.
+
+The subject, delivery and sequence Anneal proof scaffolding follows the pinned
+cargo-anneal scalar starter, Copyright 2026 The Fuchsia Authors, Apache-2.0.
+See verification/subject, verification/delivery and the JetStream proof-sequence directory for scope and limitations.

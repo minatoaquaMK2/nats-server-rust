@@ -1,0 +1,8 @@
+nats-conf is a modified, independent implementation in Rust of the NATS
+configuration language. Parser semantics and selected regression cases
+are derived from nats-io/nats-server, conf/{parse,lex}*.go at v2.15.4
+(commit 0045630c9d65e23d6173642b071d4c5d78d0de87).
+Copyright 2013-2026 The NATS Authors. Apache License 2.0; see LICENSE.
+Modifications: recursive descent Rust parser, parallel location metadata,
+bounded file and variable expansion, checked size arithmetic, Rust tests.
+This is not an official NATS project.

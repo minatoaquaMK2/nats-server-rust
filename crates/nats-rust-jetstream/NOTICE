@@ -1,0 +1,5 @@
+NATS server native Rust port: experimental single-node JetStream
+Portions based on nats-io/nats-server v2.15.4, commit 0045630c9d65e23d6173642b071d4c5d78d0de87.
+Copyright 2012-2026 The NATS Authors
+Licensed under the Apache License, Version 2.0. See LICENSE.
+Rust translation and implementation differ from the Go server; no upstream affiliation or endorsement.
