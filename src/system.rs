@@ -63,7 +63,7 @@ pub fn lifecycle(b: &Broker, id: u64, c: &Client, closed: bool, seq: u64) -> Pub
         event["client"]["stop"] = json!(now);
         event["sent"] = json!({"msgs":c.stats.in_msgs,"bytes":c.stats.in_bytes});
         event["received"] = json!({"msgs":c.stats.out_msgs,"bytes":c.stats.out_bytes});
-        event["reason"] = json!("Client Closed");
+        event["reason"] = json!(c.closed_reason());
     }
     Publication {
         subject,

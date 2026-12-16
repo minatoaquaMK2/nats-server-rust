@@ -41,6 +41,7 @@ pub struct Client {
     pub last: DateTime<Utc>,
     pub opts: Connect,
     pub connected: bool,
+    write_deadline_exceeded: bool,
     log: Option<(Arc<crate::logging::Logger>, u64)>,
     system: bool,
     first_pong: bool,
@@ -79,6 +80,7 @@ impl Client {
             last: now,
             opts: Connect::default(),
             connected: false,
+            write_deadline_exceeded: false,
             log: None,
             system: false,
             first_pong: false,
@@ -98,6 +100,13 @@ impl Client {
             ws,
             mqtt: false,
             tls,
+        }
+    }
+    pub fn closed_reason(&self) -> &'static str {
+        if self.write_deadline_exceeded {
+            "Slow Consumer (Write Deadline)"
+        } else {
+            "Client Closed"
         }
     }
     pub fn note_ping(&mut self) {
@@ -390,6 +399,31 @@ impl Broker {
         self.log.advisory(&event.subject);
         self.dispatch(0, &system, &event, None, None);
     }
+    /// The queue writer calls this once per timed-out attempt. A stale
+    /// callback after a session has ended must not add a phantom slow client.
+    pub(crate) fn record_write_timeout(&mut self, id: u64, retry: bool) -> bool {
+        let Some(client) = self.clients.get_mut(&id) else {
+            return false;
+        };
+        if !client.connected {
+            return false;
+        }
+        client.write_deadline_exceeded = !retry;
+        let count = self
+            .account_slow
+            .entry(client.identity.account.clone())
+            .or_default();
+        *count = count.saturating_add(1);
+        self.slow = self.slow.saturating_add(1);
+        self.log.event(
+            "INF",
+            format_args!(
+                "{} - cid:{id} - Slow Consumer: WriteDeadline exceeded",
+                client.peer
+            ),
+        );
+        true
+    }
     pub fn remove(&mut self, id: u64) {
         if let Some(mut c) = self.clients.remove(&id) {
             if let Some(e) = self.engines.get_mut(&c.identity.account) {
@@ -406,7 +440,7 @@ impl Broker {
                 let now = Utc::now();
                 let mut row = crate::monitor::connection(id, &c, now);
                 row["stop"] = json!(now);
-                row["reason"] = "Client Closed".into();
+                row["reason"] = c.closed_reason().into();
                 row["authorized_user"] = c.identity.name.clone().into();
                 self.closed.push_back(row)
             }

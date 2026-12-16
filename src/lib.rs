@@ -37,6 +37,7 @@ mod storage_guard;
 mod subject;
 mod system;
 mod transport_config;
+mod write_budget;
 use broker::{Broker, Client};
 use bytes::BytesMut;
 use config::Config;
@@ -47,7 +48,7 @@ use std::{
     io,
     net::SocketAddr,
     path::PathBuf,
-    sync::{atomic::Ordering, Arc, Mutex},
+    sync::{Arc, Mutex},
     time::Duration,
 };
 use tokio::{
@@ -122,21 +123,22 @@ async fn client(
     }
     let (mut rd, mut wr) = tokio::io::split(socket);
     let deadline = cfg.timeout;
+    let policy = cfg.write_timeout;
+    let broker = Arc::downgrade(&shared);
     let mut writer = tokio::spawn(async move {
         while let Some(bytes) = rx.recv().await {
             let _writing = queue.begin_write();
-            if !matches!(
-                timeout(deadline, async {
-                    wr.write_all(&bytes).await?;
-                    wr.flush().await
-                })
-                .await,
-                Ok(Ok(()))
-            ) {
+            let result = write_budget::send(&mut wr, &bytes, &pending, deadline, policy, |retry| {
+                broker
+                    .upgrade()
+                    .is_some_and(|shared| shared.lock().unwrap().record_write_timeout(id, retry))
+            })
+            .await;
+            if result.is_err() {
+                // Do not attempt another flush after a terminal write error.
                 stopped.notify_one();
-                break;
+                return;
             }
-            pending.fetch_sub(bytes.len(), Ordering::Relaxed);
         }
         let _ = wr.shutdown().await;
     });

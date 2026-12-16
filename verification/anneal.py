@@ -14,6 +14,7 @@ UNITS = {
     "delivery": "verification/delivery",
     "sequence": "crates/nats-rust-jetstream/proof-sequence",
     "mqtt": "crates/nats-rust-transports/proof-mqtt",
+    "write-timeout": "verification/write-timeout",
     "restore": "crates/nats-rust-jetstream/proof-restore",
 }
 
