@@ -32,6 +32,7 @@ mod profile;
 mod proto;
 mod route_config;
 mod send_queue;
+mod server_properties;
 mod storage_guard;
 mod subject;
 mod system;
@@ -162,7 +163,7 @@ async fn client(
           if !matches!(n,Ok(x)if x>0){break}
           let current=shared.lock().unwrap().cfg.clone();
           loop{
-           match codec.parse(&mut buf,current.max_line,current.max_payload,headers){
+           match codec.parse(&mut buf,current.max_line,current.max_connect_line,current.max_payload,headers){
             Ok(None)=>break,
             Err(e)=>{if let Some(c)=shared.lock().unwrap().clients.get(&id){c.err(e)}break 'outer},
             Ok(Some(Command::Connect(opts)))=>{

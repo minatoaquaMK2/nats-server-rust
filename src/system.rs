@@ -36,6 +36,7 @@ pub fn lifecycle(b: &Broker, id: u64, c: &Client, closed: bool, seq: u64) -> Pub
         "client":{"start":c.start,"host":c.peer.ip().to_string(),"id":id,"acc":c.identity.account,
                   "kind":"Client","client_type":client_type}
     });
+    b.cfg.properties.annotate(&mut event["server"]);
     if let Some(cluster) = b.cluster_name() {
         event["server"]["cluster"] = cluster.into();
     }
@@ -116,10 +117,16 @@ pub fn imports<'a>(b: &'a Broker, account: &'a str) -> impl Iterator<Item = Loca
         })
 }
 
-pub fn answer(b: &Broker, id: u64, p: &Publication) -> Option<Value> {
+pub enum Answer {
+    Emit(Value),
+    Filtered,
+}
+pub fn answer(b: &Broker, id: u64, p: &Publication) -> Option<Answer> {
+    use Answer::*;
     let system = b.cfg.sys.as_ref()?;
     let client = b.clients.get(&id)?;
     let mut server = json!({"name":b.name,"host":b.cfg.host,"id":b.id,"ver":VERSION,"jetstream":b.cfg.jetstream,"flags":u8::from(b.cfg.jetstream),"seq":b.stats.in_msgs,"time":Utc::now()});
+    b.cfg.properties.annotate(&mut server);
     let cluster_name = b.cluster_name();
     if let Some(c) = &cluster_name {
         server["cluster"] = c.clone().into()
@@ -131,7 +138,7 @@ pub fn answer(b: &Broker, id: u64, p: &Publication) -> Option<Value> {
         if let Some(rights) = client.identity.permissions.public() {
             data["permissions"] = rights;
         }
-        return Some(json!({"server":server,"data":data}));
+        return Some(Emit(json!({"server":server,"data":data})));
     }
     let (op, scope) = match service {
         Some(LocalService::Connections | LocalService::ServerConnections) => {
@@ -148,18 +155,48 @@ pub fn answer(b: &Broker, id: u64, p: &Publication) -> Option<Value> {
         }
         _ => return None,
     };
+    if !matches!(
+        op,
+        "STATSZ"
+            | "HEALTHZ"
+            | "VARZ"
+            | "CONNZ"
+            | "SUBSZ"
+            | "ROUTEZ"
+            | "GATEWAYZ"
+            | "LEAFZ"
+            | "ACCOUNTZ"
+            | "ACCSTATZ"
+            | "JSZ"
+    ) {
+        return None;
+    }
+    let invalid = |reason: &str| {
+        Some(Emit(
+            json!({"server":server,"error":{"code":400,"description":reason}}),
+        ))
+    };
     let options: Value = if p.payload.is_empty() {
         json!({})
     } else {
         match serde_json::from_slice::<Value>(&p.payload) {
             Ok(m) if m.is_object() => m,
-            _ => {
-                return Some(
-                    json!({"server":server,"error":{"code":400,"description":"Invalid request"}}),
-                )
-            }
+            Ok(Value::Null) => json!({}),
+            _ => return invalid("Invalid request"),
         }
     };
+    if ["server_name", "host", "cluster"]
+        .iter()
+        .any(|key| !options[*key].is_null() && !options[*key].is_string())
+        || (!options["exact_match"].is_null() && !options["exact_match"].is_boolean())
+    {
+        return invalid("Invalid server filter");
+    }
+    match b.cfg.properties.includes(&options) {
+        Err(reason) => return invalid(reason),
+        Ok(false) => return Some(Filtered),
+        Ok(true) => {}
+    }
     let exact = options["exact_match"].as_bool().unwrap_or(false);
     for (key, value) in [
         ("server_name", &b.name),
@@ -168,7 +205,7 @@ pub fn answer(b: &Broker, id: u64, p: &Publication) -> Option<Value> {
     ] {
         if let Some(pattern) = options[key].as_str().filter(|s| !s.is_empty()) {
             if exact && pattern != value || !exact && !value.contains(pattern) {
-                return None;
+                return Some(Filtered);
             }
         }
     }
@@ -188,7 +225,7 @@ pub fn answer(b: &Broker, id: u64, p: &Publication) -> Option<Value> {
             "active_servers":routes+1,"subscriptions":b.clients.values().map(|c|c.sub_count()).sum::<usize>(),
             "sent":{"msgs":b.stats.out_msgs,"bytes":b.stats.out_bytes},"received":{"msgs":b.stats.in_msgs,"bytes":b.stats.in_bytes},
             "slow_consumers":b.slow,"cores":std::thread::available_parallelism().map(|n|n.get()).unwrap_or(1)});
-        return Some(json!({"server":server,"statsz":stats}));
+        return Some(Emit(json!({"server":server,"statsz":stats})));
     }
     let mut path = match op {
         "HEALTHZ" | "VARZ" | "CONNZ" | "SUBSZ" | "ROUTEZ" | "GATEWAYZ" | "LEAFZ" | "ACCOUNTZ"
@@ -217,5 +254,5 @@ pub fn answer(b: &Broker, id: u64, p: &Publication) -> Option<Value> {
             503.into()
         };
     }
-    Some(json!({"server":server,"data":data}))
+    Some(Emit(json!({"server":server,"data":data})))
 }

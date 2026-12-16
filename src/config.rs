@@ -20,6 +20,8 @@ pub struct Config {
     pub name: Option<String>,
     pub max_payload: usize,
     pub max_line: usize,
+    pub max_connect_line: usize,
+    pub properties: crate::server_properties::ServerProperties,
     pub max_pending: usize,
     pub max_subs: usize,
     pub disable_sublist_cache: bool,
@@ -67,6 +69,8 @@ impl Default for Config {
             name: None,
             max_payload: 1 << 20,
             max_line: 4096,
+            max_connect_line: 0,
+            properties: Default::default(),
             max_pending: 64 << 20,
             max_subs: 0,
             disable_sublist_cache: false,
@@ -136,6 +140,9 @@ const KEYS: &[&str] = &[
     "name",
     "max_payload",
     "max_control_line",
+    "max_connect_line",
+    "server_tags",
+    "server_metadata",
     "max_pending",
     "max_subscriptions",
     "disable_sublist_cache",
@@ -275,6 +282,9 @@ impl Config {
                 "server_name" | "name" => c.name = Some(text(v)?),
                 "max_payload" => c.max_payload = number(v)?,
                 "max_control_line" => c.max_line = number(v)?,
+                "max_connect_line" => c.max_connect_line = number(v)?,
+                "server_tags" => c.properties.set_tags(v)?,
+                "server_metadata" => c.properties.set_metadata(v)?,
                 "max_pending" => c.max_pending = number(v)?,
                 "max_subscriptions" | "max_subs" => c.max_subs = number(v)?,
                 "disable_sublist_cache" | "no_sublist_cache" => {
@@ -417,10 +427,22 @@ impl Config {
         {
             return Err("no_auth_user does not exist".into());
         }
+        if self.max_line > i32::MAX as usize || self.max_connect_line > i32::MAX as usize {
+            return Err(
+                "max_control_line and max_connect_line must fit a signed 32-bit integer".into(),
+            );
+        }
+        if self.max_line == 0 {
+            self.max_line = 4096;
+        }
+        // Go's 64 KiB auto-expansion is for operator, auth-callout or
+        // post-quantum configurations, all rejected by this implementation.
+        if self.max_connect_line == 0 {
+            self.max_connect_line = self.max_line;
+        }
         if self.max_payload > i32::MAX as usize
             || self.max_payload == 0
             || self.max_payload > self.max_pending
-            || self.max_line == 0
             || self.max_clients == 0
             || self.max_pings == 0
         {
