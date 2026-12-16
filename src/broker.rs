@@ -721,14 +721,18 @@ impl Broker {
         if p.subject.starts_with("$SYS.REQ.") {
             if let Some(inbox) = p.reply.as_ref().filter(|s| subject::valid(s, true)) {
                 if let Some(result) = crate::system::answer(self, id, p) {
-                    let response = Publication {
-                        subject: inbox.clone(),
-                        reply: None,
-                        headers: Bytes::new(),
-                        payload: Bytes::from(result.to_string()),
-                    };
-                    self.dispatch(0, acct, &response, None, None);
+                    // A filtered fan-out request has a server handler but no
+                    // response from this server, not a no-responders status.
                     sent = true;
+                    if let crate::system::Answer::Emit(result) = result {
+                        let response = Publication {
+                            subject: inbox.clone(),
+                            reply: None,
+                            headers: Bytes::new(),
+                            payload: Bytes::from(result.to_string()),
+                        };
+                        self.dispatch(0, acct, &response, None, None);
+                    }
                 }
             }
         }

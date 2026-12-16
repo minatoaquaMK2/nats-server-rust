@@ -127,6 +127,7 @@ struct Waiting {
 pub struct Codec {
     waiting: Option<Waiting>,
     scanned: usize,
+    connect_offset: Option<usize>,
 }
 const BAD: &str = "Unknown Protocol Operation";
 fn number(s: &str) -> Result<usize, &'static str> {
@@ -140,6 +141,7 @@ impl Codec {
         &mut self,
         buf: &mut BytesMut,
         max_line: usize,
+        max_connect_line: usize,
         max_payload: usize,
         headers: bool,
     ) -> Result<Option<Command>, &'static str> {
@@ -161,20 +163,60 @@ impl Codec {
                 payload: body,
             })));
         }
-        let Some(end) = buf[self.scanned..]
+        let end = buf[self.scanned..]
             .iter()
             .position(|b| *b == b'\n')
-            .map(|i| self.scanned + i)
-        else {
-            self.scanned = buf.len();
-            if buf.len() > max_line {
-                return Err("maximum control line exceeded");
+            .map(|i| self.scanned + i);
+        let line = &buf[..end.unwrap_or(buf.len())];
+        const CONNECT: &[u8] = b"CONNECT";
+        const LIMIT: &str = "maximum control line exceeded";
+        if line
+            .get(..CONNECT.len())
+            .is_some_and(|head| head.eq_ignore_ascii_case(CONNECT))
+        {
+            // CLIENT CONNECT is limited by the argument bytes, not the
+            // operation, leading horizontal space, or CR/LF. Remember the
+            // argument start across split reads; never rescan a long body.
+            let first = self.connect_offset.unwrap_or_else(|| {
+                line[CONNECT.len()..]
+                    .iter()
+                    .position(|b| !matches!(b, b' ' | b'\t'))
+                    .map_or(line.len(), |i| i + CONNECT.len())
+            });
+            if first == line.len() && end.is_none() {
+                // OP_CONNECT consumes separator bytes, even across buffers.
+                buf.truncate(CONNECT.len());
+                self.scanned = CONNECT.len();
+                return Ok(None);
+            }
+            let raw = &line[first..];
+            let arg = raw.strip_suffix(b"\r").unwrap_or(raw);
+            if arg.len() > max_connect_line {
+                return Err(LIMIT);
+            }
+            if let Some(end) = end {
+                let connect = Connect::decode(std::str::from_utf8(arg).map_err(|_| BAD)?)?;
+                self.scanned = 0;
+                self.connect_offset = None;
+                buf.advance(end + 1);
+                return Ok(Some(Command::Connect(connect)));
+            }
+            self.connect_offset = Some(first);
+            self.scanned = line.len();
+            return Ok(None);
+        }
+        let Some(end) = end else {
+            self.scanned = line.len();
+            let partial_connect =
+                line.len() < CONNECT.len() && CONNECT[..line.len()].eq_ignore_ascii_case(line);
+            if !partial_connect && line.len() > max_line {
+                return Err(LIMIT);
             }
             return Ok(None);
         };
         self.scanned = 0;
         if end > max_line {
-            return Err("maximum control line exceeded");
+            return Err(LIMIT);
         }
         let raw = buf.split_to(end + 1);
         let line = std::str::from_utf8(&raw[..end])
@@ -187,7 +229,6 @@ impl Codec {
             "PING" if arg.is_empty() => Command::Ping,
             "PONG" if arg.is_empty() => Command::Pong,
             "+OK" | "-ERR" => Command::Ignore,
-            "CONNECT" => Command::Connect(Connect::decode(arg)?),
             "SUB" if matches!(args.len(), 2 | 3) => Command::Sub {
                 pattern: args[0].into(),
                 queue: (args.len() == 3).then(|| args[1].into()),
@@ -220,7 +261,7 @@ impl Codec {
                     hlen,
                     n,
                 });
-                return self.parse(buf, max_line, max_payload, headers);
+                return self.parse(buf, max_line, max_connect_line, max_payload, headers);
             }
             _ => return Err(BAD),
         };
@@ -244,7 +285,7 @@ mod tests {
         let mut n = 0;
         for byte in wire {
             b.extend_from_slice(&[*byte]);
-            if let Some(command) = decoder.parse(&mut b, 4096, 1024, true).unwrap() {
+            if let Some(command) = decoder.parse(&mut b, 4096, 4096, 1024, true).unwrap() {
                 match command {
                     Command::Pub(p) => {
                         assert_eq!(p.payload.as_ref(), b"\0\r\n\xffz");
@@ -264,10 +305,68 @@ mod tests {
         assert!(b.is_empty())
     }
     #[test]
+    fn connect_argument_uses_its_own_byte_budget_at_every_split() {
+        let raw = "{\"name\":\"蓝海\",\"verbose\":false} ".as_bytes();
+        let wire = [b"cOnNeCt   \t".as_slice(), raw, b"\r\nPING\r\n"].concat();
+        for boundary in 0..=wire.len() {
+            let mut codec = Codec::default();
+            let mut buf = BytesMut::new();
+            let mut commands = Vec::new();
+            for piece in [&wire[..boundary], &wire[boundary..]] {
+                buf.extend_from_slice(piece);
+                while let Some(c) = codec.parse(&mut buf, 8, raw.len(), 64, true).unwrap() {
+                    commands.push(c);
+                }
+            }
+            assert!(
+                matches!(commands.as_slice(),[Command::Connect(c), Command::Ping] if c.name=="蓝海")
+            );
+            assert!(buf.is_empty());
+        }
+        for n in [raw.len() - 1, 2] {
+            let mut b = BytesMut::from(wire.as_slice());
+            assert!(matches!(
+                Codec::default().parse(&mut b, 4096, n, 64, true),
+                Err("maximum control line exceeded")
+            ));
+        }
+    }
+
+    #[test]
+    fn only_connect_may_use_the_larger_budget() {
+        let mut c = Codec::default();
+        let mut data = BytesMut::from("CONNECT \t\t ");
+        assert!(c.parse(&mut data, 8, 64, 64, true).unwrap().is_none());
+        data.extend_from_slice(b"{\"verbose\":false}\r");
+        assert!(c.parse(&mut data, 8, 64, 64, true).unwrap().is_none());
+        data.extend_from_slice(b"\nSUB longer.subject foo\r\n");
+        assert!(matches!(
+            c.parse(&mut data, 8, 64, 64, true),
+            Ok(Some(Command::Connect(_)))
+        ));
+        assert!(matches!(
+            c.parse(&mut data, 8, 64, 64, true),
+            Err("maximum control line exceeded")
+        ));
+    }
+
+    #[test]
+    fn oversized_connect_fragment_is_rejected_before_newline() {
+        let mut c = Codec::default();
+        let mut data = BytesMut::from("CONNECT {}");
+        assert!(c.parse(&mut data, 4096, 2, 64, true).unwrap().is_none());
+        data.extend_from_slice(b" ");
+        assert!(matches!(
+            c.parse(&mut data, 4096, 2, 64, true),
+            Err("maximum control line exceeded")
+        ));
+    }
+
+    #[test]
     fn limits() {
         let mut b = BytesMut::from("PUB p 1025\r\n");
         assert!(matches!(
-            Codec::default().parse(&mut b, 4096, 1024, true),
+            Codec::default().parse(&mut b, 4096, 4096, 1024, true),
             Err("Maximum Payload Violation")
         ))
     }
