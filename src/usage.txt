@@ -1,0 +1,26 @@
+Usage: nats-server [options]
+
+Native Rust port targeting NATS v2.15.4 (partial, see compatibility notes)
+    -a, --addr, --net <host>   Client listen host
+    -p, --port <port>          Client listen port, -1 picks a random port
+    -n, --name, --server_name <name>
+    -P, --pid <file>           File for process ID
+    -m, --http_port <port>     Monitoring listener
+    -c, --config <file>        NATS configuration file
+    -t                         Validate configuration and exit
+        --test_reload <file>   With -t, compare a candidate (3 if restart required)
+        --ports_file_dir <dir> Write a JSON endpoint list
+    -js, --jetstream           Enable single-node JetStream
+    -sd, --store_dir <dir>     Storage root (Rust-native storage format)
+        --user <user> --pass <password>
+        --auth <token>
+    -h, --help                 Display options
+    -v, --version              Display build version
+        --tls                    Enable TLS
+        --tlscert <pem>          Server certificate chain
+        --tlskey <pem>           Server private key
+        --tlsverify              Require client certificate
+        --tlscacert <pem>        Verification CA bundle
+        --cluster, --cluster_listen <URL>
+        --cluster_name <name>    Explicit, unpooled trusted loopback cluster
+        --routes <URLs>          Comma-separated loopback peers

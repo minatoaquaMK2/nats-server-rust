@@ -1,0 +1,66 @@
+# Native Rust NATS server
+
+Independent, **partial** implementation targeting [nats-io/nats-server v2.15.4](https://github.com/nats-io/nats-server/tree/0045630c9d65e23d6173642b071d4c5d78d0de87) (peeled source commit `0045630c9d65e23d6173642b071d4c5d78d0de87`). Apache-2.0; see [NOTICE](NOTICE). The broker is Rust, not a Go sidecar, FFI binding, protocol forwarder, or fork of a Go binary. The reference executable is needed only for differential tests. This is **not a drop-in or production replacement**.
+
+## Try it locally
+
+Linux x86-64 was tested using Rust 1.85.1, Cargo, a C compiler and build tools for AWS-LC. The server has both a CLI and an embeddable Tokio API. Use an isolated test machine and a fresh data directory. The sample listens on loopback, with **no authentication**. Upstream-style CLI defaults can bind all interfaces. Do not expose the HTTP monitoring listener, which is unauthenticated.
+
+```sh
+cargo build --locked
+cargo test --locked --workspace
+cargo run --locked --example embedded
+target/debug/nats-server -t -c examples/local.conf
+target/debug/nats-server -c examples/local.conf
+```
+
+In another terminal:
+
+```sh
+curl -fsS http://127.0.0.1:8222/healthz
+curl -fsS http://127.0.0.1:8222/varz
+# Optional, using an installed nats CLI:
+nats --server nats://127.0.0.1:4222 sub 'events.>'
+# In another terminal once subscribed:
+nats --server nats://127.0.0.1:4222 pub events.example hello
+```
+
+For Core only: `target/debug/nats-server -a 127.0.0.1 -p 4222`. See `--help` for the implemented flags. On Unix the CLI handles SIGHUP for reloadable changes and SIGINT/SIGTERM for shutdown. A rejected reload leaves the existing configuration in force. See [examples/embedded.rs](examples/embedded.rs) for a self-contained client/server round trip using `Server::start(Options::localhost())` with ephemeral ports, reporting and shutdown; embedding does not install process signal handlers.
+
+## Scope and boundaries
+
+| Area | Implemented paths | Important limits |
+|---|---|---|
+| Core | INFO/CONNECT, PING/PONG, SUB/UNSUB, PUB/HPUB, binary payloads, wildcard subjects, queue groups, no responders, echo, delivery caps | Shared broker lock and subscription scans; no upstream scale, timing or performance guarantee |
+| Configuration and auth | Native config parser, selected CLI options and reload, token/user, bcrypt, NKey challenge, accounts, permissions and selected import/export behavior | Not the complete CLI, config, operator/JWT, resolver or account service surface |
+| JetStream | Standalone memory/file streams, consumers, retention, acknowledgements, selected KV/object operations and restart recovery | No Raft, quorum, distributed failover, migration or upstream file-store compatibility. Snapshot writes are synchronous. Local mirror/transform support covers selected cases only |
+| Transports | TLS, mTLS, WebSocket, WSS, MQTT 3.1.1, QoS 0/1/2 and retained messages | MQTT clean sessions only. No distributed session state or complete upstream transport options |
+| Topology | TCP routes, leaf and gateway paths exercised with real Go peers | **Trusted loopback only**. Unpooled routes without compression. Leaf or reciprocal gateway pair: one link topology, global account only. No TLS or auth on these inter-server links. No simultaneous topologies or clustered JetStream |
+| Observability | Selected monitoring endpoints, connection and account counters, selected system requests | Not full schemas, event delivery or production observability parity |
+
+**Storage:** use only a new dedicated `-sd` root or the same directory previously used by this Rust implementation. Files use a distinct `jetstream-rust/<account>/rust-jetstream-v1` namespace. The startup guard rejects recognized populated Go stores rather than serving an apparently empty broker. It is not a universal format detector or a migration tool. Never point either implementation at the other's live data. A passing Rust-to-Rust restart or refusal check does not establish cross-engine compatibility. Keep independent backups.
+
+The server rejects unsupported configuration in the validated paths; some API behavior or options remain incomplete. Test your own application before relying on any particular behavior. No global compatibility percentage follows from the tests.
+
+## Verification
+
+The [2026-12-16 test record](verification/TESTS.md) identifies the tested build, remaining failures and reproduction steps. The baseline returned **77/83 matches**, with a deliberately incomplete CLI, four cross-engine store failures and unsupported three-replica failover. The independent extension returned **54/54 matches**. These comparisons cover selected behaviors only; the overall compatibility gate remains **red**.
+
+
+- [Compatibility summary](verification/compatibility.json): hashes and observed differences for the **specific executable** tested here. The [baseline](parity/README.md) and [additional probes](parity/EXTENDED.md) stay separate. The inventory in [COVERAGE](parity/COVERAGE.md) maps source areas, not proof coverage.
+- [Independent official-client runners](verification/clients/README.md), [transport tests](crates/nats-rust-transports/README.md) and [service tests](crates/nats-rust-jetstream/tests/official_services.py) exercise actual server processes. The official async-nats client has a separate lockfile and may need newer Rust than the server.
+- [Subject decision](verification/subject), [subscription lifetime](verification/delivery), [stream sequence step](crates/nats-rust-jetstream/proof-sequence): source-only Google Anneal requests, Lean specifications, proofs and strict runners. The cloud's inner ExecSeal sandbox was unavailable. The observed local replay was **TAINTED**, not a clean proof receipt or release gate. These are specific production decision functions, not a proof of caller behavior, persistence, distributed safety or full server equivalence. See each directory for scope, toolchain and reproduction. Run the strict verifier on a supported host.
+
+Run on Linux with Python 3.10+, OpenSSL CLI, and an independently pinned reference. The download step checks the release and binary digests; see [offline installation](parity/README.md) if supplying the upstream archive. Use an unused report directory for every run. The matrix intentionally exits nonzero while differences remain.
+
+```sh
+(cd parity && python3 -B -O -m unittest -v test_harness && python3 fetch_oracle.py)
+export NATS_GO_ORACLE="$PWD/parity/oracle/nats-server"
+cargo test --locked -p nats-rust-routes --test mixed -- --ignored --test-threads=1
+python3 -B crates/nats-rust-routes/tests/live_servers.py --parity parity \
+  --go "$NATS_GO_ORACLE" --rust target/debug/nats-server --topology all
+python3 -B parity/matrix.py --go "$NATS_GO_ORACLE" \
+  --rust target/debug/nats-server --out target/compat-run-1
+```
+
+The in-tree `crates/nats-conf/tools/oracle.go` is an optional separate parser-comparison tool, not a runtime or build dependency. No binaries, generated credentials, test stores, toolchains or raw proof diagnostics are included.

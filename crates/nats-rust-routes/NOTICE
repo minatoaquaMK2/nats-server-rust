@@ -1,0 +1,5 @@
+Native Rust server links. Based on the protocol semantics of
+nats-io/nats-server v2.15.4 (0045630c9d65e23d6173642b071d4c5d78d0de87),
+primarily server/{route,leafnode,gateway,client,server,events}.go.
+Copyright 2013-2026 The NATS Authors. Licensed under Apache License 2.0.
+This independent Rust port is not a release of nats.io.

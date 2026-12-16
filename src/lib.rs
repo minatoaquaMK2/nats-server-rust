@@ -1,0 +1,529 @@
+//! Native, in-process Rust NATS server. No Go runtime or subprocess is used.
+//!
+//! Library entry points never install process signal handlers. Dropping the
+//! handle requests shutdown; await [Server::shutdown] when reusing a port or
+//! storage directory immediately afterwards.
+//!
+//! ```no_run
+//! # async fn demo() -> Result<(), nats_server_rust::Error> {
+//! use nats_server_rust::{Server, Options};
+//! let server = Server::start(Options::localhost()).await?;
+//! println!("nats://{}", server.local_addr());
+//! server.shutdown().await?;
+//! # Ok(()) }
+//! ```
+#![forbid(unsafe_code)]
+mod accounts;
+mod auth;
+mod broker;
+mod config;
+mod delivery;
+mod fields;
+mod gateway_config;
+mod leaf_config;
+mod monitor;
+mod mqtt_server;
+mod proto;
+mod route_config;
+mod storage_guard;
+mod subject;
+mod system;
+mod transport_config;
+use broker::{Broker, Client};
+use bytes::BytesMut;
+use config::Config;
+use nats_rust_routes::Routes;
+use nats_rust_transports::BoxIo;
+use proto::{Codec, Command};
+use std::{
+    io,
+    net::SocketAddr,
+    path::PathBuf,
+    sync::{atomic::Ordering, Arc, Mutex},
+    time::Duration,
+};
+use tokio::{
+    io::{AsyncReadExt, AsyncWriteExt},
+    net::{TcpListener, TcpStream},
+    sync::mpsc,
+    time::{self, timeout, Instant},
+};
+pub const VERSION: &str = "2.15.4";
+type Shared = Arc<Mutex<Broker>>;
+pub type Error = Box<dyn std::error::Error + Send + Sync>;
+struct Session {
+    shared: Shared,
+    id: u64,
+}
+impl Drop for Session {
+    fn drop(&mut self) {
+        if let Ok(mut s) = self.shared.lock() {
+            s.remove(self.id)
+        }
+    }
+}
+async fn client(
+    mut stream: TcpStream,
+    peer: SocketAddr,
+    shared: Shared,
+    ws: bool,
+) -> io::Result<()> {
+    stream.set_nodelay(true)?;
+    let local = stream.local_addr()?;
+    let cfg = shared.lock().unwrap().cfg.clone();
+    let tls = if ws {
+        cfg.transports
+            .ws
+            .as_ref()
+            .is_some_and(|w| w.2.tls.is_some())
+    } else {
+        cfg.transports.tls.is_some()
+    };
+    let (tx, mut rx) = mpsc::unbounded_channel();
+    let c = Client::new(peer, local, tx, cfg.max_pending, ws, tls);
+    let pending = c.pending.clone();
+    let stop = c.stop.clone();
+    let stopped = stop.clone();
+    let registered = shared.lock().unwrap().register(c);
+    let Some((id, info)) = registered else {
+        if !tls && !ws {
+            stream
+                .write_all(b"-ERR 'maximum connections exceeded'\r\n")
+                .await?
+        }
+        return Ok(());
+    };
+    let guard = Session {
+        shared: shared.clone(),
+        id,
+    };
+    let mut socket: BoxIo = if ws {
+        let Some((_, _, ws)) = &cfg.transports.ws else {
+            return Ok(());
+        };
+        ws.accept(stream).await?
+    } else if let Some(tls) = &cfg.transports.tls {
+        tls.accept(stream, info.as_bytes()).await?
+    } else {
+        Box::new(stream)
+    };
+    if ws || !tls {
+        socket.write_all(info.as_bytes()).await?;
+        socket.flush().await?
+    }
+    let (mut rd, mut wr) = tokio::io::split(socket);
+    let deadline = cfg.timeout;
+    let mut writer = tokio::spawn(async move {
+        while let Some(bytes) = rx.recv().await {
+            if !matches!(
+                timeout(deadline, async {
+                    wr.write_all(&bytes).await?;
+                    wr.flush().await
+                })
+                .await,
+                Ok(Ok(()))
+            ) {
+                stopped.notify_one();
+                break;
+            }
+            pending.fetch_sub(bytes.len(), Ordering::Relaxed);
+        }
+        let _ = wr.shutdown().await;
+    });
+    let mut buf = BytesMut::with_capacity(16 * 1024);
+    let mut codec = Codec::default();
+    let mut headers = false;
+    let mut auth = cfg.requires_auth();
+    let expires = Instant::now() + cfg.auth_timeout;
+    let mut ping = time::interval_at(Instant::now() + cfg.ping_interval, cfg.ping_interval);
+    ping.set_missed_tick_behavior(time::MissedTickBehavior::Delay);
+    let mut pings = 0;
+    'outer: loop {
+        tokio::select! {
+         _=stop.notified()=>break,
+         _=time::sleep_until(expires),if auth=>{if let Some(c)=shared.lock().unwrap().clients.get(&id){c.err("Authentication Timeout")}break},
+         _=ping.tick()=>{
+          let b=shared.lock().unwrap();
+          let Some(c)=b.clients.get(&id)else{break};
+          if pings>=b.cfg.max_pings{c.err("Stale Connection");break}
+          pings+=1;c.send("PING\r\n");
+         }
+         n=rd.read_buf(&mut buf)=>{
+          if !matches!(n,Ok(x)if x>0){break}
+          let current=shared.lock().unwrap().cfg.clone();
+          loop{
+           match codec.parse(&mut buf,current.max_line,current.max_payload,headers){
+            Ok(None)=>break,
+            Err(e)=>{if let Some(c)=shared.lock().unwrap().clients.get(&id){c.err(e)}break 'outer},
+            Ok(Some(Command::Connect(opts)))=>{
+             let nonce={let b=shared.lock().unwrap();let Some(c)=b.clients.get(&id)else{break 'outer};c.nonce.clone()};
+             let policy=current.auth.clone();
+             let (opts,identity)=if policy.required(){
+              let res=tokio::task::spawn_blocking(move||{let identity=policy.authenticate(&opts,&nonce);(opts,identity)}).await;
+              let Ok(pair)=res else{break 'outer};pair
+             }else{(opts,Some(Arc::default()))};
+             headers=opts.headers&&current.headers;
+             if !shared.lock().unwrap().connect(id,opts,identity,&current){break 'outer}
+             auth=false;
+            }
+            Ok(Some(cmd))=>{
+             if matches!(cmd,Command::Pong){pings=0}
+             if !shared.lock().unwrap().handle(id,cmd){break 'outer}
+            }
+           }
+          }
+         }
+        }
+    }
+    drop(guard);
+    if timeout(Duration::from_millis(500), &mut writer)
+        .await
+        .is_err()
+    {
+        writer.abort()
+    }
+    Ok(())
+}
+fn ports_file(
+    cfg: &Config,
+    ws: Option<SocketAddr>,
+    routes: Option<&Routes>,
+) -> Result<Option<PathBuf>, Error> {
+    let Some(dir) = &cfg.ports_dir else {
+        return Ok(None);
+    };
+    let exe = std::env::current_exe()?;
+    let name = exe.file_name().unwrap().to_string_lossy();
+    let path = dir.join(format!("{name}_{}.ports", std::process::id()));
+    let mut data = serde_json::json!({"nats":[format!("{}://{}:{}",if cfg.transports.tls.is_some(){"tls"}else{"nats"},cfg.host,cfg.port)]});
+    if let Some(port) = cfg.monitor {
+        data["monitoring"] = serde_json::json!([format!(
+            "http://{}:{}",
+            cfg.http_host.as_ref().unwrap_or(&cfg.host),
+            port
+        )])
+    }
+    if let Some(w) = ws {
+        let scheme = if cfg.transports.ws.as_ref().unwrap().2.tls.is_some() {
+            "wss"
+        } else {
+            "ws"
+        };
+        data["websocket"] = serde_json::json!([format!("{scheme}://{w}")])
+    }
+    if let Some(r) = routes {
+        if let Some(address) = r.listener_addr() {
+            if r.is_gateway() {
+                data["gateway"] = serde_json::json!([format!("nats://{address}")])
+            } else if r.is_leaf() {
+                data["leafnodes"] = serde_json::json!([format!("nats://{address}")])
+            } else {
+                data["cluster"] = serde_json::json!([format!("nats-route://{address}")])
+            }
+        }
+    }
+    let tmp = path.with_extension("ports.tmp");
+    std::fs::write(&tmp, serde_json::to_vec(&data)?)?;
+    std::fs::rename(tmp, &path)?;
+    Ok(Some(path))
+}
+/// Server configuration for in-process use. Unlike the standalone CLI,
+/// Options::default() chooses an ephemeral, loopback-only client listener.
+#[derive(Clone)]
+pub struct Options(Config);
+impl Default for Options {
+    fn default() -> Self {
+        Self::localhost()
+    }
+}
+impl Options {
+    pub fn localhost() -> Self {
+        let mut c = Config::default();
+        c.host = "127.0.0.1".into();
+        c.port = 0;
+        Self(c)
+    }
+    /// Load an ordinary NATS config, including listener settings, from disk.
+    pub fn from_file(path: impl AsRef<std::path::Path>) -> Result<Self, Error> {
+        let mut cfg = Config::load(
+            path.as_ref()
+                .to_str()
+                .ok_or("non-UTF8 configuration path")?,
+        )?;
+        cfg.apply(&[])?;
+        cfg.validate()?;
+        Ok(Self(cfg))
+    }
+    pub fn from_text(input: &str) -> Result<Self, Error> {
+        let map = nats_conf::parse(input)?;
+        let mut cfg = Config::from_map(&map)?;
+        cfg.apply(&[])?;
+        cfg.validate()?;
+        Ok(Self(cfg))
+    }
+    pub fn listen(mut self, address: SocketAddr) -> Self {
+        self.0.host = address.ip().to_string();
+        self.0.port = address.port();
+        self
+    }
+    pub fn monitor(mut self, address: SocketAddr) -> Self {
+        self.0.http_host = Some(address.ip().to_string());
+        self.0.monitor = Some(address.port());
+        self
+    }
+    pub fn name(mut self, name: impl Into<String>) -> Self {
+        self.0.name = Some(name.into());
+        self
+    }
+    pub fn token(mut self, token: impl Into<String>) -> Self {
+        Arc::make_mut(&mut self.0.auth).token = Some(token.into());
+        self
+    }
+    pub fn jetstream(mut self, directory: impl Into<PathBuf>) -> Self {
+        self.0.jetstream = true;
+        self.0.store_dir = directory.into();
+        self
+    }
+    pub fn max_payload(mut self, bytes: usize) -> Self {
+        self.0.max_payload = bytes;
+        self
+    }
+}
+/// A running server. The Owner can inspect counters without enabling a public
+/// monitor, reload policy, and stop without sending process-wide OS signals.
+pub struct Server {
+    state: Shared,
+    addr: SocketAddr,
+    http: Option<SocketAddr>,
+    ws: Option<SocketAddr>,
+    mqtt: Option<SocketAddr>,
+    stop: tokio::sync::oneshot::Sender<()>,
+    join: tokio::task::JoinHandle<Result<(), Error>>,
+}
+impl Server {
+    pub fn local_addr(&self) -> SocketAddr {
+        self.addr
+    }
+    pub fn monitoring_addr(&self) -> Option<SocketAddr> {
+        self.http
+    }
+    pub fn mqtt_addr(&self) -> Option<SocketAddr> {
+        self.mqtt
+    }
+    pub fn websocket_addr(&self) -> Option<SocketAddr> {
+        self.ws
+    }
+    pub fn server_id(&self) -> String {
+        self.state.lock().unwrap().id.clone()
+    }
+    pub fn report(&self, target: &str) -> Option<serde_json::Value> {
+        monitor::report(&self.state.lock().unwrap(), target)
+    }
+    pub fn reload(&self, options: Options) -> Result<(), Error> {
+        let mut cfg = options.0;
+        cfg.validate()?;
+        let mut b = self.state.lock().unwrap();
+        if cfg.port == 0 {
+            cfg.port = b.cfg.port
+        }
+        if cfg.monitor == Some(0) {
+            cfg.monitor = b.cfg.monitor
+        }
+        b.reload(cfg)?;
+        Ok(())
+    }
+    pub async fn shutdown(self) -> Result<(), Error> {
+        let _ = self.stop.send(());
+        self.join.await?
+    }
+    pub async fn start(options: Options) -> Result<Self, Error> {
+        let mut cfg = options.0;
+        cfg.validate()?;
+        let listener = TcpListener::bind((cfg.host.as_str(), cfg.port)).await?;
+        let addr = listener.local_addr()?;
+        cfg.port = addr.port();
+        let mon = if let Some(port) = cfg.monitor {
+            let m =
+                TcpListener::bind((cfg.http_host.as_deref().unwrap_or(&cfg.host), port)).await?;
+            cfg.monitor = Some(m.local_addr()?.port());
+            Some(m)
+        } else {
+            None
+        };
+        let ws_listener = if let Some((host, port, _)) = &cfg.transports.ws {
+            Some(TcpListener::bind((host.as_str(), *port)).await?)
+        } else {
+            None
+        };
+        let http = mon.as_ref().map(|m| m.local_addr()).transpose()?;
+        let ws = ws_listener.as_ref().map(|m| m.local_addr()).transpose()?;
+        let mut broker = Broker::new(cfg, nkeys::KeyPair::new_server().public_key())?;
+        let mqtt_listener = mqtt_server::Listener::bind(&broker.cfg).await?;
+        let mqtt = mqtt_listener.as_ref().map(|m| m.local_addr()).transpose()?;
+        let (tx, mut inbound) = mpsc::unbounded_channel();
+        if let Some(mut cluster) = broker.cfg.cluster.clone() {
+            cluster.server_id = broker.id.clone();
+            cluster.server_name = broker.name.clone();
+            broker.routes = Some(Routes::start_advertised(cluster, tx, addr).await?);
+        } else if let Some(mut leaf) = broker.cfg.leaf.clone() {
+            leaf.server_id = broker.id.clone();
+            leaf.server_name = broker.name.clone();
+            broker.routes = Some(Routes::start_leaf(leaf, tx).await?);
+        } else if let Some(mut gateway) = broker.cfg.gateway.clone() {
+            gateway.server_id = broker.id.clone();
+            gateway.server_name = broker.name.clone();
+            broker.routes = Some(Routes::start_gateway(gateway, tx).await?);
+        }
+        if let Some(file) = broker.cfg.pid.as_ref() {
+            std::fs::write(file, std::process::id().to_string())?
+        }
+        let ports = ports_file(&broker.cfg, ws, broker.routes.as_ref())?;
+        let route_updates = broker
+            .routes
+            .as_ref()
+            .filter(|_| broker.cfg.cluster.is_some())
+            .map(Routes::changes);
+        let js = !broker.engines.is_empty();
+        let shared = Arc::new(Mutex::new(broker));
+        let state = shared.clone();
+        let (stop, mut stopped) = tokio::sync::oneshot::channel();
+        let join = tokio::spawn(async move {
+            let mut tasks = tokio::task::JoinSet::new();
+            if let Some(mut updates) = route_updates {
+                let s = shared.clone();
+                tasks.spawn(async move {
+                    while updates.changed().await.is_ok() {
+                        s.lock().unwrap().broadcast_discovery()
+                    }
+                });
+            }
+            if let Some(mon) = mon {
+                tasks.spawn(monitor::run(mon, shared.clone()));
+            }
+            if let Some(mqtt) = mqtt_listener {
+                tasks.spawn(mqtt.run(shared.clone()));
+            }
+            let mut tick = time::interval(Duration::from_millis(if js { 50 } else { 1000 }));
+            tick.set_missed_tick_behavior(time::MissedTickBehavior::Skip);
+            let result: Result<(), Error> = loop {
+                tokio::select! {
+                 _=&mut stopped=>break Ok(()),
+                 Some(msg)=inbound.recv()=>shared.lock().unwrap().inbound(msg),
+                 _=tick.tick()=>shared.lock().unwrap().tick(),
+                 Some(exit)=tasks.join_next(),if !tasks.is_empty()=>if let Err(e)=exit{if e.is_panic(){break Err(e.into())}},
+                 incoming=listener.accept()=>match incoming{
+                  Ok((stream,addr))=>{let s=shared.clone();tasks.spawn(async move{let _=client(stream,addr,s,false).await;});}
+                  Err(e)=>break Err(e.into())
+                 },
+                 incoming=async{ws_listener.as_ref().unwrap().accept().await},if ws_listener.is_some()=>match incoming{
+                  Ok((stream,addr))=>{let s=shared.clone();tasks.spawn(async move{let _=client(stream,addr,s,true).await;});}
+                  Err(e)=>break Err(e.into())
+                 },
+                }
+            };
+            drop(listener);
+            drop(ws_listener);
+            {
+                let mut b = shared.lock().unwrap();
+                if let Some(routes) = b.routes.take() {
+                    routes.shutdown()
+                }
+                for c in b.clients.values() {
+                    c.stop.notify_one()
+                }
+            }
+            // The readers own the subscriptions; stop them before releasing disk
+            // locks. Monitor requests may retain a snapshot but cannot continue I/O.
+            tasks.shutdown().await;
+            {
+                let mut b = shared.lock().unwrap();
+                b.engines.clear();
+                b.clients.clear();
+            }
+            if let Some(file) = ports {
+                let _ = std::fs::remove_file(file);
+            }
+            result
+        });
+        Ok(Self {
+            addr,
+            http,
+            ws,
+            mqtt,
+            state,
+            stop,
+            join,
+        })
+    }
+}
+/// CLI-only signal handling. No signal is registered by Server::start.
+pub async fn run_cli() -> Result<(), Error> {
+    let Some(cfg) = Config::parse()? else {
+        return Ok(());
+    };
+    #[cfg(unix)]
+    let mut hup = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::hangup())?;
+    let mut server = Server::start(Options(cfg)).await?;
+    if let Some(addr) = server.monitoring_addr() {
+        eprintln!("Starting http monitor on {addr}")
+    }
+    if let Some(addr) = server.mqtt_addr() {
+        eprintln!("Listening for MQTT connections on {addr}")
+    }
+    if let Some(addr) = server.websocket_addr() {
+        eprintln!("Listening for WebSocket connections on {addr}")
+    }
+    if let Some(routes) = &server.state.lock().unwrap().routes {
+        if let Some(address) = routes.listener_addr() {
+            eprintln!(
+                "Listening for {} connections on {}",
+                if routes.is_gateway() {
+                    "gateway"
+                } else if routes.is_leaf() {
+                    "leaf"
+                } else {
+                    "route"
+                },
+                address
+            )
+        }
+    }
+    eprintln!(
+        "Listening for client connections on {}",
+        server.local_addr()
+    );
+    eprintln!("Server is ready");
+    let signal = shutdown_signal();
+    tokio::pin!(signal);
+    loop {
+        tokio::select! {
+         _=&mut signal=>break,
+         terminated=&mut server.join=>return terminated?,
+         _=async{
+          #[cfg(unix)]{hup.recv().await;}
+          #[cfg(not(unix))]std::future::pending::<()>().await;
+         }=>{
+          let result=tokio::task::spawn_blocking(Config::parse).await?;
+          match result{
+           Ok(Some(cfg))=>match server.reload(Options(cfg)){
+            Ok(())=>eprintln!("Reloaded server configuration"),
+            Err(e)=>eprintln!("Reload failed: {e}"),
+           }
+           Ok(None)=>eprintln!("Reload failed"),
+           Err(e)=>eprintln!("Reload failed: {e}"),
+          }
+         }
+        }
+    }
+    server.shutdown().await
+}
+async fn shutdown_signal() {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{signal, SignalKind};
+        let mut term = signal(SignalKind::terminate()).expect("SIGTERM handler");
+        tokio::select! {_=term.recv()=>{},_=tokio::signal::ctrl_c()=>{}}
+    }
+    #[cfg(not(unix))]
+    let _ = tokio::signal::ctrl_c().await;
+}

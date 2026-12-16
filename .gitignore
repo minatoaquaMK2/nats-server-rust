@@ -1,0 +1,14 @@
+/target/
+/local/
+*.log
+**/__pycache__/
+**/*.pyc
+crates/*/Cargo.lock
+crates/*/target/
+
+/verification/subject/proof-run*/
+/verification/clients/rust-client/target/
+.venv*/
+crates/*/proof-*/verify-run*/
+/parity/reports/
+/verification/delivery/proof-run*/

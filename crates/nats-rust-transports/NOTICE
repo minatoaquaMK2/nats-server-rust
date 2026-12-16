@@ -1,0 +1,5 @@
+nats-rust-transports
+Independent Rust transport adapters compatible with parts of the NATS protocol.
+Reference implementation: nats-io/nats-server v2.15.4 (Apache License 2.0)
+Commit 0045630c9d65e23d6173642b071d4c5d78d0de87
+Copyright The NATS Authors.

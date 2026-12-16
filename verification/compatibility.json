@@ -1,0 +1,95 @@
+{
+  "rust_sha256": "8209987ec6000063f7c28efb4af7fa2a094ccd5101c5ab2ab5350fa3d8a6abdb",
+  "oracle_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "baseline": {
+    "counts": {
+      "MATCH": 77,
+      "DIFFERENT": 1,
+      "CANDIDATE_ERROR": 5
+    },
+    "by_suite": {
+      "core": {
+        "MATCH": 14
+      },
+      "cli": {
+        "MATCH": 7,
+        "DIFFERENT": 1
+      },
+      "config": {
+        "MATCH": 4
+      },
+      "auth": {
+        "MATCH": 4
+      },
+      "accounts": {
+        "MATCH": 3
+      },
+      "monitor": {
+        "MATCH": 10
+      },
+      "js": {
+        "MATCH": 15
+      },
+      "storage": {
+        "MATCH": 2
+      },
+      "interop": {
+        "CANDIDATE_ERROR": 4
+      },
+      "topology": {
+        "MATCH": 3
+      },
+      "mixed": {
+        "MATCH": 6
+      },
+      "replicas": {
+        "CANDIDATE_ERROR": 1
+      },
+      "transport": {
+        "MATCH": 4
+      },
+      "mqtt": {
+        "MATCH": 5
+      }
+    },
+    "discrepancies": [
+      "cli.help_options",
+      "interop.reads_go_store",
+      "interop.writes_go_store",
+      "interop.reads_go_durable",
+      "interop.writes_go_durable",
+      "replicas.failover"
+    ]
+  },
+  "extended": {
+    "counts": {
+      "MATCH": 54
+    },
+    "by_suite": {
+      "identity": {
+        "MATCH": 2
+      },
+      "system": {
+        "MATCH": 5
+      },
+      "extended_monitor": {
+        "MATCH": 5
+      },
+      "stream": {
+        "MATCH": 12
+      },
+      "consume": {
+        "MATCH": 11
+      },
+      "recover": {
+        "MATCH": 4
+      },
+      "routed": {
+        "MATCH": 15
+      }
+    },
+    "discrepancies": []
+  },
+  "store_refusal_guard": "verified; not interoperability",
+  "exit": 1
+}
