@@ -7,21 +7,73 @@ use base64::{
 };
 use nats_conf::{Map, Value as V};
 use nkeys::KeyPair;
-use std::{collections::BTreeMap, sync::Arc, time::Duration};
+use serde::{Deserialize, Serialize};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+    time::Duration,
+};
 use subtle::ConstantTimeEq;
 pub const DEFAULT_ACCOUNT: &str = "$G";
+
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub enum Listener {
+    Tcp,
+    WebSocket,
+    Mqtt,
+}
+
+impl Listener {
+    fn parse(s: &str) -> Res<Self> {
+        match s.to_ascii_uppercase().as_str() {
+            "STANDARD" => Ok(Self::Tcp),
+            "WEBSOCKET" => Ok(Self::WebSocket),
+            "MQTT" => Ok(Self::Mqtt),
+            _ => Err("unsupported allowed_connection_types value".into()),
+        }
+    }
+}
+
+/// Durable MQTT metadata records the source of authority but never a
+/// credential. Older snapshots are inherited policy, not listener overrides.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Authority {
+    #[default]
+    Inherited,
+    ListenerCredentials,
+    ListenerGuest,
+}
+impl Authority {
+    pub fn is_inherited(&self) -> bool {
+        *self == Self::Inherited
+    }
+}
+
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct Auth {
     pub token: Option<String>,
     pub users: BTreeMap<String, Login>,
     pub anonymous: Option<String>,
     pub challenge: bool,
+    /// Go distinguishes a standalone global username/password from
+    /// authorization.users and named-account user lists.
+    pub simple_user: bool,
 }
 #[derive(Clone, PartialEq, Eq)]
 pub struct Login {
     pub secret: String,
     pub nkey: bool,
     pub identity: Arc<Principal>,
+    pub allowed: Option<BTreeSet<Listener>>,
+}
+
+impl Login {
+    pub fn permits(&self, listener: Listener) -> bool {
+        self.allowed
+            .as_ref()
+            .is_none_or(|allowed| allowed.contains(&listener))
+    }
 }
 #[derive(Clone, PartialEq, Eq)]
 pub struct Principal {
@@ -163,6 +215,9 @@ impl Auth {
     pub fn required(&self) -> bool {
         self.token.is_some() || !self.users.is_empty()
     }
+    pub fn has_user_list(&self) -> bool {
+        !self.users.is_empty() && (!self.simple_user || self.users.len() != 1)
+    }
     pub fn user(&mut self, m: &Map, account: &str, defaults: &Permissions) -> Res<()> {
         check(
             m,
@@ -174,6 +229,9 @@ impl Auth {
                 "permissions",
                 "permission",
                 "nkey",
+                "allowed_connection_types",
+                "connection_types",
+                "clients",
             ],
         )?;
         let nkey = field(m, &["nkey"]).is_some();
@@ -196,7 +254,37 @@ impl Auth {
             .map(Permissions::parse)
             .transpose()?
             .unwrap_or_else(|| defaults.clone());
-        self.add(name, secret, nkey, account, permissions)
+        let mut scopes = m.iter().filter(|(k, _)| {
+            ["allowed_connection_types", "connection_types", "clients"]
+                .iter()
+                .any(|a| k.eq_ignore_ascii_case(a))
+        });
+        let allowed = scopes
+            .next()
+            .map(|(_, v)| -> Res<BTreeSet<Listener>> {
+                let mut types = BTreeSet::new();
+                for entry in array(v)? {
+                    let V::String(name) = entry else {
+                        return Err("allowed_connection_types requires strings".into());
+                    };
+                    if !types.insert(Listener::parse(name)?) {
+                        return Err("duplicate allowed_connection_types value".into());
+                    }
+                }
+                if types.is_empty() {
+                    return Err("allowed_connection_types cannot be empty".into());
+                }
+                Ok(types)
+            })
+            .transpose()?;
+        if scopes.next().is_some() {
+            return Err("duplicate allowed_connection_types field".into());
+        }
+        self.add(name.clone(), secret, nkey, account, permissions)?;
+        if let Some(login) = self.users.get_mut(&name) {
+            login.allowed = allowed;
+        }
+        Ok(())
     }
     pub fn add(
         &mut self,
@@ -220,11 +308,17 @@ impl Auth {
                 secret,
                 nkey,
                 identity,
+                allowed: None,
             },
         );
         Ok(())
     }
-    pub fn authenticate(&self, c: &Connect, nonce: &str) -> Option<Arc<Principal>> {
+    pub fn authenticate(
+        &self,
+        c: &Connect,
+        nonce: &str,
+        listener: Listener,
+    ) -> Option<Arc<Principal>> {
         if let Some(token) = &self.token {
             return verify_secret(token, &c.auth_token).then(|| Arc::default());
         }
@@ -247,6 +341,9 @@ impl Auth {
             &c.user
         };
         let login = self.users.get(key)?;
+        if !login.permits(listener) {
+            return None;
+        }
         if login.nkey {
             if c.nkey != key || nonce.is_empty() {
                 return None;

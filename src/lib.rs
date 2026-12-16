@@ -23,6 +23,7 @@ mod fields;
 mod gateway_config;
 mod interest;
 mod leaf_config;
+mod listener_auth;
 mod logging;
 mod monitor;
 mod mqtt_server;
@@ -55,7 +56,7 @@ use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::{TcpListener, TcpStream},
     sync::mpsc,
-    time::{self, timeout, Instant},
+    time::{self, timeout, timeout_at, Instant},
 };
 pub const VERSION: &str = "2.15.4";
 type Shared = Arc<Mutex<Broker>>;
@@ -71,6 +72,31 @@ impl Drop for Session {
         }
     }
 }
+
+async fn verify_login(
+    opts: proto::Connect,
+    nonce: String,
+    policy: Arc<auth::Auth>,
+    listener: auth::Listener,
+    deadline: Instant,
+) -> io::Result<(proto::Connect, Option<Arc<auth::Principal>>)> {
+    if Instant::now() >= deadline {
+        return Err(io::ErrorKind::TimedOut.into());
+    }
+    if !policy.required() {
+        return Ok((opts, Some(Arc::default())));
+    }
+    let verification = tokio::task::spawn_blocking(move || {
+        let identity = policy.authenticate(&opts, &nonce, listener);
+        (opts, identity)
+    });
+    let verified = timeout_at(deadline, verification).await??;
+    if Instant::now() >= deadline {
+        return Err(io::ErrorKind::TimedOut.into());
+    }
+    Ok(verified)
+}
+
 async fn client(
     mut stream: TcpStream,
     peer: SocketAddr,
@@ -90,11 +116,18 @@ async fn client(
     };
     let (tx, mut rx) = mpsc::unbounded_channel();
     let c = Client::new(peer, local, tx, cfg.max_pending, ws, tls);
+    let listener = c.listener();
     let pending = c.pending.clone();
     let queue = c.send_queue.clone();
     let stop = c.stop.clone();
     let stopped = stop.clone();
-    let registered = shared.lock().unwrap().register(c);
+    let registered = {
+        let mut broker = shared.lock().unwrap();
+        if !Arc::ptr_eq(&cfg, &broker.cfg) {
+            return Ok(());
+        }
+        broker.register(c)
+    };
     let Some((id, info)) = registered else {
         if !tls && !ws {
             stream
@@ -145,8 +178,8 @@ async fn client(
     let mut buf = BytesMut::with_capacity(16 * 1024);
     let mut codec = Codec::default();
     let mut headers = false;
-    let mut auth = cfg.requires_auth();
-    let expires = Instant::now() + cfg.auth_timeout;
+    let mut auth = cfg.auth_for(listener).required();
+    let expires = Instant::now() + cfg.auth_timeout_for(listener);
     let mut ping = time::interval_at(Instant::now() + cfg.ping_interval, cfg.ping_interval);
     ping.set_missed_tick_behavior(time::MissedTickBehavior::Delay);
     let mut pings = 0;
@@ -170,11 +203,17 @@ async fn client(
             Err(e)=>{if let Some(c)=shared.lock().unwrap().clients.get(&id){c.err(e)}break 'outer},
             Ok(Some(Command::Connect(opts)))=>{
              let nonce={let b=shared.lock().unwrap();let Some(c)=b.clients.get(&id)else{break 'outer};c.nonce.clone()};
-             let policy=current.auth.clone();
-             let (opts,identity)=if policy.required(){
-              let res=tokio::task::spawn_blocking(move||{let identity=policy.authenticate(&opts,&nonce);(opts,identity)}).await;
-              let Ok(pair)=res else{break 'outer};pair
-             }else{(opts,Some(Arc::default()))};
+             let policy=current.auth_for(listener).clone();
+             let deadline=if auth{expires}else{Instant::now()+current.auth_timeout_for(listener)};
+             let (opts,identity)=match verify_login(opts,nonce,policy,listener,deadline).await{
+               Ok(result)=>result,
+               Err(err)=>{
+                 if let Some(c)=shared.lock().unwrap().clients.get(&id) {
+                   if err.kind()==io::ErrorKind::TimedOut{c.err("Authentication Timeout")}
+                 }
+                 break 'outer
+               }
+             };
              headers=opts.headers&&current.headers;
              if !shared.lock().unwrap().connect(id,opts,identity,&current){break 'outer}
              auth=false;

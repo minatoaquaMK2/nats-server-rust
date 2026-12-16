@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Bounded transactional storage for this Rust server's local MQTT sessions.
 //! It is not a JetStream file format, durable cluster, or unbounded spool.
+use crate::auth::Authority;
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use bytes::{Bytes, BytesMut};
 use fs2::FileExt as _;
@@ -134,6 +135,8 @@ impl Delivery {
 pub(super) struct Saved {
     pub principal: String,
     pub token_protected: bool,
+    #[serde(default, skip_serializing_if = "Authority::is_inherited")]
+    pub authority: Authority,
     pub filters: BTreeMap<String, u8>,
     pub incoming: BTreeMap<u16, Message>,
     pub outgoing: VecDeque<Delivery>,
@@ -344,7 +347,13 @@ impl Records {
             .ok_or_else(invalid)
     }
 
-    pub fn add(&mut self, key: &Key, principal: String, token_protected: bool) -> io::Result<()> {
+    pub fn add(
+        &mut self,
+        key: &Key,
+        principal: String,
+        token_protected: bool,
+        authority: Authority,
+    ) -> io::Result<()> {
         if self.accounts.values().map(|s| s.len()).sum::<usize>() >= MAX_SESSIONS {
             return Err(full());
         }
@@ -353,6 +362,7 @@ impl Records {
             Saved {
                 principal,
                 token_protected,
+                authority,
                 ..Saved::default()
             },
         );
@@ -536,7 +546,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         let mut db = Store::open(root).unwrap();
-        db.edit(|r| r.add(&key(), "user".to_owned(), true)).unwrap();
+        db.edit(|r| r.add(&key(), "user".to_owned(), true, Authority::Inherited))
+            .unwrap();
         assert!(Store::open(root).is_err());
         let err = db.edit(|r| {
             r.get_mut(&key())?.set_filter("office/#".into(), 2)?;
@@ -559,7 +570,7 @@ mod tests {
         let mut db = Store::open(root).unwrap();
         let first = db
             .edit(|r| {
-                r.add(&key(), String::new(), false)?;
+                r.add(&key(), String::new(), false, Authority::Inherited)?;
                 let s = r.get_mut(&key())?;
                 s.set_filter("office/#".into(), 2)?;
                 s.queue(sample(2), Some("office/#".into()))?;

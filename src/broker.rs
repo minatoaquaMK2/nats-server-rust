@@ -1,7 +1,7 @@
 //! Routing state is serialized; network writers and credential checks run
 //! outside the critical section. Every path carries an explicit account.
 use crate::{
-    auth::Principal,
+    auth::{Listener, Principal},
     config::Config,
     proto::{Command, Connect, Publication},
     subject, VERSION,
@@ -64,6 +64,16 @@ pub struct Client {
     pub grants: HashMap<String, (Instant, usize)>,
 }
 impl Client {
+    pub fn listener(&self) -> Listener {
+        if self.mqtt {
+            Listener::Mqtt
+        } else if self.ws {
+            Listener::WebSocket
+        } else {
+            Listener::Tcp
+        }
+    }
+
     pub fn new(
         peer: SocketAddr,
         local: SocketAddr,
@@ -337,6 +347,11 @@ impl Broker {
     }
     fn client_info(&self, id: u64, client: &Client) -> Value {
         let mut info = self.info();
+        if self.cfg.auth_for(client.listener()).required() {
+            info["auth_required"] = true.into();
+        } else {
+            info.as_object_mut().unwrap().remove("auth_required");
+        }
         info["client_id"] = id.into();
         info["client_ip"] = client.peer.ip().to_string().into();
         if client.ws {
@@ -372,7 +387,7 @@ impl Broker {
         self.total += 1;
         let id = self.total;
         let mut info = self.client_info(id, &client);
-        if self.cfg.auth.challenge {
+        if self.cfg.auth_for(client.listener()).challenge {
             client.nonce = URL_SAFE_NO_PAD.encode(rand::random::<[u8; 16]>());
             info["nonce"] = client.nonce.clone().into()
         }
@@ -486,7 +501,11 @@ impl Broker {
         let Some(client) = self.clients.get_mut(&id) else {
             return false;
         };
-        let Some(identity) = identity.filter(|_| snapshot.auth == self.cfg.auth) else {
+        let listener = client.listener();
+        let Some(identity) = identity.filter(|_| {
+            snapshot.authority_for(listener) == self.cfg.authority_for(listener)
+                && snapshot.auth_for(listener) == self.cfg.auth_for(listener)
+        }) else {
             client.err("Authorization Violation");
             return false;
         };
@@ -529,7 +548,7 @@ impl Broker {
         let Some(client) = self.clients.get_mut(&id) else {
             return false;
         };
-        if !client.connected && self.cfg.requires_auth() {
+        if !client.connected && self.cfg.auth_for(client.listener()).required() {
             client.err("Authorization Violation");
             return false;
         }
