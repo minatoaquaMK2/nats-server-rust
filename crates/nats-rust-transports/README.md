@@ -17,7 +17,8 @@ authentication, subjects, limits, account routing and listener lifecycle.
   browser requests. Same-origin and allowed-origin restrictions both apply
   if both are configured. Dedicated clients may omit Origin, so it is not
   authentication. Plain WS requires explicit `no_tls: true`. WSS performs
-  TLS before HTTP upgrade; NATS INFO is sent only after the upgrade.
+  TLS before HTTP upgrade; NATS INFO is sent only after the upgrade. See
+  [response headers and optional compression](WS-EXTENSIONS.md).
 * **MQTT 3.1.1:** standalone clean and [bounded persistent sessions](MQTT-PERSISTENT.md). Verified local QoS 0/1/2
   publish/subscribe, NATS header/body interoperability, wildcard matching,
   unsubscribe, retained replacement, restart and deletion, and mutual TLS.
@@ -33,8 +34,8 @@ authentication, subjects, limits, account routing and listener lifecycle.
 
 No mixed plaintext/TLS NATS listener, automatic certificate identity mapping,
 OCSP, custom ciphers/curves, full certificate/store option matrix or exact Go
-TLS diagnostics. No WebSocket compression, NATS no-masking extension, custom
-HTTP headers, cookie credentials, separate WS authorization, MQTT-over-WS
+TLS diagnostics. No NATS no-masking extension, cookie credentials,
+separate WS authorization, MQTT-over-WS
 or leaf-over-WS. The standalone MQTT subset does not implement replicated
 sessions, MQTT 5, encrypted payload storage, JetStream-compatible
 MQTT persistence, or distributed QoS guarantees. Non-clean sessions require a local standalone account with no imports or mappings.

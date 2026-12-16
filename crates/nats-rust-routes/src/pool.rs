@@ -1,4 +1,4 @@
-//! Explicit equal-size route pools. The announcing side fixes a lane index on
+//! Route pools with independently configured endpoint sizes. The announcing side fixes a lane index on
 //! each physical socket. Standard lanes carry account-qualified frames; a
 //! dedicated route carries only that account, with no account token on wire.
 use super::{bad, wire, RouteOptions};
@@ -46,6 +46,19 @@ impl Lane {
         }
     }
 
+    /// Incoming interests use the *remote* width. Local interests and inbound
+    /// messages use our configured width. A physical socket may therefore
+    /// carry different account classes in opposite directions.
+    pub(super) fn for_interests(&self, remote_size: usize) -> Self {
+        match self {
+            Self::Shared { slot, .. } => Self::Shared {
+                slot: *slot,
+                size: remote_size,
+            },
+            other => other.clone(),
+        }
+    }
+
     pub(super) fn permits(&self, account: &str, options: &RouteOptions) -> bool {
         match self {
             Self::Legacy => true,
@@ -83,10 +96,10 @@ impl RouteOptions {
             .unwrap_or_default()
     }
 
-    pub(super) fn lanes(&self) -> Vec<Lane> {
+    pub(super) fn lanes(&self, remote: usize) -> Vec<Lane> {
         match self.pool_size {
             None => vec![Lane::Legacy],
-            Some(size) => (0..size)
+            Some(size) => (0..size.max(remote))
                 .map(|slot| Lane::Shared { size, slot })
                 .chain(self.pinned_accounts.iter().map(|name| Lane::Dedicated {
                     size,
@@ -128,13 +141,26 @@ impl RouteOptions {
             }
             return Ok(Lane::Legacy);
         };
-        if size != remote_size || slot >= size {
-            return Err(bad(
-                "route pool sizes must match and index must be in range",
-            ));
+        if remote_size == 0 {
+            if slot != 0
+                || name.is_some()
+                || !matches!(proposed, Lane::Legacy | Lane::Shared { slot: 0, .. })
+            {
+                return Err(bad("unexpected lane on legacy route"));
+            }
+            // An old listener, or one that explicitly opted out of pools.
+            // A single ordinary account-qualified connection handles all accounts.
+            return Ok(Lane::Legacy);
+        }
+        let effective = size.max(remote_size);
+        if remote_size > MAX_SIZE || slot >= effective {
+            return Err(bad("pool size or lane index out of range"));
         }
         if dialed {
-            if name.is_some() || slot != 0 {
+            if name.is_some()
+                || slot != 0
+                || matches!(proposed,Lane::Shared{slot,..} if *slot >=effective)
+            {
                 return Err(bad("listener cannot override chosen route"));
             }
             return Ok(proposed.clone());
@@ -169,7 +195,7 @@ mod tests {
         for (account, _) in cases {
             assert_eq!(
                 options
-                    .lanes()
+                    .lanes(3)
                     .iter()
                     .filter(|lane| lane.permits(account, &options))
                     .count(),

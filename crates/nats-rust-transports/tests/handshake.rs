@@ -222,6 +222,8 @@ fn ws_config() -> WsConfig {
         no_tls: true,
         same_origin: false,
         allowed_origins: vec![],
+        response_headers: Default::default(),
+        compression: false,
         max_message_size: 1024 * 1024,
         timeout: WAIT,
     }
@@ -237,6 +239,78 @@ fn ws_requires_tls_unless_explicitly_disabled() {
     assert!(ws.validate().is_err());
     ws.allowed_origins = vec!["https://[::1]".into(), "http://example.org:8080".into()];
     ws.validate().unwrap();
+}
+
+#[test]
+fn ws_headers_are_validated_even_for_programmatic_configs() {
+    let mut ws = ws_config();
+    ws.response_headers.insert("X-Safe".into(), "one".into());
+    ws.validate().unwrap();
+    for (name, value) in [
+        ("x-safe", "duplicate"),
+        ("sec-WebSocket-Test", "reserved"),
+        ("Transfer-Encoding", "reserved"),
+        ("Set-Cookie", "reserved"),
+        ("Not An HTTP Field", "invalid"),
+        ("X-Invalid", "first\nsecond"),
+    ] {
+        ws.response_headers.insert(name.into(), value.into());
+        assert!(ws.validate().is_err(), "{name}");
+        ws.response_headers.remove(name);
+    }
+    ws.response_headers
+        .insert("X-Large".into(), "a".repeat(8192));
+    assert!(ws.validate().is_err());
+}
+
+async fn compressed_pair(
+    size: usize,
+    fragment: Option<usize>,
+) -> (BoxIo, yawc::WebSocket<TcpStream>) {
+    let (listener, client) = pair().await;
+    let mut ws = ws_config();
+    ws.compression = true;
+    ws.max_message_size = size;
+    let server = tokio::spawn(async move { ws.accept(listener).await.unwrap() });
+    let mut opts = yawc::Options::default().with_compression_level(yawc::CompressionLevel::fast());
+    if let Some(fragment) = fragment {
+        opts = opts.with_max_fragment_size(fragment);
+    }
+    let client = yawc::WebSocket::handshake("ws://localhost/nats".parse().unwrap(), client, opts)
+        .await
+        .unwrap();
+    (server.await.unwrap(), client)
+}
+
+#[tokio::test]
+async fn compressed_binary_frames_respect_the_configured_message_budget() {
+    timeout(WAIT, async {
+        let (mut server, mut client) = compressed_pair(512, None).await;
+        let normal = vec![b'n'; 400];
+        client.send(yawc::Frame::binary(normal.clone())).await.unwrap();
+        let mut read = vec![0; normal.len()];
+        server.read_exact(&mut read).await.unwrap();
+        assert_eq!(read, normal);
+
+        // The smaller wire representation does not permit an application
+        // message exceeding the transport's intentionally tiny test budget.
+        client.send(yawc::Frame::binary(vec![b'n'; 600])).await.unwrap();
+        assert!(matches!(server.read(&mut [0; 1024]).await, Err(e) if e.kind() == io::ErrorKind::InvalidData));
+    }).await.unwrap();
+}
+
+#[tokio::test]
+async fn compressed_continuations_share_one_message_budget() {
+    timeout(WAIT, async {
+        let (mut server, mut client) = compressed_pair(512, Some(128)).await;
+        let normal = vec![b'f'; 400];
+        client.send(yawc::Frame::binary(normal.clone())).await.unwrap();
+        let mut read = vec![0; normal.len()];
+        server.read_exact(&mut read).await.unwrap();
+        assert_eq!(read, normal);
+        client.send(yawc::Frame::binary(vec![b'f'; 600])).await.unwrap();
+        assert!(matches!(server.read(&mut [0; 1024]).await, Err(e) if e.kind() == io::ErrorKind::InvalidData));
+    }).await.unwrap();
 }
 
 async fn upgrade(cfg: WsConfig, url: &str, origin: Option<&str>) -> u16 {
