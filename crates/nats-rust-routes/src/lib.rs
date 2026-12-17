@@ -2,6 +2,9 @@
 use bytes::Bytes;
 use rand::Rng;
 use std::net::SocketAddr;
+mod dial_report;
+use dial_report::DialAttempt;
+pub use dial_report::{DialReportPolicy, DialReporter};
 mod gateway;
 mod leaf;
 mod mesh;
@@ -132,6 +135,7 @@ struct State {
 struct Inner {
     implicit_dials: tokio::sync::Semaphore,
     options: RouteOptions,
+    dial_reporter: Option<Arc<DialReporter>>,
     stop: watch::Receiver<bool>,
     gateway_remote: Option<String>,
     local_client: Option<String>,
@@ -214,7 +218,7 @@ impl Routes {
             true,
             None,
             None,
-            RouteOptions::default(),
+            (RouteOptions::default(), None),
         )
         .await
     }
@@ -230,8 +234,18 @@ impl Routes {
     pub async fn start_with_options(
         config: ServerConfig,
         inbound: mpsc::UnboundedSender<Publication>,
+        client_addr: SocketAddr,
+        options: RouteOptions,
+    ) -> io::Result<Self> {
+        Self::start_with_reports(config, inbound, client_addr, options, None).await
+    }
+
+    pub async fn start_with_reports(
+        config: ServerConfig,
+        inbound: mpsc::UnboundedSender<Publication>,
         mut client_addr: SocketAddr,
         options: RouteOptions,
+        report: Option<Arc<DialReporter>>,
     ) -> io::Result<Self> {
         options.validate()?;
         if options.pool_size.is_some() && config.seeds.len() > 1 {
@@ -249,7 +263,16 @@ impl Routes {
         let url =
             (!options.no_advertise && client_addr.ip().is_loopback() && client_addr.port() != 0)
                 .then(|| client_addr.to_string());
-        Self::bind(config, inbound, Protocol::Route, true, url, None, options).await
+        Self::bind(
+            config,
+            inbound,
+            Protocol::Route,
+            true,
+            url,
+            None,
+            (options, report),
+        )
+        .await
     }
 
     pub fn changes(&self) -> watch::Receiver<u64> {
@@ -291,6 +314,14 @@ impl Routes {
         config: LeafConfig,
         inbound: mpsc::UnboundedSender<Publication>,
     ) -> io::Result<Self> {
+        Self::start_leaf_with_reports(config, inbound, None).await
+    }
+
+    pub async fn start_leaf_with_reports(
+        config: LeafConfig,
+        inbound: mpsc::UnboundedSender<Publication>,
+        report: Option<Arc<DialReporter>>,
+    ) -> io::Result<Self> {
         if usize::from(config.listen.is_some()) + config.remotes.len() != 1 {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -315,7 +346,7 @@ impl Routes {
             listen_enabled,
             None,
             None,
-            RouteOptions::default(),
+            (RouteOptions::default(), report),
         )
         .await
     }
@@ -324,6 +355,14 @@ impl Routes {
     pub async fn start_gateway(
         config: GatewayConfig,
         inbound: mpsc::UnboundedSender<Publication>,
+    ) -> io::Result<Self> {
+        Self::start_gateway_with_reports(config, inbound, None).await
+    }
+
+    pub async fn start_gateway_with_reports(
+        config: GatewayConfig,
+        inbound: mpsc::UnboundedSender<Publication>,
+        report: Option<Arc<DialReporter>>,
     ) -> io::Result<Self> {
         if !wire::token(&config.name)
             || config.listen.port() != 0 && config.listen.port() < 1024
@@ -352,7 +391,7 @@ impl Routes {
             true,
             None,
             remote,
-            RouteOptions::default(),
+            (RouteOptions::default(), report),
         )
         .await
     }
@@ -364,7 +403,7 @@ impl Routes {
         listen: bool,
         local_client: Option<String>,
         gateway_remote: Option<String>,
-        options: RouteOptions,
+        (options, dial_reporter): (RouteOptions, Option<Arc<DialReporter>>),
     ) -> io::Result<Self> {
         let dynamic = protocol == Protocol::Route && config.cluster_name.is_empty();
         if dynamic {
@@ -405,6 +444,7 @@ impl Routes {
         let inner = Arc::new(Inner {
             implicit_dials: tokio::sync::Semaphore::new(32),
             options,
+            dial_reporter,
             stop: rx.clone(),
             gateway_remote,
             local_client,
@@ -726,8 +766,9 @@ async fn accept(listener: TcpListener, inner: Arc<Inner>, mut stop: watch::Recei
 
 async fn dial(addr: SocketAddr, inner: Arc<Inner>, mut stop: watch::Receiver<bool>, lane: Lane) {
     let run = async {
+        let mut attempts = DialAttempt::default();
         loop {
-            if let Ok(Ok(stream)) = timeout(HANDSHAKE, TcpStream::connect(addr)).await {
+            if let Ok(stream) = inner.timed_dial(addr, &mut attempts).await {
                 let _ = connection(stream, inner.clone(), true, lane.clone()).await;
             }
             sleep(RETRY).await;
@@ -899,8 +940,9 @@ async fn pooled_connection(first: Link, inner: Arc<Inner>) -> io::Result<()> {
         let width = first.remote_size;
         let inner = inner.clone();
         lanes.spawn(async move {
+            let mut attempts = DialAttempt::default();
             loop {
-                if let Ok(Ok(stream)) = timeout(HANDSHAKE, TcpStream::connect(addr)).await {
+                if let Ok(stream) = inner.timed_dial(addr, &mut attempts).await {
                     if let Ok(Ok(link)) =
                         timeout(HANDSHAKE, prepare(stream, &inner, true, None, &lane)).await
                     {
@@ -924,8 +966,9 @@ async fn reverse_link(
     inner: Arc<Inner>,
     expected: (String, String),
 ) -> io::Result<()> {
+    let mut attempts = DialAttempt::default();
     loop {
-        if let Ok(Ok(stream)) = timeout(HANDSHAKE, TcpStream::connect(addr)).await {
+        if let Ok(stream) = inner.timed_dial(addr, &mut attempts).await {
             let reverse = timeout(
                 HANDSHAKE,
                 prepare(

@@ -239,7 +239,7 @@ async fn serve(
         let mut state = state.lock().await;
         let mut broker = shared.lock().unwrap();
         (|| {
-            if !broker.engines.contains_key(&account) || persistent && !durable_policy(&broker.cfg)
+            if !broker.jetstream.enabled_for(&account) || persistent && !durable_policy(&broker.cfg)
             {
                 return Err(3);
             }

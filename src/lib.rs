@@ -22,6 +22,7 @@ mod delivery;
 mod fields;
 mod gateway_config;
 mod interest;
+mod js_dispatch;
 mod leaf_config;
 mod listener_auth;
 mod logging;
@@ -31,6 +32,8 @@ mod mqtt_server;
 mod process_usage;
 mod profile;
 mod proto;
+#[cfg(feature = "replica-ingress")]
+mod replica_ingress;
 mod route_config;
 mod send_queue;
 mod server_properties;
@@ -407,6 +410,17 @@ impl Server {
         self.join.await?
     }
     pub async fn start(options: Options) -> Result<Self, Error> {
+        Self::start_inner(
+            options,
+            #[cfg(feature = "replica-ingress")]
+            None,
+        )
+        .await
+    }
+    async fn start_inner(
+        options: Options,
+        #[cfg(feature = "replica-ingress")] handler: Option<replica_ingress::Handler>,
+    ) -> Result<Self, Error> {
         let mut cfg = options.0;
         cfg.validate()?;
         let listener = TcpListener::bind((cfg.host.as_str(), cfg.port)).await?;
@@ -437,6 +451,12 @@ impl Server {
         let http = mon.as_ref().map(|m| m.local_addr()).transpose()?;
         let ws = ws_listener.as_ref().map(|m| m.local_addr()).transpose()?;
         let mut broker = Broker::new(cfg, nkeys::KeyPair::new_server().public_key())?;
+        #[cfg(feature = "replica-ingress")]
+        let replica = handler.map(|h| {
+            let (tx, rx) = mpsc::channel(32);
+            broker.replica = Some(tx);
+            (rx, h)
+        });
         let mqtt_listener = mqtt_server::Listener::bind(&broker.cfg).await?;
         let mqtt = mqtt_listener.as_ref().map(|m| m.local_addr()).transpose()?;
         let (tx, mut inbound) = mpsc::unbounded_channel();
@@ -444,17 +464,29 @@ impl Server {
             cluster.server_id = broker.id.clone();
             cluster.server_name = broker.name.clone();
             broker.routes = Some(
-                Routes::start_with_options(cluster, tx, addr, broker.cfg.route_options.clone())
-                    .await?,
+                Routes::start_with_reports(
+                    cluster,
+                    tx,
+                    addr,
+                    broker.cfg.route_options.clone(),
+                    Some(broker.dial_reporter.clone()),
+                )
+                .await?,
             );
         } else if let Some(mut leaf) = broker.cfg.leaf.clone() {
             leaf.server_id = broker.id.clone();
             leaf.server_name = broker.name.clone();
-            broker.routes = Some(Routes::start_leaf(leaf, tx).await?);
+            broker.routes = Some(
+                Routes::start_leaf_with_reports(leaf, tx, Some(broker.dial_reporter.clone()))
+                    .await?,
+            );
         } else if let Some(mut gateway) = broker.cfg.gateway.clone() {
             gateway.server_id = broker.id.clone();
             gateway.server_name = broker.name.clone();
-            broker.routes = Some(Routes::start_gateway(gateway, tx).await?);
+            broker.routes = Some(
+                Routes::start_gateway_with_reports(gateway, tx, Some(broker.dial_reporter.clone()))
+                    .await?,
+            );
         }
         if let Some(file) = broker.cfg.pid.as_ref() {
             std::fs::write(file, std::process::id().to_string())?
@@ -465,7 +497,7 @@ impl Server {
             .as_ref()
             .filter(|_| broker.cfg.cluster.is_some())
             .map(Routes::changes);
-        let js = !broker.engines.is_empty();
+        let js = broker.jetstream.has_accounts();
         let replay_wake = broker.replay_wake.clone();
         let shared = Arc::new(Mutex::new(broker));
         let state = shared.clone();
@@ -478,6 +510,10 @@ impl Server {
             let mut next_close = Instant::now();
             let mut delay = Duration::ZERO;
             let mut tasks = tokio::task::JoinSet::new();
+            #[cfg(feature = "replica-ingress")]
+            if let Some((rx, handler)) = replica {
+                tasks.spawn(replica_ingress::serve(rx, handler, shared.clone()));
+            }
             if let Some(mut updates) = route_updates {
                 let s = shared.clone();
                 tasks.spawn(async move {
@@ -566,7 +602,7 @@ impl Server {
             tasks.shutdown().await;
             {
                 let mut b = shared.lock().unwrap();
-                b.engines.clear();
+                b.jetstream.close();
                 b.clients.clear();
             }
             if let Some(file) = ports {
@@ -598,10 +634,20 @@ pub async fn run_cli() -> Result<(), Error> {
     let mut reopen = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::user_defined1())?;
     #[cfg(unix)]
     let mut ldm = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::user_defined2())?;
+    let legacy_domain = cfg
+        .default_js_domain
+        .as_ref()
+        .is_some_and(|d| !d.is_empty());
     let protocol = if cfg.https { "https" } else { "http" };
     let mut server = Server::start(Options(cfg)).await?;
     let log = server.state.lock().unwrap().log.clone();
     log.event("INF", format_args!("Starting nats-server Rust v{VERSION}"));
+    if legacy_domain {
+        log.event(
+            "WRN",
+            format_args!("The option `default_js_domain` is a temporary backwards compatibility measure and will be removed"),
+        );
+    }
     if let Some(addr) = server.profiler_addr() {
         log.event("INF", format_args!("profiling port: {}", addr.port()));
     }

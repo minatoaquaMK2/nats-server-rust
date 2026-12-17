@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Standalone BackOff native archive and explicit portability boundary."""
+"""Standalone BackOff recovery through the explicit native-v1 archive."""
 import argparse
 import asyncio
 import json
@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from consumer_backoff import BODY,S,configure,fetch,info,interval,ns,payload,seed,stream
-from public_api import API, Server, begin, request, require, snapshot, upload
+from public_api import Server, begin, require, snapshot, upload
 from recovered_pause import sha, sub
 from importlib.metadata import version
 
@@ -25,13 +25,8 @@ async def one(bin,folder):
             w=await sub(c)
             payload(await fetch(c,w),1,1)
             attempt2=payload(await fetch(c,w),1,2)
-            target=await sub(c)
-            refused=await request(c,API+"SNAPSHOT."+S,
-                {"deliver_subject":target.subject,"archive_format":"go-v2.15.4"},"stream_snapshot")
-            require(refused["error"]["err_code"]==10063,"explicit portable Go format unsupported")
-            await target.unsubscribe()
-            meta,archive,_=await snapshot(c,S)
-            require(archive.startswith(b"NRJSNP01"),"default chooses honest native format")
+            meta,archive,_=await snapshot(c,S,archive_format="native-v1")
+            require(archive.startswith(b"NRJSNP01"),"explicit native format")
         dst.start()
         async with dst.connection() as c:
             accepted=await upload(c,await begin(c,meta),archive)
@@ -51,8 +46,7 @@ async def one(bin,folder):
             await m.ack_sync(timeout=2)
             state=await info(c)
             require(state["num_ack_pending"]==0 and state["ack_floor"]["stream_seq"]==1,"native archive ACK")
-        return {"receipt_boundary":"terminal_restore_ack_then_sigkill","default":"native-v1",
-                "explicit_go_error":10063,"attempt_after_restore":3,"ack_floor":1}
+        return {"receipt_boundary":"terminal_restore_ack_then_sigkill","format":"native-v1","attempt_after_restore":3,"ack_floor":1}
     finally:
         for process in (src,dst):
             process.stop()

@@ -150,7 +150,7 @@ fn account_detail(b: &Broker, account: &str) -> Option<Value> {
     // Unverified JWT accounts and partially resolved accounts are unsupported
     // on this server. Only fully validated static accounts can appear here.
     let mut detail = json!({"account_name":account,"name_tag":account,"update_time":b.last_reload,
-        "jetstream_enabled":b.engines.contains_key(account),"client_connections":clients,
+        "jetstream_enabled":b.jetstream.enabled_for(account),"client_connections":clients,
         "subscriptions":subs,"leafnode_connections":leafs,"expired":false,"complete":true,
         "sublist_stats":b.interest.stats(account,subs)});
     let mut imports = Vec::new();
@@ -261,7 +261,7 @@ pub fn report_scoped(b: &Broker, target: &str, scope: Option<&str>) -> Option<Va
     Some(match path {
         "/ipqueuesz" => ipqueues(b, parse_bool(get("all")).ok()?, get("queues")),
         "/healthz" => {
-            if b.engines.values().any(|e| e.storage_error().is_some()) {
+            if b.jetstream.has_storage_error() {
                 json!({"status":"error","error":"JetStream storage error"})
             } else if yes("js-enabled-only") && !b.cfg.jetstream {
                 json!({"status":"error","error":"JetStream not enabled"})
@@ -594,9 +594,14 @@ fn js_stats(b: &Broker, account: &str, options: JsOptions) -> Value {
     }
     let include = options.accounts || options.streams || options.consumers;
     let mut rows = Vec::new();
-    for (name, e) in &b.engines {
+    for name in b.jetstream.account_names() {
         if account.is_empty() || name == account {
-            let mut stats = e.stats_with_config(options.streams, options.consumers, options.config);
+            let Some(mut stats) =
+                b.jetstream
+                    .account_stats(name, options.streams, options.consumers, options.config)
+            else {
+                continue;
+            };
             stats["name"] = json!(name);
             stats["id"] = json!(name);
             rows.push(stats)

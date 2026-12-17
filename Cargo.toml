@@ -45,3 +45,6 @@ rustix = { version = "1", features = ["process","param"] }
 [target.'cfg(all(target_os = "linux", target_arch = "x86_64"))'.dependencies]
 pprof = { version = "=0.15.0", default-features = false, features = ["prost-codec"] }
 flate2 = "1"
+
+[features]
+replica-ingress = ["nats-rust-jetstream/replica-apply"]

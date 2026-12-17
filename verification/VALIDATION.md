@@ -43,8 +43,8 @@ do not install it automatically.
 | Track | Fresh behavior exercised |
 |---|---|
 | differential | The fixed 83 baseline and separate 54 extension cases, covering Core, CLI/config, accounts/monitoring, transports, ordinary route links, and standalone JetStream. Raw Go-store refusal and exact pull-byte wire frames are additional separate checks. |
-| clients | Consumer PAUSE, API level, BackOff, DeliverByStartTime, AckAll, pull byte budgets and caps, ReplayOriginal and independent Core responsiveness, initial last-per-subject, and Direct Get sequence, timestamp, and MultiLast snapshot pages. |
-| archive | Native public SNAPSHOT/RESTORE, supported portable Go↔Rust archive with a durable consumer, and PAUSE, BackOff, DeliverByStartTime and ReplayOriginal recovery. No raw files are opened by the opposite engine. |
+| clients | Consumer PAUSE, API level, BackOff, pull inactivity lifecycle, DeliverByStartTime, AckAll, pull byte budgets and caps, ReplayOriginal and independent Core responsiveness, initial last-per-subject, Direct Get sequence, timestamp, and MultiLast snapshot pages, live route retry logging with reload, leaf/gateway startup error cadence, and [legacy default JetStream domain routing](default-js-domain/README.md) via an ordinary leaf tree. |
+| archive | Native public SNAPSHOT/RESTORE, supported portable Go↔Rust archive with a durable consumer, and PAUSE, BackOff (native and positive-schedule portable), DeliverByStartTime and ReplayOriginal (native, portable, and running restore) recovery. No raw files are opened by the opposite engine. |
 | repeat | Direct Get timestamp and ReplayOriginal precision; three fresh rounds by default. --rounds 1 through 5 can be chosen for client/archive/repeat probes. No retry hides a failing round. |
 | fault | Ordinary write-deadline close/retry witness on disposable loopback servers. Failure to induce the deadline on the pinned Go reference is an oracle error, not evidence for Rust. |
 
@@ -67,8 +67,9 @@ Standalone foreign-store refusal is a separate safety check, not a pass for
 raw store or durable ACK interoperability.
 
 The [specialized entrypoints](specialized/README.md) run the real-client
-subject probe, Go-only consumer leader control, detached OpenRaft and
-managed mixed INFO test code; their results stay separate. The
+subject probe, Go-only consumer leader control, the [scoped R3 graceful
+failover comparison](specialized/replica-failover/README.md), detached
+OpenRaft and managed mixed INFO test code; their results stay separate. The
 [external input manifest](external-tracks.json) keeps experimental raw
 FileStore, mixed Go Raft, OpenRaft, and Mac-only Anneal distinct.
 --bundle TRACK FILE SHA256 records an exact external input as verified,

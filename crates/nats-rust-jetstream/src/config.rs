@@ -77,6 +77,9 @@ pub(crate) fn list_meta(info: &mut Value) {
     }
 }
 pub(crate) fn stream(name: &str, v: &Value) -> Answer<Value> {
+    stream_profile(name, v, 1)
+}
+pub(crate) fn stream_profile(name: &str, v: &Value, replicas: u8) -> Answer<Value> {
     only(
         v,
         &[
@@ -171,7 +174,11 @@ pub(crate) fn stream(name: &str, v: &Value) -> Answer<Value> {
     if !matches!(discard, "new" | "old") {
         return Err(bad("invalid discard policy"));
     }
-    if !matches!(int(v, "num_replicas", 1)?, 0 | 1) {
+    let requested = int(v, "num_replicas", 1)?;
+    if replicas == 3 && requested != 3 {
+        return Err(err(400, 10074, "expected three replicas"));
+    }
+    if replicas == 1 && !matches!(requested, 0 | 1) {
         return Err(err(
             500,
             10074,
@@ -195,7 +202,7 @@ pub(crate) fn stream(name: &str, v: &Value) -> Answer<Value> {
     }
     let mut x = json!({
         "name": name, "subjects": subs, "retention": retention, "max_age": age,
-        "discard": discard, "storage": storage, "num_replicas": 1,
+        "discard": discard, "storage": storage, "num_replicas": replicas,
         "duplicate_window": window, "compression": "none",
         "allow_direct": flag(v,"allow_direct")?, "mirror_direct": false, "sealed": false,
         "deny_delete": flag(v,"deny_delete")?, "deny_purge": flag(v,"deny_purge")?,

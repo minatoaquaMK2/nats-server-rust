@@ -41,10 +41,13 @@ pub struct Config {
     pub accounts: BTreeMap<String, Account>,
     pub sys: Option<String>,
     pub jetstream: bool,
+    // The distinction between absent and an explicitly empty map matters on reload.
+    pub default_js_domain: Option<BTreeMap<String, String>>,
     pub store_dir: PathBuf,
     pub transports: crate::transport_config::TransportOptions,
     pub cluster: Option<nats_rust_routes::ServerConfig>,
     pub route_options: nats_rust_routes::RouteOptions,
+    pub dial_report: nats_rust_routes::DialReportPolicy,
     pub log: crate::logging::LogOptions,
     pub lame_duck: Duration,
     pub grace: Duration,
@@ -91,9 +94,11 @@ impl Default for Config {
             accounts,
             sys: Some("$SYS".into()),
             jetstream: false,
+            default_js_domain: None,
             transports: Default::default(),
             cluster: None,
             route_options: Default::default(),
+            dial_report: Default::default(),
             log: Default::default(),
             lame_duck: Duration::from_secs(120),
             grace: Duration::from_secs(10),
@@ -159,6 +164,8 @@ const KEYS: &[&str] = &[
     "max_pings_out",
     "write_deadline",
     "write_timeout",
+    "connect_error_reports",
+    "reconnect_error_reports",
     "headers",
     "no_header_support",
     "prof_port",
@@ -185,6 +192,7 @@ const KEYS: &[&str] = &[
     "no_system_account",
     "mappings",
     "jetstream",
+    "default_js_domain",
     "store_dir",
     "user",
     "username",
@@ -334,6 +342,16 @@ impl Config {
                 "ping_max" | "max_pings_out" => c.max_pings = number(v)?,
                 "write_deadline" => c.timeout = duration(v)?,
                 "write_timeout" => c.write_timeout = crate::write_budget::Policy::parse(v)?,
+                "connect_error_reports" | "reconnect_error_reports" => {
+                    let V::Integer(period) = v else {
+                        return Err(format!("{k} expects an integer"));
+                    };
+                    if k.eq_ignore_ascii_case("connect_error_reports") {
+                        c.dial_report.connect = *period;
+                    } else {
+                        c.dial_report.reconnect = *period;
+                    }
+                }
                 "headers" => c.headers = boolean(v)?,
                 "no_header_support" => c.headers = !boolean(v)?,
                 "http_port" | "http" | "monitor_port" | "https" | "https_port" => {
@@ -383,6 +401,16 @@ impl Config {
                     .get_mut(DEFAULT_ACCOUNT)
                     .unwrap()
                     .load_mappings(v)?,
+                "default_js_domain" => {
+                    let mut domains = BTreeMap::new();
+                    for (name, value) in object(v)? {
+                        let V::String(domain) = value else {
+                            return Err("default_js_domain values must be strings".into());
+                        };
+                        domains.insert(name.clone(), domain.clone());
+                    }
+                    c.default_js_domain = Some(domains);
+                }
                 "jetstream" => {
                     if let V::Map(js) = v {
                         check(js, &["store_dir", "store", "storedir", "enabled"])?;
@@ -401,8 +429,49 @@ impl Config {
                 _ => return Err(format!("unknown or unsupported field {k:?}")),
             }
         }
+        c.install_domain_mappings(field(m, &["maps", "mappings"]).is_some())?;
+        c.dial_report = c.dial_report.normalized();
         c.auth = Arc::new(auth);
         Ok(c)
+    }
+    /// Compile the legacy option into the existing account-local subject map.
+    /// Do this after loading all accounts, not in validate(), which can run
+    /// repeatedly. No new forwarding path, subscription, or account is created.
+    fn install_domain_mappings(&mut self, explicit_global: bool) -> Res<()> {
+        let Some(domains) = &self.default_js_domain else {
+            return Ok(());
+        };
+        for (name, domain) in domains {
+            let Some(account) = self.accounts.get_mut(name).filter(|_| name != "$SYS") else {
+                return Err(format!(
+                    "default_js_domain references unknown account {name:?}"
+                ));
+            };
+            if domain.is_empty() {
+                continue;
+            }
+            if account.jetstream {
+                return Err(format!(
+                    "default_js_domain references JetStream-enabled account {name:?}"
+                ));
+            }
+            if !crate::subject::valid(domain, true) {
+                return Err(format!("invalid default_js_domain for {name:?}"));
+            }
+            // A top-level mapping block replaces the global account's map in
+            // the reference server, even if the block is empty.
+            if name == DEFAULT_ACCOUNT && explicit_global {
+                continue;
+            }
+            for (source, suffix) in [("$JS.API.>", ">"), ("$KV.>", "$KV.>"), ("$OBJ.>", "$OBJ.>")] {
+                if source == "$JS.API.>" && account.mappings.iter().any(|(s, _)| s == source) {
+                    continue;
+                }
+                let target = format!("$JS.{domain}.API.{suffix}");
+                account.mappings.insert(0, (source.into(), target));
+            }
+        }
+        Ok(())
     }
     fn set_monitor(&mut self, port: u16, https: bool) -> Res<()> {
         if self.monitor.is_some() && self.https != https {
@@ -537,6 +606,7 @@ impl Config {
             && self.http_host == other.http_host
             && self.sys == other.sys
             && self.jetstream == other.jetstream
+            && self.default_js_domain == other.default_js_domain
             && self.store_dir == other.store_dir
             && self.name == other.name
             && self.pid == other.pid
@@ -791,5 +861,73 @@ impl Config {
             return Err("--pass requires --user".into());
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod default_domain_tests {
+    use super::*;
+
+    fn parse(text: &str) -> Res<Config> {
+        let mut c = Config::from_map(&nats_conf::parse(text).unwrap())?;
+        c.validate()?;
+        Ok(c)
+    }
+
+    #[test]
+    fn compiled_once_and_only_in_the_selected_account() {
+        let mut cfg = parse(
+            r#"default_js_domain: { A: "FLOOR" }
+accounts: [A, B]"#,
+        )
+        .unwrap();
+        cfg.validate().unwrap();
+        let a = &cfg.accounts["A"];
+        assert_eq!(a.mappings.len(), 3);
+        for (from, to) in [
+            ("$JS.API.STREAM.INFO.S", "$JS.FLOOR.API.STREAM.INFO.S"),
+            ("$KV.B.key", "$JS.FLOOR.API.$KV.B.key"),
+            ("$OBJ.B.C.id", "$JS.FLOOR.API.$OBJ.B.C.id"),
+        ] {
+            assert_eq!(a.apply_mappings(from).as_deref(), Some(to));
+            assert_eq!(cfg.accounts["B"].apply_mappings(from), None);
+        }
+        for original in [
+            "$JS.API",
+            "$JS.OTHER.API.INFO",
+            "$JS.ACK.A.B.1",
+            "orders.in",
+        ] {
+            assert!(a.apply_mappings(original).is_none());
+        }
+    }
+
+    #[test]
+    fn require_existing_account_and_string_domain() {
+        for bad in [
+            r#"default_js_domain: { MISSING: "HUB" }"#,
+            r#"default_js_domain: { "$G": 42 }"#,
+            r#"default_js_domain: { "$G": "site name" }"#,
+            r#"jetstream: enabled
+accounts { A { jetstream: enabled } }
+default_js_domain: { A: "REMOTE" }"#,
+        ] {
+            assert!(parse(bad).is_err(), "should reject {bad}");
+        }
+    }
+
+    #[test]
+    fn global_mapping_block_and_restart_policy() {
+        let base = parse(r#"default_js_domain: { "$G": "HUB" }"#).unwrap();
+        let other = parse(r#"default_js_domain: { "$G": "OTHER" }"#).unwrap();
+        let explicit = parse(
+            r#"mappings: {}
+default_js_domain: { "$G": "HUB" }"#,
+        )
+        .unwrap();
+        assert!(explicit.accounts[DEFAULT_ACCOUNT].mappings.is_empty());
+        assert!(!base.reloadable(&other));
+        assert!(!Config::default().reloadable(&parse("default_js_domain: {}").unwrap()));
+        assert!(base.reloadable(&base));
     }
 }

@@ -16,6 +16,8 @@ HERE = Path(__file__).resolve().parent
 PROFILES = {
     "subject-client": ("subject_client.py", ("go", "rust"), "Go↔Rust Core subject integration, not theorem coverage"),
     "go-consumer-control": ("go_consumer_info.py", ("go",), "Go-only R3 reference, not live mixed interoperability"),
+    "replica-failover-compare": ("replica_failover_compare.py", ("go", "rust", "openraft", "keygen"),
+                                 "Stock Go vs explicit OpenRaft client flow; ordinary Rust gap remains"),
     "openraft-r3": ("test_full.py", ("openraft", "keygen"), "Separate opt-in Rust-only R3 lab"),
     "openraft-lifetime": ("lifetime_storage.py", ("openraft", "keygen"), "Separate Rust-only reply and storage lifecycle lab"),
 }
@@ -52,8 +54,9 @@ def main() -> int:
             else:
                 binaries = {k: str(v.resolve(strict=True)) for k, v in options.items()}
                 command = [sys.executable, "-B", str(HERE / script), "--repeat", str(args.repeat)]
-                if args.profile == "subject-client":
-                    command += ["--go", binaries["go"], "--rust", binaries["rust"], "--report", str(target)]
+                if args.profile in {"subject-client", "replica-failover-compare"}:
+                    command += [option for key in keys for option in (f"--{key}", binaries[key])]
+                    command += ["--report", str(target)]
                 elif args.profile == "go-consumer-control":
                     command += [binaries["go"], str(target)]
                 else:

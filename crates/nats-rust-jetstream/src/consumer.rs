@@ -4,6 +4,10 @@ use crate::config::{flag, int, only};
 use crate::go_snapshot::{GoConsumerState, GoPending, GoSequencePair};
 use std::collections::{BTreeSet, VecDeque};
 
+#[cfg(test)]
+mod archive_tests;
+#[cfg(test)]
+mod inactivity_tests;
 mod pull_limit;
 mod replay;
 use replay::{Replay, Selection};
@@ -81,6 +85,8 @@ pub(crate) struct Consumer {
     floor: u64,
     stream_floor: u64,
     last_seen: u64,
+    #[serde(skip)]
+    pull_idle_jitter: u64,
     last_delivery: u64,
     last_ack: u64,
     skips: BTreeSet<u64>,
@@ -135,25 +141,47 @@ impl Consumer {
             && self.skips.len() <= 65_536
             && self.skips.iter().all(|seq| *seq > 0 && *seq <= last)
     }
+    fn go_retry_profile(config: &Value) -> bool {
+        if !config["ack_wait"].as_u64().is_some_and(|n| n > 0) {
+            return false;
+        }
+        if config["backoff"].is_null() {
+            return config["max_deliver"] == -1;
+        }
+        let Some(steps) = config["backoff"].as_array().filter(|s| !s.is_empty()) else {
+            return false;
+        };
+        // Keep zero intervals (including the dormant first timer) on the
+        // native path. The portable BackOff profile has only active steps.
+        steps[0] == config["ack_wait"]
+            && steps.iter().all(|v| v.as_i64().is_some_and(|n| n > 0))
+            && (config["max_deliver"] == -1
+                || config["max_deliver"]
+                    .as_u64()
+                    .is_some_and(|cap| cap >= steps.len() as u64))
+    }
     // Export only the overlapping file-backed explicit pull/DeliverAll
     // contract. Exclude push, filters, headers-only and advanced delivery
     // policies rather than silently changing their delivery/floor semantics.
     fn go_profile(config: &Value) -> bool {
+        // An Original replay archive carries the durable position and record
+        // times, not the previous replay timer or pull. Keep advanced combined
+        // policies outside the portable profile until separately calibrated.
+        let replay = config["replay_policy"] == "instant"
+            || (config["replay_policy"] == "original"
+                && config["backoff"].is_null()
+                && config["pause_until"].is_null());
         config["durable_name"].is_string()
             && config["deliver_policy"] == "all"
             && config["ack_policy"] == "explicit"
-            && config["replay_policy"] == "instant"
-            // Keep BackOff schedules intact in native images. Portable
-            // cross-format conversions currently exclude their timestamps.
-            && config["backoff"].is_null()
+            && replay
             && config["deliver_subject"].is_null()
             && config["filter_subject"].is_null()
             && config["filter_subjects"].is_null()
             && config["headers_only"].is_null()
             && config["inactive_threshold"].is_null()
             && config["mem_storage"].is_null()
-            && config["max_deliver"] == -1
-            && config["ack_wait"].as_u64().is_some_and(|n| n > 0)
+            && Self::go_retry_profile(config)
     }
     pub(crate) fn go_state(&self, stream: &Stream) -> Option<GoConsumerState> {
         if !Self::go_profile(&self.config)
@@ -163,18 +191,21 @@ impl Consumer {
         {
             return None;
         }
-        let ack_wait = self.config["ack_wait"].as_u64()?;
         let mut pending = BTreeMap::new();
         let mut redelivered = BTreeMap::new();
         for (&seq, value) in &self.pending {
             if !stream.messages.contains_key(&seq) {
                 return None;
             }
+            // NATSARC1 records the absolute last timer base (not the
+            // deadline). Go indexes BackOff by redelivered count; Rust uses
+            // total deliveries. Both describe the same in-flight attempt.
+            let delay = backoff::delay(&self.config, value.deliveries)?;
             pending.insert(
                 seq,
                 GoPending {
                     sequence: value.first_delivery,
-                    timestamp: i64::try_from(value.deadline.checked_sub(ack_wait)?).ok()?,
+                    timestamp: i64::try_from(value.deadline.checked_sub(delay)?).ok()?,
                 },
             );
             if value.deliveries > 1 {
@@ -210,7 +241,6 @@ impl Consumer {
         {
             return None;
         }
-        let ack_wait = config["ack_wait"].as_u64()?;
         let mut c = Self::new(config, stream, now);
         c.delivery = state.delivered.consumer;
         c.cursor = state.delivered.stream;
@@ -233,8 +263,8 @@ impl Consumer {
                 return None;
             }
             let ts = u64::try_from(p.timestamp).ok()?;
-            let deadline = ts.checked_add(ack_wait)?;
             let deliveries = state.redelivered.get(&seq).copied().unwrap_or(0) + 1;
+            let deadline = ts.checked_add(backoff::delay(&c.config, deliveries)?)?;
             c.pending.insert(
                 seq,
                 Pending {
@@ -244,6 +274,9 @@ impl Consumer {
                 },
             );
         }
+        // Interpret the restored position against the archived high-water
+        // mark, not the starting cursor computed for a brand-new consumer.
+        c.reset_replay(stream.seq);
         c.valid_for_snapshot(stream.seq, stream.first())
             .then_some(c)
     }
@@ -335,6 +368,7 @@ impl Consumer {
         Self {
             replay: Replay::start(config["replay_policy"] == "original", cursor, stream.seq),
             pause: pause::Clock::from_config(&config, now),
+            pull_idle_jitter: Self::sample_pull_idle_jitter(&config),
             config,
             created: now,
             cursor,
@@ -385,12 +419,52 @@ impl Consumer {
         }
         x
     }
+    fn sample_pull_idle_jitter(config: &Value) -> u64 {
+        use rand::Rng;
+        if config["deliver_subject"].is_null()
+            && config["inactive_threshold"].as_u64().is_some_and(|t| t > 0)
+        {
+            rand::thread_rng().gen_range(100_u64..1000) * 1_000_000
+        } else {
+            0
+        }
+    }
+    pub fn reset_pull_idle_jitter(&mut self) {
+        self.pull_idle_jitter = Self::sample_pull_idle_jitter(&self.config);
+    }
     pub fn expired(&self, now: u64) -> bool {
-        !self.push_bound
-            && self.waiting.is_empty()
-            && self.config["inactive_threshold"]
-                .as_u64()
-                .is_some_and(|t| t > 0 && now.saturating_sub(self.last_seen) >= t)
+        let Some(threshold) = self.config["inactive_threshold"]
+            .as_u64()
+            .filter(|&t| t > 0)
+        else {
+            return false;
+        };
+        if self.push_bound || !self.waiting.is_empty() {
+            return false;
+        }
+        let mut idle_since = self.last_seen;
+        if self.config["deliver_subject"].is_null() {
+            // A pull consumer without waiting demand can still be processing
+            // its deliveries. Keep at least the ACK window plus idle grace.
+            // A dormant BackOff timer is not an infinite processing claim.
+            idle_since = self
+                .pending
+                .values()
+                .map(|p| p.deadline)
+                .filter(|&deadline| deadline != u64::MAX)
+                .fold(idle_since, u64::max);
+        }
+        now.saturating_sub(idle_since) >= threshold.saturating_add(self.pull_idle_jitter)
+    }
+    fn note_pull_timeout(&mut self, expires: u64) {
+        if self.config["inactive_threshold"]
+            .as_u64()
+            .is_some_and(|t| t > 0)
+            && expires != u64::MAX
+        {
+            // Anchor on the request's deadline, not a late broker tick.
+            self.last_seen = self.last_seen.max(expires);
+        }
     }
     fn advance_floor(&mut self) {
         if let Some((seq, p)) = self.pending.first_key_value() {
@@ -498,6 +572,11 @@ impl Consumer {
                     .map_or(now, |wait| p.deadline.saturating_sub(wait));
                 p.deadline = backoff::deadline(&config, p.deliveries, at);
             }
+        }
+        if self.config["inactive_threshold"] != config["inactive_threshold"]
+            || self.config["deliver_subject"].is_null() != config["deliver_subject"].is_null()
+        {
+            self.pull_idle_jitter = Self::sample_pull_idle_jitter(&config);
         }
         self.config = config;
     }
@@ -637,6 +716,7 @@ impl Consumer {
             let mut req = self.waiting.pop_front().unwrap();
             let initial = selected.take();
             if req.expires <= now && initial.is_none() {
+                self.note_pull_timeout(req.expires);
                 out.push(req.status("408 Request Timeout"));
                 continue;
             }
@@ -645,6 +725,7 @@ impl Consumer {
             while req.batch > 0 && pause_gate::may_emit_data(paused, self.flow.stalled()) {
                 let scheduled = prior.take();
                 if scheduled.is_none() && req.expires <= now {
+                    self.note_pull_timeout(req.expires);
                     out.push(req.status("408 Request Timeout"));
                     req.batch = 0;
                     break;

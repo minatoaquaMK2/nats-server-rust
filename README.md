@@ -14,6 +14,8 @@ Independent, **partial** implementation targeting [nats-io/nats-server v2.15.4](
 
 **[Standalone original-speed JetStream replay](verification/replay-original/README.md)**: historical push and pull respect stored message gaps without blocking the broker. Unread history resumes after an orderly restart or a native archive restore.
 
+**[Portable ReplayOriginal archives](verification/portable-replay/README.md)**: supported pull durables preserve replay history and ACK progress through public Go↔Rust archive transfers.
+
 **[Standalone pull byte-budget completion](verification/pull-byte-budget/README.md)**: a counted pull sends a terminal status with its exact remaining bytes after its final data frame. Exact byte exhaustion remains silent.
 
 **[Settled AckAll confirmations](verification/cumulative-ack-sync/README.md)**: two readers sharing a pull consumer can each confirm their real deliveries even if one earlier delivery is already cumulatively settled. No second state transition.
@@ -21,6 +23,10 @@ Independent, **partial** implementation targeting [nats-io/nats-server v2.15.4](
 **[Standalone time-based consumer start](verification/consumer-start-time/README.md)**: nanosecond-inclusive initial cursor, ordinary push/pull, filtered retained history and verified durable follow-up.
 
 **[Standalone consumer BackOff](verification/consumer-backoff/README.md)**: delivery-dependent timeout schedules with tail reuse, ordinary ACK progress and durable retry continuity. Includes verified native archive and explicit portability limits.
+
+**[Portable BackOff archives](verification/portable-backoff/README.md)**: supported positive schedules now cross the public Go↔Rust backup and restore path without restarting the in-flight retry clock.
+
+**[Pull consumer inactivity](verification/consumer-inactivity/README.md)**: respects the pending ACK window and starts idle grace again after ordinary ACKs and timed-out pulls.
 
 **[Rebuilt JetStream API-level check](verification/api-level-recovered/README.md)** · [Rebuilt Consumer PAUSE](verification/consumer-pause-recovered/README.md). These are freshly tested source increments after the cloud reset; previous evidence remains historical.
 
