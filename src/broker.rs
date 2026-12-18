@@ -3,13 +3,14 @@
 use crate::{
     auth::{Listener, Principal},
     config::Config,
+    js_dispatch::JetStream,
     proto::{Command, Connect, Publication},
     subject, VERSION,
 };
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use bytes::Bytes;
 use chrono::{DateTime, Utc};
-use nats_rust_jetstream::{Engine, Message};
+use nats_rust_jetstream::Message;
 use nats_rust_routes::{Publication as Routed, Routes};
 use serde_json::{json, Value};
 use std::{
@@ -208,6 +209,7 @@ struct Reply {
 pub struct Broker {
     pub cfg: Arc<Config>,
     pub log: Arc<crate::logging::Logger>,
+    pub dial_reporter: Arc<nats_rust_routes::DialReporter>,
     pub draining: bool,
     pub id: String,
     pub name: String,
@@ -224,7 +226,9 @@ pub struct Broker {
     pub interest: crate::interest::Interest,
     #[cfg(target_os = "linux")]
     pub usage: crate::process_usage::ProcessUsage,
-    pub engines: BTreeMap<String, Engine>,
+    #[cfg(feature = "replica-ingress")]
+    pub(crate) replica: Option<crate::replica_ingress::Ingress>,
+    pub(crate) jetstream: JetStream,
     pub replay_wake: Arc<Notify>,
     pub routes: Option<Routes>,
     pub slow: u64,
@@ -235,22 +239,29 @@ pub struct Broker {
 }
 impl Broker {
     pub fn new(cfg: Config, id: String) -> std::io::Result<Self> {
+        let jetstream = JetStream::open(&cfg, cfg.name.as_ref().unwrap_or(&id))?;
+        Self::with_dispatch(cfg, id, jetstream)
+    }
+    pub(crate) fn with_dispatch(
+        cfg: Config,
+        id: String,
+        jetstream: JetStream,
+    ) -> std::io::Result<Self> {
         let name = cfg.name.clone().unwrap_or_else(|| id.clone());
         let now = Utc::now();
-        let mut engines = BTreeMap::new();
-        if cfg.jetstream {
-            crate::storage_guard::validate(&cfg.store_dir)?
-        }
-        for (acct, conf) in &cfg.accounts {
-            if conf.jetstream {
-                let mut e = Engine::open(cfg.store_dir.join("jetstream-rust").join(acct))?;
-                e.set_server_name(&name);
-                e.set_direct_pending_budget(cfg.max_pending);
-                engines.insert(acct.clone(), e);
-            }
-        }
+        let log = Arc::new(crate::logging::Logger::open(&cfg.log)?);
+        let dial_log = log.clone();
+        let dial_reporter = Arc::new(nats_rust_routes::DialReporter::new(
+            cfg.dial_report,
+            move |level, kind, addr, attempt, error| {
+                dial_log.event(level, format_args!(
+                    "Error trying to connect to {kind} (attempt {attempt}): dial tcp {addr}: {error}"
+                ));
+            },
+        ));
         Ok(Self {
-            log: Arc::new(crate::logging::Logger::open(&cfg.log)?),
+            log,
+            dial_reporter,
             draining: false,
             cfg: Arc::new(cfg),
             id,
@@ -268,7 +279,9 @@ impl Broker {
             interest: Default::default(),
             #[cfg(target_os = "linux")]
             usage: crate::process_usage::ProcessUsage::start(),
-            engines,
+            #[cfg(feature = "replica-ingress")]
+            replica: None,
+            jetstream,
             replay_wake: Arc::new(Notify::new()),
             routes: None,
             slow: 0,
@@ -320,7 +333,11 @@ impl Broker {
                 info["tls_verify"] = true.into()
             }
         }
-        if self.cfg.jetstream && !self.engines.is_empty() {
+        #[cfg(feature = "replica-ingress")]
+        if let Some(ingress) = &self.replica {
+            info["jetstream"] = ingress.advertised().into();
+        }
+        if self.cfg.jetstream && self.jetstream.has_accounts() {
             info["jetstream"] = true.into();
         }
         info
@@ -444,9 +461,7 @@ impl Broker {
     }
     pub fn remove(&mut self, id: u64) {
         if let Some(mut c) = self.clients.remove(&id) {
-            if let Some(e) = self.engines.get_mut(&c.identity.account) {
-                e.transfer_disconnect(id);
-            }
+            self.jetstream.disconnect(&c.identity.account, id);
             self.log.event(
                 "DBG",
                 format_args!("{} - cid:{id} - Client connection closed", c.peer),
@@ -467,6 +482,10 @@ impl Broker {
         }
     }
     pub fn reload(&mut self, cfg: Config) -> Result<(), String> {
+        #[cfg(feature = "replica-ingress")]
+        if self.replica.is_some() {
+            return Err("replica ingress requires restart".into());
+        }
         if !self.cfg.reloadable(&cfg) {
             return Err("configuration change requires restart".into());
         }
@@ -489,10 +508,28 @@ impl Broker {
         for c in self.clients.values_mut() {
             c.limit = cfg.max_pending
         }
-        for e in self.engines.values_mut() {
-            e.set_direct_pending_budget(cfg.max_pending);
-        }
+        self.jetstream.set_pending_budget(cfg.max_pending);
         self.interest.clear();
+        let previous = self.cfg.dial_report;
+        self.dial_reporter.update(cfg.dial_report);
+        if previous.connect != cfg.dial_report.connect {
+            self.log.event(
+                "INF",
+                format_args!(
+                    "Reloaded: connect_error_reports = {}",
+                    cfg.dial_report.connect
+                ),
+            );
+        }
+        if previous.reconnect != cfg.dial_report.reconnect {
+            self.log.event(
+                "INF",
+                format_args!(
+                    "Reloaded: reconnect_error_reports = {}",
+                    cfg.dial_report.reconnect
+                ),
+            );
+        }
         self.cfg = Arc::new(cfg);
         self.last_reload = Utc::now();
         Ok(())
@@ -530,9 +567,7 @@ impl Broker {
         opts.jwt = String::new();
         // The socket ID can survive an accepted CONNECT, not a previous
         // upload, request or delegated download lifetime on that socket.
-        if let Some(e) = self.engines.get_mut(&client.identity.account) {
-            e.transfer_disconnect(id);
-        }
+        self.jetstream.disconnect(&client.identity.account, id);
         if client.connected {
             client.clear(self.routes.as_ref(), &mut self.interest)
         }
@@ -687,7 +722,7 @@ impl Broker {
         }
         true
     }
-    fn no_responders(&self, id: u64, reply: &str, subject: &str) {
+    pub(crate) fn no_responders(&self, id: u64, reply: &str, subject: &str) {
         let c = &self.clients[&id];
         if let Some((sid, _)) = c
             .subs
@@ -706,44 +741,15 @@ impl Broker {
             );
         }
     }
-    fn update_interest(clients: &BTreeMap<u64, Client>, account: &str, e: &mut Engine) {
-        fn interested(c: &Client, account: &str, subj: &str) -> bool {
-            c.identity.account == account
-                && c.subs.values().any(|s| {
-                    subject::matches(&s.pattern, subj)
-                        && !c
-                            .identity
-                            .permissions
-                            .subscribe
-                            .denied(subj, s.queue.as_deref())
-                })
-        }
-        e.update_interest(|s| clients.values().any(|c| interested(c, account, s)));
-        e.refresh_transfer_interest(|owner, s| {
-            clients
-                .get(&owner)
-                .is_some_and(|c| interested(c, account, s))
-        });
-    }
     pub fn next_replay_tick(&self) -> Option<tokio::time::Instant> {
-        self.engines
-            .values()
-            .filter_map(Engine::replay_wait)
-            .min()
+        self.jetstream
+            .replay_wait()
             .map(|wait| tokio::time::Instant::now() + wait)
     }
     pub fn tick(&mut self) {
         let now = Instant::now();
         self.responses.retain(|_, r| r.expires > now);
-        let mut deliveries = Vec::new();
-        for (acct, e) in &mut self.engines {
-            Self::update_interest(&self.clients, acct, e);
-            let msgs = e.tick();
-            if !msgs.is_empty() {
-                deliveries.push((acct.clone(), msgs))
-            }
-        }
-        for (acct, msgs) in deliveries {
+        for (acct, msgs) in self.jetstream.tick(&self.clients) {
             self.generated(&acct, msgs)
         }
     }
@@ -766,13 +772,9 @@ impl Broker {
         }
     }
     fn publish(&mut self, id: u64, acct: &str, p: &Publication) -> bool {
-        if Engine::is_transfer_frame(&p.subject) {
-            if let Some(e) = self.engines.get_mut(acct) {
-                let result =
-                    e.publish_from(id, &p.subject, p.reply.as_deref(), &p.headers, &p.payload);
-                self.generated(acct, result.messages);
-                return result.handled;
-            }
+        if let Some(result) = self.jetstream.publish_transfer(acct, id, p) {
+            self.generated(acct, result.messages);
+            return result.handled;
         }
         if p.subject.starts_with("_R_.") {
             if let Some(r) = self.responses.remove(&(acct.into(), p.subject.clone())) {
@@ -784,6 +786,11 @@ impl Broker {
             }
         }
         let mut sent = self.dispatch(id, acct, p, None, None);
+        #[cfg(feature = "replica-ingress")]
+        {
+            let admitted = crate::replica_ingress::enqueue(self, id, acct, p, sent);
+            sent |= admitted;
+        }
         if p.subject.starts_with("$SYS.REQ.") {
             if let Some(inbox) = p.reply.as_ref().filter(|s| subject::valid(s, true)) {
                 if let Some(result) = crate::system::answer(self, id, p) {
@@ -802,18 +809,12 @@ impl Broker {
                 }
             }
         }
-        if let Some(e) = self.engines.get_mut(acct) {
-            let before = e.replay_deadline();
-            Self::update_interest(&self.clients, acct, e);
-            let result = e.publish_from_with_snapshot_receiver(
-                id,
-                &p.subject,
-                p.reply.as_deref(),
-                &p.headers,
-                &p.payload,
-                |subj| Self::snapshot_receiver(&self.clients, acct, id, subj),
-            );
-            if before != e.replay_deadline() {
+        if let Some((result, replay_changed)) =
+            self.jetstream.publish(&self.clients, acct, id, p, |subj| {
+                Self::snapshot_receiver(&self.clients, acct, id, subj)
+            })
+        {
+            if replay_changed {
                 self.replay_wake.notify_one();
             }
             sent |= result.handled;
@@ -914,6 +915,10 @@ impl Broker {
         remote: Option<&[String]>,
     ) -> bool {
         self.dispatch_inner(from, account, p, wire, remote, 0)
+    }
+    #[cfg(feature = "replica-ingress")]
+    pub(crate) fn reply_to_replica_client(&mut self, id: u64, reply: &Publication) {
+        self.dispatch_inner(0, crate::auth::DEFAULT_ACCOUNT, reply, None, None, id);
     }
     fn dispatch_inner(
         &mut self,

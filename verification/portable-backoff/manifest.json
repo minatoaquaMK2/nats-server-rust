@@ -1,0 +1,33 @@
+{
+  "base": "e12a4f58634ac1f0588c03aef982a66429cb84da",
+  "source": "1c3ee3e7c7c8682afe8bd5dee69a585b7854afe6",
+  "tree": "c4f1c3380fdb7033d16c4b124dd806025c752b49",
+  "rust_sha256": "1a767e0f65a3adc2f440c78fd557084930699420e69235c10c6af693b79fb3fb",
+  "older_rust_sha256": "24d7f0fb57b1311f3892bba3e665fccdc065a53e90e7045cc00270b7414837d3",
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "sources": {
+    "Cargo.lock": "7193c18d62fe2d72d5bc1c57b12766a84618d0f592d366cba233f554be142fc2",
+    "Cargo.toml": "eab7d4464b01e302a6692f171f10eaf60a15514014a151673bedd0d7fbebbad8",
+    "crates/nats-rust-jetstream/src/consumer.rs": "0d047aba3df8dd0f22f43657662bfdb37c919bd8f57b1e137b05a9082be4c814",
+    "crates/nats-rust-jetstream/src/consumer/archive_tests.rs": "911b117d059fdefe6a29dbb88000ed4506c43de7e57025db0caee8faf16d7094",
+    "tests/snapshot/consumer_backoff.py": "5e0421956d114066e68574c15a614f9f1aee92092a8c5916acf3092f36f1d002",
+    "tests/snapshot/consumer_backoff_archive.py": "4755233655bdc58abb5ec559fbb1baa02c53f168f02228d0a8e3af8bb2d7cca7",
+    "tests/snapshot/consumer_backoff_portable.py": "a2a6ac6e6c3ee60b142c4ca463c6b16cbf9ad47d690ba413d032ab7ab2c298f3",
+    "tests/snapshot/public_api.py": "b1ab8e186b7351f86e82e8adf85ed21459bc1aa463b70b2c8c750198d841edc8",
+    "tests/snapshot/recovered_pause.py": "efcaf1208a32d313ea0c5f15fe01109850abeb04820b7193603d294042c6b60d",
+    "verification/check.py": "5b540581c50ff15abcbf87a9ecb711240d0c2180b24e124fe973358197c8992b"
+  },
+  "reports": {
+    "backoff.json": "1865a1ab4232b6a324750b59bfcb83daa03cc3e18dfdf50387090f584f031a54",
+    "baseline.json": "39e19c63670fb55e27c9a1e4c82cf70fbec5c5ebc61d078d57d534f92cb5aefb",
+    "before.json": "79a4ed6fc12792eed5ebced9b2d3c5161101ef7acfb2be4eda7205ae42a5e23c",
+    "extended.json": "4963f6d685b0600736e02c62c0914a135eb2ee247104823fa6074d9c9ed7a78a",
+    "first.json": "113e0240524fc854afb654c2cf982ce0d737826228b664d299cdfe063699a82e",
+    "fixture-calibration.json": "ab0ed5ad3ad08abfb3a63ac891b7f54bfd37c0429271fa8b823251a5147fc1b2",
+    "go-controls.json": "4230a46ccfcc4fc24518cb5a152e427d97a06084bfe5a90b71cfe5179c8965bd",
+    "guard.json": "8828ac0198e8c53e9c1655d6703ca4be22b15e0cad4ebcb0a947c89bd6c1ce6e",
+    "merged.json": "0647507ff4e0c20413242bf128e1000173ea819c40e24d593d30a96a53b1c9eb",
+    "native.json": "e6a953f353b4e607962ffe54dff4f2c0373e71f3246fd97a46fa6a827eadb1b3",
+    "portable.json": "1d287123df3fe2ac8362a1493fb6af095dbe461ad89b8dea72aaeebb69214537"
+  }
+}

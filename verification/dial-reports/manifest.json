@@ -1,0 +1,41 @@
+{
+  "base": "5e13ab551031cb0d1e6e139ed09f0a63301b9443",
+  "prior_rust_sha256": "10c7fcf434843f208ea0c461827bb8162f042bc57335cd01be9cc1bc3294573e",
+  "reference_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "reports": {
+    "baseline.json": "66e387918f7a01c4ea129a36205a6515595c16fe275b28ce4af34a0cf101580d",
+    "before.json": "bb389da7300e9a57301befa569a699c2d3acfd294ab5b868cac4aacc99ff664d",
+    "edge-registered.json": "7bf501a5e336d78392e9dbceb84049791463959cb33af68e36b69dd6d42ef626",
+    "edge-scored.json": "7bf501a5e336d78392e9dbceb84049791463959cb33af68e36b69dd6d42ef626",
+    "extended.json": "6bc6b78000c34e005b127309ae638b30c19f385c9831482a7b51de2116e4dde1",
+    "first-attempt-baseline.json": "5db135e987bd2b248035e0dcd687e4ea3f16925740a973b518f6d8ec74e00d2c",
+    "first-attempt.json": "2e82c848553cec59c3171467fc366d94810aaaf569ca43feb1a94910195e2467",
+    "go-controls.json": "02885f2f8c2559e209148d9d1629ddfab29105ff623ff8a9b9d3dd26a8c9d97e",
+    "guard.json": "5f039458d31c62356dbf09ee982b72f0c0feaac9c7f45641c53469aed57c8d1d",
+    "merged.json": "5863ce0394de2fb197d4a18c4f6723ad13b60d1470bd4bd859b5ecf9c886bf58",
+    "route-registered.json": "adcc17db1e0eeeec8daac3947c5b23991b3db7917a0a1d54edecbb42c12ff46a",
+    "route-scored.json": "adcc17db1e0eeeec8daac3947c5b23991b3db7917a0a1d54edecbb42c12ff46a",
+    "surface-after.json": "fb0552bf9a2731f9a7e41a27b3e04d8c2e49f9ca927c90be410830a4590cd2f2",
+    "surface-before.json": "f1371ab20382d724654d58fabbc61b629a89b05dc2fc1d165c5e2364992847d3"
+  },
+  "runtime": "6d361a4ace9c1872c2d94ad951780aa8d43df444",
+  "rust_sha256": "4d6c1ae4492e5ce82e80b8a7d2251527b45d63b91509fb27886e84f376d50d8e",
+  "source": "5e4a697829ae09009638574f49b29fe32a4b7ef6",
+  "source_tree": "d238999b23a71817561dc6b56728664036832444",
+  "sources": {
+    "crates/nats-rust-routes/src/dial_report.rs": "541bb8a255fbb1eebff74a2a407c6551b7d1144b8800a260c67523a1948f3d68",
+    "crates/nats-rust-routes/src/gateway.rs": "c1f2e5b7eb5cdc847babd31243945dd25fa11eb135c5f3582d630dda1c09fbe0",
+    "crates/nats-rust-routes/src/leaf.rs": "8f40bcbb383a98291dbca2bdd5ab1ce927ecb58e2ead705614f97a8172f8d0bd",
+    "crates/nats-rust-routes/src/lib.rs": "c2a6aae40befcab2e0743b2bd4259df43c86471812c1021ed066c7d624439d2a",
+    "crates/nats-rust-routes/src/mesh.rs": "b357d52c862f7d53210ca1d075d94323453b3f69a784b5fd4fb185e7668859ca",
+    "parity/config_surface.py": "5bceabe3a40c42a4b817b29c626ad9076f8daf87ebf41e12b9096cabfb637a1a",
+    "parity/option_surface.py": "fadf94b10b3dca4bcfaf0fbbd2d302c7c316b150733b391753899b6c965bc584",
+    "src/broker.rs": "1b5fe7c751ed333e44292238ce7058f4715107b439b803e6b685a0ed315271d0",
+    "src/config.rs": "786e57b211e7ddd37cb7707bfe94e938dcc85776559873f84b883ceb094338da",
+    "src/lib.rs": "467c15738dd32c37ef5deaa5a6a1c7ae6ae307e50e99bfb802d09ecc9e539742",
+    "src/main.rs": "42c8e476d5a6b54bce20299995b89a1619fe8e9769d141f9df7c9fee8f1492ee",
+    "tests/snapshot/edge_failure_reports.py": "131d2efa900b53cdf2667b41ee2218ec6673e9e7bbfbeade0969e17a94020111",
+    "tests/snapshot/route_failure_reports.py": "43b8b92a6183803f86f8e0979e78727ce5f7ff6bb44470b2e647c7ac91b2a1f7",
+    "verification/check.py": "2d740fa024661a00b9eddbf9b38f757f1ee2ab6f94e7ee56d58f449b47fcd6a5"
+  }
+}

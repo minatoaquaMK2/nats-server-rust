@@ -1,0 +1,7 @@
+{
+  "profile": "replica-failover-compare",
+  "scope": "Stock Go vs explicit OpenRaft client flow; ordinary Rust gap remains",
+  "status": "passed",
+  "raw_report": "raw.json",
+  "log": "run.log"
+}

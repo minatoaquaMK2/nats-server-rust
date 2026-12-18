@@ -9,8 +9,8 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from public_api import API, Server, begin, request, require, snapshot, upload
-from replay_original import C, S, TOPIC, ack, consumer, pace, prepare, pull, read, sha, sub
+from public_api import Server, begin, require, snapshot, upload
+from replay_original import C, S, TOPIC, ack, consumer, pace, prepare, pull, read, sha
 import replay_original
 
 
@@ -29,12 +29,7 @@ async def roundtrip(exe, folder):
             await consumer(c)
             _,i=await pull(c)
             await ack(await read(i,(1,)))
-            r=await sub(c)
-            unavailable=await request(c,API+"SNAPSHOT."+S,
-                {"deliver_subject":r.subject,"archive_format":"go-v2.15.4"},"stream_snapshot")
-            require(unavailable.get("error",{}).get("err_code")==10063,"portable profile remains unavailable")
-            await r.unsubscribe()
-            meta,raw,_=await snapshot(c,S)
+            meta,raw,_=await snapshot(c,S,archive_format="native-v1")
             require(raw.startswith(b"NRJSNP01"),"native format selected for original replay durable")
         dest.start()
         async with dest.connection() as c:
@@ -50,8 +45,7 @@ async def roundtrip(exe, folder):
             await ack(recovered)
             d=await c.jetstream().consumer_info(S,C)
             require((d.ack_floor.stream_seq,d.num_pending)==(3,1),"new ACKs and unread witness")
-        return {"format":"native-v1","restored_original":True,"resumed":[2,3],"kept_witness":True,
-                "explicit_portable_error":10063},timing
+        return {"format":"native-v1","restored_original":True,"resumed":[2,3],"kept_witness":True},timing
     finally:
         for s in (source,dest):
             s.stop()

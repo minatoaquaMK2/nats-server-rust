@@ -33,7 +33,15 @@ class DifferentialPolicy(unittest.TestCase):
         self.assertEqual(self.score(name,row,1),"FAIL")
 
     def test_improvement_requires_review(self):
-        self.assertEqual(self.score("replicas.failover",match(),0),"FAIL")
+        self.assertEqual(self.score("interop.reads_go_store",match(),0),"FAIL")
+
+    def test_standard_failover_requires_a_match(self):
+        name="replicas.failover"
+        self.assertEqual(self.score(name,match(),0),"PASS")
+        old="routes require headers and do not yet support clustered JetStream"
+        row={"verdict":"CANDIDATE_ERROR", "reference":{"observed":{"result":1}},
+             "candidate":{"error":"RuntimeError: exited\nserver log: nats-server: "+old}}
+        self.assertEqual(self.score(name,row,1),"FAIL")
 
     def test_new_candidate_difference_is_failure(self):
         row=match()

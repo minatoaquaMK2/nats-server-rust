@@ -1,0 +1,1043 @@
+{
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "3488a9fd5b74da86fb5113ea51143bbbe8d78b6f82372c27338b5d4c8119de8f",
+  "nats_py": "2.17.0",
+  "fixture_sha256": "f90125dcbe06944b13b63e59b682e06742e0c51579a6e8cba97ac3217639d949",
+  "rows": [
+    {
+      "round": 1,
+      "case": "global",
+      "go": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.HUB.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.HUB.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$JS.HUB.API.$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$JS.HUB.API.$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "rust": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.HUB.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.HUB.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$JS.HUB.API.$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$JS.HUB.API.$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "east_with_mapping",
+      "go": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.East1.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.East1.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$JS.East1.API.$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$JS.East1.API.$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.out",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "rust": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.East1.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.East1.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$JS.East1.API.$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$JS.East1.API.$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.out",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "west",
+      "go": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.West2.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.West2.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$JS.West2.API.$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$JS.West2.API.$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "rust": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.West2.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.West2.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$JS.West2.API.$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$JS.West2.API.$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "unspecified",
+      "go": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "rust": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "explicit_global_map",
+      "go": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.out",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "rust": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.out",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "empty_domain",
+      "go": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "rust": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "empty_config",
+      "go": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": false
+      },
+      "rust": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": false
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "reload_validation",
+      "go": {
+        "same": 0,
+        "change": 3,
+        "added_empty": 3,
+        "removed": 3
+      },
+      "rust": {
+        "same": 0,
+        "change": 3,
+        "added_empty": 3,
+        "removed": 3
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "leaf_to_remote_domain",
+      "go": {
+        "default_domain": "HUB",
+        "explicit_domain": "HUB",
+        "stream": "LINES",
+        "sequence": 1,
+        "app_payload": "order-07",
+        "hub_payload": "order-07"
+      },
+      "rust": {
+        "default_domain": "HUB",
+        "explicit_domain": "HUB",
+        "stream": "LINES",
+        "sequence": 1,
+        "app_payload": "order-07",
+        "hub_payload": "order-07"
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "leaf_remote_kv",
+      "go": {
+        "bucket": "SETTINGS",
+        "revision": 1,
+        "app_value": "green",
+        "hub_value": "green"
+      },
+      "rust": {
+        "bucket": "SETTINGS",
+        "revision": 1,
+        "app_value": "green",
+        "hub_value": "green"
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "leaf_remote_object",
+      "go": {
+        "bucket": "DOC",
+        "name": "fox",
+        "size": 7,
+        "hub_object": "foxjump"
+      },
+      "rust": {
+        "bucket": "DOC",
+        "name": "fox",
+        "size": 7,
+        "hub_object": "foxjump"
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "global",
+      "go": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.HUB.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.HUB.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$JS.HUB.API.$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$JS.HUB.API.$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "rust": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.HUB.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.HUB.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$JS.HUB.API.$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$JS.HUB.API.$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "east_with_mapping",
+      "go": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.East1.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.East1.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$JS.East1.API.$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$JS.East1.API.$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.out",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "rust": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.East1.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.East1.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$JS.East1.API.$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$JS.East1.API.$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.out",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "west",
+      "go": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.West2.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.West2.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$JS.West2.API.$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$JS.West2.API.$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "rust": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.West2.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.West2.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$JS.West2.API.$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$JS.West2.API.$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "unspecified",
+      "go": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "rust": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "explicit_global_map",
+      "go": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.out",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "rust": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.out",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "empty_domain",
+      "go": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "rust": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "empty_config",
+      "go": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": false
+      },
+      "rust": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": false
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "reload_validation",
+      "go": {
+        "same": 0,
+        "change": 3,
+        "added_empty": 3,
+        "removed": 3
+      },
+      "rust": {
+        "same": 0,
+        "change": 3,
+        "added_empty": 3,
+        "removed": 3
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "leaf_to_remote_domain",
+      "go": {
+        "default_domain": "HUB",
+        "explicit_domain": "HUB",
+        "stream": "LINES",
+        "sequence": 1,
+        "app_payload": "order-07",
+        "hub_payload": "order-07"
+      },
+      "rust": {
+        "default_domain": "HUB",
+        "explicit_domain": "HUB",
+        "stream": "LINES",
+        "sequence": 1,
+        "app_payload": "order-07",
+        "hub_payload": "order-07"
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "leaf_remote_kv",
+      "go": {
+        "bucket": "SETTINGS",
+        "revision": 1,
+        "app_value": "green",
+        "hub_value": "green"
+      },
+      "rust": {
+        "bucket": "SETTINGS",
+        "revision": 1,
+        "app_value": "green",
+        "hub_value": "green"
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 2,
+      "case": "leaf_remote_object",
+      "go": {
+        "bucket": "DOC",
+        "name": "fox",
+        "size": 7,
+        "hub_object": "foxjump"
+      },
+      "rust": {
+        "bucket": "DOC",
+        "name": "fox",
+        "size": 7,
+        "hub_object": "foxjump"
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "global",
+      "go": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.HUB.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.HUB.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$JS.HUB.API.$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$JS.HUB.API.$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "rust": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.HUB.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.HUB.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$JS.HUB.API.$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$JS.HUB.API.$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "east_with_mapping",
+      "go": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.East1.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.East1.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$JS.East1.API.$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$JS.East1.API.$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.out",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "rust": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.East1.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.East1.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$JS.East1.API.$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$JS.East1.API.$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.out",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "west",
+      "go": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.West2.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.West2.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$JS.West2.API.$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$JS.West2.API.$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "rust": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.West2.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.West2.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$JS.West2.API.$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$JS.West2.API.$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "unspecified",
+      "go": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "rust": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "explicit_global_map",
+      "go": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.out",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "rust": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.out",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "empty_domain",
+      "go": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "rust": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": true
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "empty_config",
+      "go": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": false
+      },
+      "rust": {
+        "deliveries": {
+          "$JS.API.INFO": "$JS.API.INFO",
+          "$JS.API.STREAM.INFO.T": "$JS.API.STREAM.INFO.T",
+          "$KV.BUCKET.k.v": "$KV.BUCKET.k.v",
+          "$OBJ.FILES.C.x": "$OBJ.FILES.C.x",
+          "$JS.OTHER.API.INFO": "$JS.OTHER.API.INFO",
+          "$JS.ACK.S.C.1": "$JS.ACK.S.C.1",
+          "$JS.API": "$JS.API",
+          "$KV": "$KV",
+          "$OBJ": "$OBJ",
+          "orders.in": "orders.in",
+          "orders.end": "orders.end"
+        },
+        "headers": 11,
+        "legacy_warning": false
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "reload_validation",
+      "go": {
+        "same": 0,
+        "change": 3,
+        "added_empty": 3,
+        "removed": 3
+      },
+      "rust": {
+        "same": 0,
+        "change": 3,
+        "added_empty": 3,
+        "removed": 3
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "leaf_to_remote_domain",
+      "go": {
+        "default_domain": "HUB",
+        "explicit_domain": "HUB",
+        "stream": "LINES",
+        "sequence": 1,
+        "app_payload": "order-07",
+        "hub_payload": "order-07"
+      },
+      "rust": {
+        "default_domain": "HUB",
+        "explicit_domain": "HUB",
+        "stream": "LINES",
+        "sequence": 1,
+        "app_payload": "order-07",
+        "hub_payload": "order-07"
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "leaf_remote_kv",
+      "go": {
+        "bucket": "SETTINGS",
+        "revision": 1,
+        "app_value": "green",
+        "hub_value": "green"
+      },
+      "rust": {
+        "bucket": "SETTINGS",
+        "revision": 1,
+        "app_value": "green",
+        "hub_value": "green"
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 3,
+      "case": "leaf_remote_object",
+      "go": {
+        "bucket": "DOC",
+        "name": "fox",
+        "size": 7,
+        "hub_object": "foxjump"
+      },
+      "rust": {
+        "bucket": "DOC",
+        "name": "fox",
+        "size": 7,
+        "hub_object": "foxjump"
+      },
+      "status": "MATCH"
+    }
+  ]
+}

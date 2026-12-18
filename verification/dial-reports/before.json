@@ -1,0 +1,57 @@
+{
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "10c7fcf434843f208ea0c461827bb8162f042bc57335cd01be9cc1bc3294573e",
+  "nats_py": "2.17.0",
+  "fixture_sha256": "43b8b92a6183803f86f8e0979e78727ce5f7ff6bb44470b2e647c7ac91b2a1f7",
+  "rows": [
+    {
+      "round": 1,
+      "case": "defaults",
+      "go": {
+        "startup": [
+          "ERR",
+          "DBG",
+          "DBG",
+          "DBG"
+        ],
+        "reload": null,
+        "reconnect": [
+          "ERR",
+          "ERR",
+          "ERR",
+          "ERR"
+        ],
+        "existing_client_survived": true,
+        "routed_roundtrips": 2
+      },
+      "rust_error": "TimeoutError: first four refused TCP dials",
+      "status": "CANDIDATE_ERROR"
+    },
+    {
+      "round": 1,
+      "case": "reload_and_reconnect",
+      "go": {
+        "startup": [
+          "ERR",
+          "DBG",
+          "ERR",
+          "DBG"
+        ],
+        "reload": {
+          "preserved_count": true,
+          "new_cadence": true
+        },
+        "reconnect": [
+          "ERR",
+          "DBG",
+          "ERR",
+          "DBG"
+        ],
+        "existing_client_survived": true,
+        "routed_roundtrips": 2
+      },
+      "rust_error": "TimeoutError: ",
+      "status": "CANDIDATE_ERROR"
+    }
+  ]
+}

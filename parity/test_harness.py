@@ -15,7 +15,7 @@ from unittest.mock import patch
 import fetch_oracle
 import inventory
 import parity
-from wire import Message, Wire, check, publish, same
+from wire import Message, Wire, check, publish, run, same
 
 
 class LocalTests(unittest.TestCase):
@@ -45,6 +45,73 @@ class LocalTests(unittest.TestCase):
             s.shutdown(socket.SHUT_WR)
             with self.assertRaises(EOFError):
                 Wire(c).event()
+
+    @staticmethod
+    def early_close_fixture(root):
+        exe = Path(root) / "fake-nats"
+        exe.write_text("""#!/usr/bin/env python3
+import socket
+import sys
+import time
+
+mode, diagnostic = sys.argv[5:]
+with socket.socket() as listener:
+    listener.bind((sys.argv[2], int(sys.argv[4])))
+    listener.listen()
+    with listener.accept()[0]:
+        pass  # TCP-only readiness probe
+    with listener.accept()[0] as client:
+        if mode == "malformed":
+            client.sendall(b"INFO {]\\r\\n")
+        if mode == "after-info":
+            client.sendall(b"INFO {}\\r\\n")
+            client.recv(65536)  # a CONNECT has reached the server
+if mode != "before-info":
+    # Exercise a child still alive beyond the bounded startup wait.
+    time.sleep(15)
+time.sleep(0.08)
+if diagnostic:
+    print(diagnostic, file=sys.stderr, flush=True)
+sys.exit(4)
+""")
+        exe.chmod(0o700)
+        return exe
+
+    def test_early_close_waits_for_actual_startup_diagnostic(self):
+        # The listener can accept TCP before the broker serves INFO. Simulate
+        # a startup failure that drops the socket before reporting why.
+        marker = "fixture: actual startup refusal"
+        for diagnostic in (marker, ""):
+            with self.subTest(diagnostic=bool(diagnostic)), tempfile.TemporaryDirectory() as d:
+                expected = RuntimeError if diagnostic else EOFError
+                with self.assertRaises(expected) as failure:
+                    with run(self.early_close_fixture(d), args=["before-info", diagnostic],
+                             directory=d) as clients:
+                        clients()
+                self.assertEqual(clients.process.returncode, 4)
+                if diagnostic:
+                    self.assertEqual(str(failure.exception).splitlines()[-1],
+                                     "server log: " + marker)
+                    self.assertIsInstance(failure.exception.__cause__, EOFError)
+
+    def test_bad_info_and_post_info_eof_are_not_startup_waits(self):
+        for mode, error in [("malformed", json.JSONDecodeError), ("after-info", EOFError)]:
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as d:
+                with run(self.early_close_fixture(d), args=[mode, ""], directory=d) as clients:
+                    with patch.object(clients.process, "wait", wraps=clients.process.wait) as wait:
+                        with self.assertRaises(error):
+                            clients()
+                        wait.assert_not_called()
+
+    def test_early_close_does_not_wait_indefinitely_for_live_child(self):
+        with tempfile.TemporaryDirectory() as d:
+            with run(self.early_close_fixture(d), args=["still-alive", ""], directory=d) as clients:
+                with patch.object(clients.process, "wait", wraps=clients.process.wait) as wait:
+                    with self.assertRaises(EOFError):
+                        clients()
+                    self.assertEqual(wait.call_count, 1)
+                    self.assertTrue(0 < wait.call_args.kwargs["timeout"] <= 0.25)
+                    self.assertIsNone(clients.process.poll())
 
     def test_no_implicit_optimization_skips(self):
         with self.assertRaises(AssertionError):

@@ -41,10 +41,13 @@ pub struct Config {
     pub accounts: BTreeMap<String, Account>,
     pub sys: Option<String>,
     pub jetstream: bool,
+    // The distinction between absent and an explicitly empty map matters on reload.
+    pub default_js_domain: Option<BTreeMap<String, String>>,
     pub store_dir: PathBuf,
     pub transports: crate::transport_config::TransportOptions,
     pub cluster: Option<nats_rust_routes::ServerConfig>,
     pub route_options: nats_rust_routes::RouteOptions,
+    pub dial_report: nats_rust_routes::DialReportPolicy,
     pub log: crate::logging::LogOptions,
     pub lame_duck: Duration,
     pub grace: Duration,
@@ -91,9 +94,11 @@ impl Default for Config {
             accounts,
             sys: Some("$SYS".into()),
             jetstream: false,
+            default_js_domain: None,
             transports: Default::default(),
             cluster: None,
             route_options: Default::default(),
+            dial_report: Default::default(),
             log: Default::default(),
             lame_duck: Duration::from_secs(120),
             grace: Duration::from_secs(10),
@@ -159,6 +164,8 @@ const KEYS: &[&str] = &[
     "max_pings_out",
     "write_deadline",
     "write_timeout",
+    "connect_error_reports",
+    "reconnect_error_reports",
     "headers",
     "no_header_support",
     "prof_port",
@@ -185,6 +192,7 @@ const KEYS: &[&str] = &[
     "no_system_account",
     "mappings",
     "jetstream",
+    "default_js_domain",
     "store_dir",
     "user",
     "username",
@@ -334,6 +342,16 @@ impl Config {
                 "ping_max" | "max_pings_out" => c.max_pings = number(v)?,
                 "write_deadline" => c.timeout = duration(v)?,
                 "write_timeout" => c.write_timeout = crate::write_budget::Policy::parse(v)?,
+                "connect_error_reports" | "reconnect_error_reports" => {
+                    let V::Integer(period) = v else {
+                        return Err(format!("{k} expects an integer"));
+                    };
+                    if k.eq_ignore_ascii_case("connect_error_reports") {
+                        c.dial_report.connect = *period;
+                    } else {
+                        c.dial_report.reconnect = *period;
+                    }
+                }
                 "headers" => c.headers = boolean(v)?,
                 "no_header_support" => c.headers = !boolean(v)?,
                 "http_port" | "http" | "monitor_port" | "https" | "https_port" => {
@@ -383,6 +401,16 @@ impl Config {
                     .get_mut(DEFAULT_ACCOUNT)
                     .unwrap()
                     .load_mappings(v)?,
+                "default_js_domain" => {
+                    let mut domains = BTreeMap::new();
+                    for (name, value) in object(v)? {
+                        let V::String(domain) = value else {
+                            return Err("default_js_domain values must be strings".into());
+                        };
+                        domains.insert(name.clone(), domain.clone());
+                    }
+                    c.default_js_domain = Some(domains);
+                }
                 "jetstream" => {
                     if let V::Map(js) = v {
                         check(js, &["store_dir", "store", "storedir", "enabled"])?;
@@ -401,8 +429,49 @@ impl Config {
                 _ => return Err(format!("unknown or unsupported field {k:?}")),
             }
         }
+        c.install_domain_mappings(field(m, &["maps", "mappings"]).is_some())?;
+        c.dial_report = c.dial_report.normalized();
         c.auth = Arc::new(auth);
         Ok(c)
+    }
+    /// Compile the legacy option into the existing account-local subject map.
+    /// Do this after loading all accounts, not in validate(), which can run
+    /// repeatedly. No new forwarding path, subscription, or account is created.
+    fn install_domain_mappings(&mut self, explicit_global: bool) -> Res<()> {
+        let Some(domains) = &self.default_js_domain else {
+            return Ok(());
+        };
+        for (name, domain) in domains {
+            let Some(account) = self.accounts.get_mut(name).filter(|_| name != "$SYS") else {
+                return Err(format!(
+                    "default_js_domain references unknown account {name:?}"
+                ));
+            };
+            if domain.is_empty() {
+                continue;
+            }
+            if account.jetstream {
+                return Err(format!(
+                    "default_js_domain references JetStream-enabled account {name:?}"
+                ));
+            }
+            if !crate::subject::valid(domain, true) {
+                return Err(format!("invalid default_js_domain for {name:?}"));
+            }
+            // A top-level mapping block replaces the global account's map in
+            // the reference server, even if the block is empty.
+            if name == DEFAULT_ACCOUNT && explicit_global {
+                continue;
+            }
+            for (source, suffix) in [("$JS.API.>", ">"), ("$KV.>", "$KV.>"), ("$OBJ.>", "$OBJ.>")] {
+                if source == "$JS.API.>" && account.mappings.iter().any(|(s, _)| s == source) {
+                    continue;
+                }
+                let target = format!("$JS.{domain}.API.{suffix}");
+                account.mappings.insert(0, (source.into(), target));
+            }
+        }
+        Ok(())
     }
     fn set_monitor(&mut self, port: u16, https: bool) -> Res<()> {
         if self.monitor.is_some() && self.https != https {
@@ -413,6 +482,16 @@ impl Config {
         Ok(())
     }
     pub fn validate(&mut self) -> Res<()> {
+        self.validate_inner(false)
+    }
+    // Only the typed, injected backend path may validate this profile.
+    // The default CLI and ordinary Options still use validate() above.
+    #[cfg(feature = "replica-ingress")]
+    pub(crate) fn validate_routed_replica(&mut self) -> Res<()> {
+        crate::replica_ingress::validate_profile(self)?;
+        self.validate_inner(true)
+    }
+    fn validate_inner(&mut self, routed_replica: bool) -> Res<()> {
         self.log.validate()?;
         if self.profile.is_some() {
             if !crate::profile::AVAILABLE {
@@ -449,7 +528,7 @@ impl Config {
         if self.transports.mqtt.is_some() && !self.headers {
             return Err("MQTT requires NATS headers".into());
         }
-        if self.cluster.is_some() && (self.jetstream || !self.headers) {
+        if self.cluster.is_some() && ((!routed_replica && self.jetstream) || !self.headers) {
             return Err("routes require headers and do not yet support clustered JetStream".into());
         }
         if self.auth.token.as_ref().is_some_and(|s| s.is_empty()) {
@@ -537,6 +616,7 @@ impl Config {
             && self.http_host == other.http_host
             && self.sys == other.sys
             && self.jetstream == other.jetstream
+            && self.default_js_domain == other.default_js_domain
             && self.store_dir == other.store_dir
             && self.name == other.name
             && self.pid == other.pid
@@ -553,11 +633,27 @@ impl Config {
                     .map(|(k, _)| k))
     }
     pub fn parse() -> Res<Option<Self>> {
+        Self::parse_with(|cfg, _| cfg.validate())
+    }
+
+    // Validation sees final settings (including CLI overrides), exactly once
+    // per parsed file. The same path handles -t without starting the backend.
+    pub(crate) fn parse_with(
+        mut validate: impl FnMut(&mut Self, bool) -> Res<()>,
+    ) -> Res<Option<Self>> {
+        Self::parse_argv_with(env::args().skip(1), |cfg, reload, _| validate(cfg, reload))
+    }
+
+    // Preserve the ordered override pairs before normalization by apply().
+    // The callback receives the effective config, not a reason to apply again.
+    pub(crate) fn parse_argv_with(
+        mut args: impl Iterator<Item = String>,
+        mut validate: impl FnMut(&mut Self, bool, &[(String, String)]) -> Res<()>,
+    ) -> Res<Option<Self>> {
         let mut cli = Vec::new();
         let mut path = None;
         let mut test = false;
         let mut reload = None;
-        let mut args = env::args().skip(1);
         while let Some(a) = args.next() {
             let (k, v) = a
                 .split_once('=')
@@ -665,13 +761,13 @@ impl Config {
         };
         c.log.cli = true;
         c.apply(&cli)?;
-        c.validate()?;
+        validate(&mut c, reload.is_some(), &cli)?;
         if test {
             let path = path.ok_or("-t requires a configuration file")?;
             if let Some(other) = &reload {
                 let mut next = Self::load(other)?;
                 next.apply(&cli)?;
-                next.validate()?;
+                validate(&mut next, true, &cli)?;
                 if !c.reloadable(&next) {
                     eprintln!("nats-server: configuration change requires restart");
                     std::process::exit(3)
@@ -793,3 +889,74 @@ impl Config {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod default_domain_tests {
+    use super::*;
+
+    fn parse(text: &str) -> Res<Config> {
+        let mut c = Config::from_map(&nats_conf::parse(text).unwrap())?;
+        c.validate()?;
+        Ok(c)
+    }
+
+    #[test]
+    fn compiled_once_and_only_in_the_selected_account() {
+        let mut cfg = parse(
+            r#"default_js_domain: { A: "FLOOR" }
+accounts: [A, B]"#,
+        )
+        .unwrap();
+        cfg.validate().unwrap();
+        let a = &cfg.accounts["A"];
+        assert_eq!(a.mappings.len(), 3);
+        for (from, to) in [
+            ("$JS.API.STREAM.INFO.S", "$JS.FLOOR.API.STREAM.INFO.S"),
+            ("$KV.B.key", "$JS.FLOOR.API.$KV.B.key"),
+            ("$OBJ.B.C.id", "$JS.FLOOR.API.$OBJ.B.C.id"),
+        ] {
+            assert_eq!(a.apply_mappings(from).as_deref(), Some(to));
+            assert_eq!(cfg.accounts["B"].apply_mappings(from), None);
+        }
+        for original in [
+            "$JS.API",
+            "$JS.OTHER.API.INFO",
+            "$JS.ACK.A.B.1",
+            "orders.in",
+        ] {
+            assert!(a.apply_mappings(original).is_none());
+        }
+    }
+
+    #[test]
+    fn require_existing_account_and_string_domain() {
+        for bad in [
+            r#"default_js_domain: { MISSING: "HUB" }"#,
+            r#"default_js_domain: { "$G": 42 }"#,
+            r#"default_js_domain: { "$G": "site name" }"#,
+            r#"jetstream: enabled
+accounts { A { jetstream: enabled } }
+default_js_domain: { A: "REMOTE" }"#,
+        ] {
+            assert!(parse(bad).is_err(), "should reject {bad}");
+        }
+    }
+
+    #[test]
+    fn global_mapping_block_and_restart_policy() {
+        let base = parse(r#"default_js_domain: { "$G": "HUB" }"#).unwrap();
+        let other = parse(r#"default_js_domain: { "$G": "OTHER" }"#).unwrap();
+        let explicit = parse(
+            r#"mappings: {}
+default_js_domain: { "$G": "HUB" }"#,
+        )
+        .unwrap();
+        assert!(explicit.accounts[DEFAULT_ACCOUNT].mappings.is_empty());
+        assert!(!base.reloadable(&other));
+        assert!(!Config::default().reloadable(&parse("default_js_domain: {}").unwrap()));
+        assert!(base.reloadable(&base));
+    }
+}
+
+#[cfg(all(feature = "replica-ingress", target_os = "linux"))]
+pub(crate) mod local_candidate;

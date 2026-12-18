@@ -1,0 +1,53 @@
+{
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "d27f95928f96aaa89f6bc9e0c4134d8992e35b5f4a92a7479cae4e3fa40691db",
+  "nats_py": "2.17.0",
+  "fixture_sha256": "c22dd026d1946e3731a5df7ea063b0a6fe2657420495695d48b1572766809eeb",
+  "helper_sha256": "b1ab8e186b7351f86e82e8adf85ed21459bc1aa463b70b2c8c750198d841edc8",
+  "rows": [
+    {
+      "round": 1,
+      "case": "pending_ack_horizon",
+      "go": {
+        "unacked_alive_through_ack_and_idle_window": true,
+        "removed_durably": true,
+        "other_consumer_unchanged": true,
+        "retained_stream_messages": 1
+      },
+      "go_timing": {
+        "removed_ms": 3868
+      },
+      "rust_error": "AssertionError: unacked work disappeared during the ACK window",
+      "status": "CANDIDATE_ERROR"
+    },
+    {
+      "round": 1,
+      "case": "ack_restarts_idle",
+      "go": {
+        "confirmed_ack_floor": 1,
+        "cleanup_did_not_wait_for_old_ack_deadline": true,
+        "other_consumer_unchanged": true
+      },
+      "go_timing": {
+        "removed_after_ack_ms": 506
+      },
+      "rust_error": "AssertionError: worker must be able to ACK within its allowed window",
+      "status": "CANDIDATE_ERROR"
+    },
+    {
+      "round": 1,
+      "case": "pull_timeout_restarts_idle",
+      "go": {
+        "kept_unexpired_wait": true,
+        "expiration_status": "408",
+        "timeout_restarted_grace": true,
+        "other_consumer_unchanged": true
+      },
+      "go_timing": {
+        "removed_after_scheduled_expiry_ms": 1309
+      },
+      "rust_error": "AssertionError: expired pull should start new idle grace",
+      "status": "CANDIDATE_ERROR"
+    }
+  ]
+}

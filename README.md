@@ -2,6 +2,8 @@
 
 Independent, **partial** implementation targeting [nats-io/nats-server v2.15.4](https://github.com/nats-io/nats-server/tree/0045630c9d65e23d6173642b071d4c5d78d0de87) (peeled source commit `0045630c9d65e23d6173642b071d4c5d78d0de87`). Apache-2.0; see [NOTICE](NOTICE). The broker is Rust, not a Go sidecar, FFI binding, protocol forwarder, or fork of a Go binary. The reference executable is needed only for differential tests. This is **not a drop-in or production replacement**.
 
+**[Three local JetStream voters on Linux](distribution/clustered/README.md)**. The ordinary CLI accepts a closed three-node IPv4 loopback configuration with `nats-server -c`. Core serves clients while the group forms. JetStream requires a live Raft majority. This bounded profile supports a subset of R3 file streams on one trusted host.
+
 **[Standalone Direct Get MultiLast](verification/direct-get-multilast/README.md)**: read the newest retained message per matching concrete subject with deduplication, a fixed ceiling for continuation, and repeatable real-client regression cases.
 
 **[Direct Get by stored timestamp](verification/direct-get-start-time/README.md)**: apply an inclusive RFC 3339 cutoff to a single lookup or a bounded wildcard page, keeping the same read-only continuation.
@@ -14,6 +16,8 @@ Independent, **partial** implementation targeting [nats-io/nats-server v2.15.4](
 
 **[Standalone original-speed JetStream replay](verification/replay-original/README.md)**: historical push and pull respect stored message gaps without blocking the broker. Unread history resumes after an orderly restart or a native archive restore.
 
+**[Portable ReplayOriginal archives](verification/portable-replay/README.md)**: supported pull durables preserve replay history and ACK progress through public Go↔Rust archive transfers.
+
 **[Standalone pull byte-budget completion](verification/pull-byte-budget/README.md)**: a counted pull sends a terminal status with its exact remaining bytes after its final data frame. Exact byte exhaustion remains silent.
 
 **[Settled AckAll confirmations](verification/cumulative-ack-sync/README.md)**: two readers sharing a pull consumer can each confirm their real deliveries even if one earlier delivery is already cumulatively settled. No second state transition.
@@ -21,6 +25,10 @@ Independent, **partial** implementation targeting [nats-io/nats-server v2.15.4](
 **[Standalone time-based consumer start](verification/consumer-start-time/README.md)**: nanosecond-inclusive initial cursor, ordinary push/pull, filtered retained history and verified durable follow-up.
 
 **[Standalone consumer BackOff](verification/consumer-backoff/README.md)**: delivery-dependent timeout schedules with tail reuse, ordinary ACK progress and durable retry continuity. Includes verified native archive and explicit portability limits.
+
+**[Portable BackOff archives](verification/portable-backoff/README.md)**: supported positive schedules now cross the public Go↔Rust backup and restore path without restarting the in-flight retry clock.
+
+**[Pull consumer inactivity](verification/consumer-inactivity/README.md)**: respects the pending ACK window and starts idle grace again after ordinary ACKs and timed-out pulls.
 
 **[Rebuilt JetStream API-level check](verification/api-level-recovered/README.md)** · [Rebuilt Consumer PAUSE](verification/consumer-pause-recovered/README.md). These are freshly tested source increments after the cloud reset; previous evidence remains historical.
 
@@ -34,11 +42,11 @@ Independent, **partial** implementation targeting [nats-io/nats-server v2.15.4](
 
 **[Route and WebSocket integration](verification/routes-ws/README.md)**: CLI clusters now use three shared routes by default unless legacy mode is negotiated. [Route contract and tests](crates/nats-rust-routes/README.md) · [opt-in WebSocket compression and response fields](crates/nats-rust-transports/WS-EXTENSIONS.md). These features do not add clustered JetStream or enable external inter-server links.
 
-**Standalone monitoring update**: [current scope and reproduction](verification/monitor/README.md) · [11/13 sampled field shapes](parity/MONITOR_INCREMENT.md) · [13 separate behavior checks](verification/monitor/behavior.json). Two schema differences and the five existing baseline failures remain. Prior results below identify the earlier CLI checkpoint.
+**Standalone monitoring update**: [current scope and reproduction](verification/monitor/README.md) · [11/13 sampled field shapes](parity/MONITOR_INCREMENT.md) · [13 separate behavior checks](verification/monitor/behavior.json). This historical checkpoint reported two schema differences and five baseline failures. Prior results below identify the earlier CLI checkpoint.
 
 ## Try it locally
 
-Linux x86-64 was tested using Rust 1.85.1, Cargo, a C compiler and build tools for AWS-LC. The server has both a CLI and an embeddable Tokio API. Use an isolated test machine and a fresh data directory. The sample listens on loopback, with **no authentication**. Upstream-style CLI defaults can bind all interfaces. Do not expose the HTTP monitoring listener, which is unauthenticated.
+Use a recent Rust toolchain, Cargo, a C compiler and build tools for AWS-LC. The default Linux build links a pinned OpenRaft revision requiring Rust 1.88 or newer. For a standalone-only build on Rust 1.85.1, add `--no-default-features`. The server has both a CLI and an embeddable Tokio API. Use an isolated test machine and a fresh data directory. The sample listens on loopback, with **no authentication**. Upstream-style CLI defaults can bind all interfaces. Do not expose the HTTP monitoring listener, which is unauthenticated.
 
 ```sh
 cargo build --locked
@@ -75,7 +83,7 @@ Tracing is disabled by default. `-V` and `-VV` expose application message data i
 | Configuration and auth | Native config parser, [CLI validation and alias checks](parity/OPTIONS.md), selected hot reload, token/user, bcrypt, NKey challenge, accounts, permissions and selected import/export behavior | Not all combinations, platforms or config fields. No operator/JWT or resolver parity |
 | JetStream | Standalone memory/file streams, consumers, retention, acknowledgements, selected KV/object operations and restart recovery | No Raft, quorum, distributed failover or direct upstream file-store compatibility. Explicit offline conversion is a separate utility. Snapshot writes are synchronous. Local mirror/transform support covers selected cases only |
 | Transports | TLS, mTLS, WebSocket, WSS, opt-in permessage-deflate and custom response fields, MQTT 3.1.1, QoS 0/1/2 and retained messages | [Bounded local MQTT session resumption](crates/nats-rust-transports/MQTT-PERSISTENT.md). No distributed session state or complete upstream transport options |
-| Topology | TCP routes with [single-seed discovery](verification/route-mesh.json), leaf and gateway paths exercised with real Go peers | **Trusted loopback only**. CLI default is a 3-lane pool; unequal-width and legacy negotiation, one seed per pooled dialer. No route compression or live pool resize. Leaf or reciprocal gateway pair: one link topology, global account only. No TLS or auth on these inter-server links. No simultaneous topologies or clustered JetStream |
+| Topology | TCP routes with [single-seed discovery](verification/route-mesh.json), leaf and gateway paths exercised with real Go peers | **Trusted loopback only**. CLI default is a 3-lane pool; unequal-width and legacy negotiation, one seed per pooled dialer. No route compression or live pool resize. Leaf or reciprocal gateway pair: one link topology, global account only. No TLS or auth on these inter-server links. No simultaneous topologies. Replicated JetStream requires the separate [local three-voter configuration](distribution/clustered/README.md) |
 | Observability | HTTP/HTTPS monitoring, logging, native CPU sampling, selected system requests and connection advisories | Incomplete [schemas](parity/MONITOR_INCREMENT.md), event and logging coverage. No Go runtime emulation |
 
 **Loopback routing:** an explicitly configured seed can announce additional route endpoints on the same numeric loopback IP and unprivileged ports. These are trusted development links only. Traffic between two spokes survives seed replacement because they establish a direct connection. This is not replicated message storage or JetStream leader failover. See the [protocol boundaries](crates/nats-rust-routes/README.md).

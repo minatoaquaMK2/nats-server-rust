@@ -1,0 +1,1546 @@
+{
+  "baseline_origin": "1a605335c5a032100d8d591222717a9f0c1a434c",
+  "candidate": {
+    "origin": "provided binary",
+    "sha256": "1a767e0f65a3adc2f440c78fd557084930699420e69235c10c6af693b79fb3fb",
+    "version": "nats-server: v2.15.4-rust.0.1.0"
+  },
+  "checks": {
+    "ack-all": {
+      "reason": "not selected",
+      "status": "SKIPPED"
+    },
+    "api-level": {
+      "reason": "not selected",
+      "status": "SKIPPED"
+    },
+    "archive-backoff": {
+      "cases": {
+        "1:round": {
+          "raw_verdict": "PASS",
+          "reason": null,
+          "status": "PASS"
+        },
+        "2:round": {
+          "raw_verdict": "PASS",
+          "reason": null,
+          "status": "PASS"
+        }
+      },
+      "elapsed_ms": 18135,
+      "exit": 0,
+      "log": "archive-backoff.log",
+      "report": "archive-backoff.json",
+      "script_sha256": "4755233655bdc58abb5ec559fbb1baa02c53f168f02228d0a8e3af8bb2d7cca7",
+      "status": "PASS"
+    },
+    "archive-backoff-portable": {
+      "cases": {
+        "1:GG": {
+          "raw_verdict": "PASS",
+          "reason": null,
+          "status": "PASS"
+        },
+        "1:GR": {
+          "raw_verdict": "PASS",
+          "reason": null,
+          "status": "PASS"
+        },
+        "1:RG": {
+          "raw_verdict": "PASS",
+          "reason": null,
+          "status": "PASS"
+        },
+        "1:RR": {
+          "raw_verdict": "PASS",
+          "reason": null,
+          "status": "PASS"
+        },
+        "1:RR-native": {
+          "raw_verdict": "PASS",
+          "reason": null,
+          "status": "PASS"
+        },
+        "2:GG": {
+          "raw_verdict": "PASS",
+          "reason": null,
+          "status": "PASS"
+        },
+        "2:GR": {
+          "raw_verdict": "PASS",
+          "reason": null,
+          "status": "PASS"
+        },
+        "2:RG": {
+          "raw_verdict": "PASS",
+          "reason": null,
+          "status": "PASS"
+        },
+        "2:RR": {
+          "raw_verdict": "PASS",
+          "reason": null,
+          "status": "PASS"
+        },
+        "2:RR-native": {
+          "raw_verdict": "PASS",
+          "reason": null,
+          "status": "PASS"
+        }
+      },
+      "elapsed_ms": 104191,
+      "exit": 0,
+      "log": "archive-backoff-portable.log",
+      "report": "archive-backoff-portable.json",
+      "script_sha256": "a2a6ac6e6c3ee60b142c4ca463c6b16cbf9ad47d690ba413d032ab7ab2c298f3",
+      "status": "PASS"
+    },
+    "archive-native": {
+      "reason": "not selected",
+      "status": "SKIPPED"
+    },
+    "archive-pause": {
+      "cases": {
+        "1:GG": {
+          "raw_verdict": "PASS",
+          "reason": null,
+          "status": "PASS"
+        },
+        "1:GR": {
+          "raw_verdict": "PASS",
+          "reason": null,
+          "status": "PASS"
+        },
+        "1:RG": {
+          "raw_verdict": "PASS",
+          "reason": null,
+          "status": "PASS"
+        },
+        "1:RR": {
+          "raw_verdict": "PASS",
+          "reason": null,
+          "status": "PASS"
+        },
+        "1:RR-native": {
+          "raw_verdict": "PASS",
+          "reason": null,
+          "status": "PASS"
+        },
+        "2:GG": {
+          "raw_verdict": "PASS",
+          "reason": null,
+          "status": "PASS"
+        },
+        "2:GR": {
+          "raw_verdict": "PASS",
+          "reason": null,
+          "status": "PASS"
+        },
+        "2:RG": {
+          "raw_verdict": "PASS",
+          "reason": null,
+          "status": "PASS"
+        },
+        "2:RR": {
+          "raw_verdict": "PASS",
+          "reason": null,
+          "status": "PASS"
+        },
+        "2:RR-native": {
+          "raw_verdict": "PASS",
+          "reason": null,
+          "status": "PASS"
+        }
+      },
+      "elapsed_ms": 70711,
+      "exit": 0,
+      "log": "archive-pause.log",
+      "report": "archive-pause.json",
+      "script_sha256": "11ddf3ac6269bad24525383bffd4f015788456f4dbfe991f78204b3f79e52388",
+      "status": "PASS"
+    },
+    "archive-portable": {
+      "cases": {
+        "1": {
+          "status": "PASS"
+        },
+        "2": {
+          "status": "PASS"
+        }
+      },
+      "elapsed_ms": 19327,
+      "exit": 0,
+      "log": "archive-portable.log",
+      "report": "archive-portable.json",
+      "script_sha256": "8d3778cc6b4bee0f5d0319d91ce49c58b729a2c6b1c75a6d8da9d58381d5073a",
+      "status": "PASS"
+    },
+    "archive-replay": {
+      "reason": "not selected",
+      "status": "SKIPPED"
+    },
+    "archive-start-time": {
+      "reason": "not selected",
+      "status": "SKIPPED"
+    },
+    "backoff": {
+      "cases": {
+        "1:config": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "1:independent": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "1:max_deliver": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "1:paced_tail": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "1:progress_and_nak": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "1:restart": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "2:config": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "2:independent": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "2:max_deliver": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "2:paced_tail": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "2:progress_and_nak": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "2:restart": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        }
+      },
+      "elapsed_ms": 73302,
+      "exit": 0,
+      "log": "backoff.log",
+      "report": "backoff.json",
+      "script_sha256": "5e0421956d114066e68574c15a614f9f1aee92092a8c5916acf3092f36f1d002",
+      "status": "PASS"
+    },
+    "baseline": {
+      "cases": {
+        "accounts.isolation": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "accounts.service_import": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "accounts.stream_import": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "auth.permissions": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "auth.required": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "auth.token": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "auth.user_pass": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "cli.config_check": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "cli.config_unknown_key": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "cli.help_options": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "cli.pid_file": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "cli.ports_file": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "cli.reloadable": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "cli.restart_required": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "cli.version": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "config.include": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "config.precedence": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "config.reload_sighup": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "config.subject_mapping": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "core.binary_and_empty": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "core.connect_null_options": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "core.echo_off": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "core.fragmented": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "core.greeting": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "core.header_downgrade": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "core.header_passthrough": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "core.inline_ping": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "core.no_responders": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "core.queues": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "core.request_reply": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "core.unsubscribe_total": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "core.verbose": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "core.wildcard_overlap": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "interop.reads_go_durable": {
+          "raw_verdict": "CANDIDATE_ERROR",
+          "reason": "no direct Go-to-Rust durable raw-store handoff",
+          "status": "EXPECTED_GAP"
+        },
+        "interop.reads_go_store": {
+          "raw_verdict": "CANDIDATE_ERROR",
+          "reason": "ordinary Rust startup cannot read raw Go FileStore",
+          "status": "EXPECTED_GAP"
+        },
+        "interop.writes_go_durable": {
+          "raw_verdict": "CANDIDATE_ERROR",
+          "reason": "no direct Rust-to-Go durable raw-store handoff",
+          "status": "EXPECTED_GAP"
+        },
+        "interop.writes_go_store": {
+          "raw_verdict": "CANDIDATE_ERROR",
+          "reason": "ordinary Go startup cannot read the Rust snapshot store",
+          "status": "EXPECTED_GAP"
+        },
+        "js.account_info": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "js.delete_purge": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "js.duplicate_ids": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "js.durable_lifecycle": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "js.expected_sequence": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "js.max_msgs": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "js.negative_ack": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "js.publish_read": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "js.pull_ack": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "js.pull_empty": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "js.pull_filter": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "js.push_ack": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "js.stream_lifecycle": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "js.subject_limits": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "js.subject_overlap": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "mixed.gateway_dialer": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "mixed.gateway_listener": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "mixed.leaf_dialer": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "mixed.leaf_listener": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "mixed.route_dialer": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "mixed.route_listener": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "monitor.accountz": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "monitor.accstatz": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "monitor.connz": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "monitor.gatewayz": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "monitor.healthz": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "monitor.jsz": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "monitor.leafz": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "monitor.routez": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "monitor.subsz": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "monitor.varz": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "mqtt.bridge_qos0": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "mqtt.bridge_qos1": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "mqtt.bridge_qos2": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "mqtt.retained": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "mqtt.subscribe": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "replicas.failover": {
+          "raw_verdict": "CANDIDATE_ERROR",
+          "reason": "regular Rust broker has no standard replicated JetStream failover",
+          "status": "EXPECTED_GAP"
+        },
+        "storage.durable_restart": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "storage.self_restart": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "topology.gateway": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "topology.leaf": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "topology.route": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "transport.tls_after_info": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "transport.tls_first": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "transport.websocket": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "transport.websocket_tls": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        }
+      },
+      "elapsed_ms": 15005,
+      "exit": 1,
+      "log": "baseline.log",
+      "report": "baseline.json",
+      "script_sha256": "e80a215c556e666aa2ee4e8dc56b28feb8112a7cd775d3a5ec687bfeac154070",
+      "status": "EXPECTED_GAP"
+    },
+    "cargo-workspace": {
+      "elapsed_ms": 24277,
+      "exit": 101,
+      "log": "cargo-workspace.log",
+      "status": "FAIL",
+      "test_result_lines": [
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "test result: FAILED. 34 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 10 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s",
+        "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+        "test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s"
+      ]
+    },
+    "direct-multilast": {
+      "reason": "not selected",
+      "status": "SKIPPED"
+    },
+    "direct-sequence": {
+      "reason": "not selected",
+      "status": "SKIPPED"
+    },
+    "direct-timestamp": {
+      "reason": "not selected",
+      "status": "SKIPPED"
+    },
+    "extended": {
+      "cases": {
+        "consume.ack_out_of_order": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "consume.batch_ack_all": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "consume.deliver_new": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "consume.expires_empty": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "consume.headers_only": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "consume.interest": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "consume.last_per_subject": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "consume.multi_filter": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "consume.redelivery_deadline": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "consume.work_queue": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "consume.work_queue_overlap": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "extended_monitor.closed_connection": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "extended_monitor.filtered_connections": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "extended_monitor.http_base_path": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "extended_monitor.jetstream_totals": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "extended_monitor.subscriptions_alias": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "identity.advertised_id": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "identity.user_info": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "recover.file_duplicate": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "recover.memory_is_volatile": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "recover.non_contiguous": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "recover.pending_redelivery": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "routed.advertise_dialer": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "routed.advertise_listener": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "routed.advertise_native": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "routed.defaults_dialer": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "routed.defaults_listener": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "routed.defaults_native": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "routed.queue_dialer": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "routed.queue_listener": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "routed.queue_native": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "routed.reconnect_dialer": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "routed.reconnect_listener": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "routed.reconnect_native": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "routed.request_dialer": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "routed.request_listener": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "routed.request_native": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "stream.age_expiration": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "stream.direct_get": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "stream.discard_new": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "stream.expected_stream": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "stream.expected_subject": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "stream.max_size": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "stream.mirror": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "stream.per_subject_state": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "stream.purge_subject_keep": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "stream.rollup_per_subject": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "stream.start_sequence": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "stream.subject_transform": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "system.id_healthz": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "system.ping_connz": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "system.ping_healthz": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "system.ping_statsz": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        },
+        "system.ping_varz": {
+          "raw_verdict": "MATCH",
+          "reason": null,
+          "status": "PASS"
+        }
+      },
+      "elapsed_ms": 15019,
+      "exit": 0,
+      "log": "extended.log",
+      "report": "extended.json",
+      "script_sha256": "fc7694a5a86f66c5ca4396b190acd20575f8091f2339192852a04fa983c4be99",
+      "status": "PASS"
+    },
+    "go-store-refusal": {
+      "elapsed_ms": 315,
+      "exit": 0,
+      "log": "go-store-refusal.log",
+      "scope": "refusal only; not raw store interoperability",
+      "script_sha256": "86d91dad19194339455023b8f64ea7283b72d67baceaad82b43057761e55b9ee",
+      "status": "PASS"
+    },
+    "last-per-subject": {
+      "reason": "not selected",
+      "status": "SKIPPED"
+    },
+    "pause": {
+      "reason": "not selected",
+      "status": "SKIPPED"
+    },
+    "pull-byte-client": {
+      "reason": "not selected",
+      "status": "SKIPPED"
+    },
+    "pull-byte-wire": {
+      "reason": "not selected",
+      "status": "SKIPPED"
+    },
+    "pull-caps": {
+      "reason": "not selected",
+      "status": "SKIPPED"
+    },
+    "repeat-direct-time": {
+      "reason": "not selected",
+      "status": "SKIPPED"
+    },
+    "repeat-replay-precision": {
+      "reason": "not selected",
+      "status": "SKIPPED"
+    },
+    "replay-original": {
+      "reason": "not selected",
+      "status": "SKIPPED"
+    },
+    "replay-precision": {
+      "reason": "not selected",
+      "status": "SKIPPED"
+    },
+    "runner-policy": {
+      "elapsed_ms": 617,
+      "exit": 0,
+      "log": "runner-policy.log",
+      "script_sha256": "2d80dae619037fd7a007aec926a1af65ec8763cd2dfa5dacd6c40839d319fded",
+      "status": "PASS"
+    },
+    "start-time": {
+      "reason": "not selected",
+      "status": "SKIPPED"
+    },
+    "wire-cli": {
+      "cases": {
+        "cli.config_check": {
+          "elapsed_ms": 8,
+          "observed": {
+            "digest": [
+              "sha256:6fba72e671a48a284990ac1c6a428fa5cd1c901ac633e9fc9adb1210347b854a"
+            ],
+            "exit": 0,
+            "path": true
+          },
+          "status": "PASS"
+        },
+        "cli.version": {
+          "elapsed_ms": 31,
+          "observed": [
+            [
+              0,
+              true,
+              false,
+              true
+            ],
+            [
+              0,
+              true,
+              false,
+              true
+            ]
+          ],
+          "status": "PASS"
+        }
+      },
+      "elapsed_ms": 265,
+      "exit": 0,
+      "log": "wire-cli.log",
+      "report": "wire-cli.json",
+      "status": "PASS"
+    },
+    "wire-core": {
+      "cases": {
+        "core.binary_and_empty": {
+          "elapsed_ms": 22,
+          "observed": [
+            [
+              "bytes",
+              "11",
+              "r",
+              {
+                "b64": ""
+              },
+              {
+                "b64": "AP9PSw0KUElORw0KDQo="
+              }
+            ],
+            [
+              "bytes",
+              "11",
+              "",
+              {
+                "b64": ""
+              },
+              {
+                "b64": ""
+              }
+            ]
+          ],
+          "status": "PASS"
+        },
+        "core.connect_null_options": {
+          "elapsed_ms": 20,
+          "observed": {
+            "b64": "UE9ORw=="
+          },
+          "status": "PASS"
+        },
+        "core.fragmented": {
+          "elapsed_ms": 64,
+          "observed": [
+            [
+              "m.1",
+              "C",
+              "",
+              {
+                "b64": ""
+              },
+              {
+                "b64": "YWIAY2Q="
+              }
+            ]
+          ],
+          "status": "PASS"
+        },
+        "core.greeting": {
+          "elapsed_ms": 26,
+          "observed": {
+            "headers": true,
+            "max_payload": 1048576,
+            "proto": 1
+          },
+          "status": "PASS"
+        },
+        "core.header_downgrade": {
+          "elapsed_ms": 27,
+          "observed": [
+            "h",
+            "plain",
+            "r",
+            {
+              "b64": ""
+            },
+            {
+              "b64": "aGVsbG8="
+            }
+          ],
+          "status": "PASS"
+        },
+        "core.request_reply": {
+          "elapsed_ms": 22,
+          "observed": [
+            "r.a",
+            "1",
+            "",
+            {
+              "b64": ""
+            },
+            {
+              "b64": "eWVz"
+            }
+          ],
+          "status": "PASS"
+        },
+        "core.unsubscribe_total": {
+          "elapsed_ms": 33,
+          "observed": [
+            [
+              "f",
+              "aa",
+              "",
+              {
+                "b64": ""
+              },
+              {
+                "b64": "MQ=="
+              }
+            ]
+          ],
+          "status": "PASS"
+        },
+        "core.wildcard_overlap": {
+          "elapsed_ms": 22,
+          "observed": [
+            [
+              "a",
+              "all",
+              "",
+              {
+                "b64": ""
+              },
+              {
+                "b64": ""
+              }
+            ],
+            [
+              "a.b",
+              "all",
+              "",
+              {
+                "b64": ""
+              },
+              {
+                "b64": ""
+              }
+            ],
+            [
+              "a.b",
+              "many",
+              "",
+              {
+                "b64": ""
+              },
+              {
+                "b64": ""
+              }
+            ],
+            [
+              "a.b",
+              "one",
+              "",
+              {
+                "b64": ""
+              },
+              {
+                "b64": ""
+              }
+            ],
+            [
+              "a.b.c",
+              "all",
+              "",
+              {
+                "b64": ""
+              },
+              {
+                "b64": ""
+              }
+            ],
+            [
+              "a.b.c",
+              "many",
+              "",
+              {
+                "b64": ""
+              },
+              {
+                "b64": ""
+              }
+            ],
+            [
+              "b.a",
+              "all",
+              "",
+              {
+                "b64": ""
+              },
+              {
+                "b64": ""
+              }
+            ]
+          ],
+          "status": "PASS"
+        }
+      },
+      "elapsed_ms": 518,
+      "exit": 0,
+      "log": "wire-core.log",
+      "report": "wire-core.json",
+      "status": "PASS"
+    },
+    "wire-harness-policy": {
+      "elapsed_ms": 666,
+      "exit": 0,
+      "log": "wire-harness-policy.log",
+      "script_sha256": "9fa1b5492f0547c202cf7a2a7ca738b609c2d5684dbd5e451ea3b2b3f7500575",
+      "status": "PASS"
+    },
+    "wire-jetstream": {
+      "cases": {
+        "js.publish_read": {
+          "elapsed_ms": 26,
+          "observed": [
+            {
+              "seq": 1,
+              "stream": "CASE"
+            },
+            {
+              "seq": 2,
+              "stream": "CASE"
+            },
+            [
+              1,
+              "events.a",
+              {
+                "b64": "AP8NCg=="
+              },
+              {
+                "b64": "TkFUUy8xLjANClgtUGFyaXR5OiB0cnVlDQoNCg=="
+              }
+            ],
+            [
+              2,
+              "events.b",
+              {
+                "b64": ""
+              },
+              {
+                "b64": ""
+              }
+            ],
+            {
+              "code": 404,
+              "description": "no message found",
+              "err_code": 10037
+            }
+          ],
+          "status": "PASS"
+        },
+        "js.pull_ack": {
+          "elapsed_ms": 24,
+          "observed": [
+            {
+              "ack": [
+                1,
+                1,
+                1,
+                0
+              ],
+              "body": {
+                "b64": "cGF5bG9hZA=="
+              },
+              "header": {
+                "b64": ""
+              },
+              "subject": "events.a"
+            },
+            {
+              "ack_floor": {
+                "consumer_seq": 1,
+                "stream_seq": 1
+              },
+              "delivered": {
+                "consumer_seq": 1,
+                "stream_seq": 1
+              },
+              "num_ack_pending": 0,
+              "num_pending": 0
+            }
+          ],
+          "status": "PASS"
+        },
+        "storage.durable_restart": {
+          "elapsed_ms": 69,
+          "observed": [
+            {
+              "consumer_count": 1,
+              "first_seq": 1,
+              "last_seq": 2,
+              "messages": 2
+            },
+            [
+              1,
+              "events.a",
+              {
+                "b64": "b25l"
+              },
+              {
+                "b64": ""
+              }
+            ],
+            [
+              2,
+              "events.b",
+              {
+                "b64": "AP8NCnR3bw=="
+              },
+              {
+                "b64": ""
+              }
+            ],
+            {
+              "ack_floor": {
+                "consumer_seq": 1,
+                "stream_seq": 1
+              },
+              "delivered": {
+                "consumer_seq": 1,
+                "stream_seq": 1
+              },
+              "num_ack_pending": 0,
+              "num_pending": 1
+            },
+            {
+              "ack": [
+                1,
+                2,
+                2,
+                0
+              ],
+              "body": {
+                "b64": "AP8NCnR3bw=="
+              },
+              "header": {
+                "b64": ""
+              },
+              "subject": "events.b"
+            },
+            {
+              "ack_floor": {
+                "consumer_seq": 2,
+                "stream_seq": 2
+              },
+              "delivered": {
+                "consumer_seq": 2,
+                "stream_seq": 2
+              },
+              "num_ack_pending": 0,
+              "num_pending": 0
+            },
+            {
+              "seq": 3,
+              "stream": "CASE"
+            }
+          ],
+          "status": "PASS"
+        },
+        "storage.self_restart": {
+          "elapsed_ms": 52,
+          "observed": [
+            {
+              "consumer_count": 0,
+              "first_seq": 1,
+              "last_seq": 2,
+              "messages": 2
+            },
+            [
+              1,
+              "events.a",
+              {
+                "b64": "b25l"
+              },
+              {
+                "b64": ""
+              }
+            ],
+            [
+              2,
+              "events.b",
+              {
+                "b64": "AP8NCnR3bw=="
+              },
+              {
+                "b64": ""
+              }
+            ],
+            {
+              "seq": 3,
+              "stream": "CASE"
+            }
+          ],
+          "status": "PASS"
+        }
+      },
+      "elapsed_ms": 468,
+      "exit": 0,
+      "log": "wire-jetstream.log",
+      "report": "wire-jetstream.json",
+      "status": "PASS"
+    },
+    "write-deadline": {
+      "reason": "not selected",
+      "status": "SKIPPED"
+    }
+  },
+  "counts": {
+    "EXPECTED_GAP": 1,
+    "FAIL": 1,
+    "PASS": 12,
+    "SKIPPED": 19
+  },
+  "exit": 1,
+  "external": {
+    "anneal-mac": {
+      "input": "not supplied",
+      "reason": "No proof is run by this entrypoint. Strict formal verification is a separate contained Mac mini guest run on exact source, toolchain, theorem and mutation.",
+      "status": "UNSUPPORTED"
+    },
+    "mixed-go-raft": {
+      "input": "not supplied",
+      "reason": "Detached Go protocol experiment, distinct from mixed Core NATS routes and from stock restarted JetStream failover.",
+      "status": "UNSUPPORTED"
+    },
+    "openraft": {
+      "input": "not supplied",
+      "reason": "Independent native replication/storage proof-of-concept, not regular Rust server or drop-in Go Raft compatibility.",
+      "status": "UNSUPPORTED"
+    },
+    "raw-filestore-lab": {
+      "input": "not supplied",
+      "reason": "Detached read/write fixtures on stopped synthetic Go raw stores only; ordinary server raw reopen is unsupported, not implied by public archive transfer.",
+      "status": "UNSUPPORTED"
+    }
+  },
+  "nats_py": "2.17.0",
+  "oracle": {
+    "commit": "0045630c9d65e23d6173642b071d4c5d78d0de87",
+    "sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+    "tag_object": "13a6ce7eca8cbbe13beb27d85e6c63ba3cbed3af",
+    "version": "nats-server: v2.15.4"
+  },
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "runner_sha256": "5b540581c50ff15abcbf87a9ecb711240d0c2180b24e124fe973358197c8992b",
+  "schema": 1,
+  "source_commit": "f7103607619758eaeee9829dfd6957bb091ab7cd",
+  "status": "FAIL",
+  "tracked_dirty": false,
+  "tracks": [
+    "archive",
+    "clients",
+    "differential",
+    "quick"
+  ]
+}

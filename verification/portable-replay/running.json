@@ -1,0 +1,232 @@
+{
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "67ad5530b931fe2095bc879998a01a39d7c83152c163405d52c53cbd29b2b73c",
+  "tools": {
+    "fixture_sha256": "50d1d2449adc38a8e404fb8ac113c911ea3df0a40b49308640885b3effb80775",
+    "helper_sha256": "b1ab8e186b7351f86e82e8adf85ed21459bc1aa463b70b2c8c750198d841edc8",
+    "replay_sha256": "dec8f805b8ad6b26e7574f84eb17ddd108ba9f84b6690e9eb5f26de81acde5c3",
+    "nats_py": "2.17.0"
+  },
+  "rows": [
+    {
+      "round": 1,
+      "topology": "GG",
+      "observed": {
+        "archive": "go-framed",
+        "terminal_restore_ack": true,
+        "sigkill_after_ack": false,
+        "chunks": 7,
+        "delivered_before_restore": 2,
+        "retained_ack_floor": 1,
+        "retained_ack_pending": 1,
+        "restored_first_unread": [
+          3,
+          4
+        ],
+        "source_live_record_became_archived_history": true,
+        "no_wait_before_tail": 404,
+        "immediate_live": [
+          5,
+          6
+        ],
+        "timing": {
+          "restored": {
+            "actual_ms": [
+              0,
+              671
+            ],
+            "source_ms": [
+              670
+            ]
+          },
+          "live": {
+            "actual_ms": [
+              1,
+              0
+            ],
+            "source_ms": [
+              331
+            ]
+          }
+        }
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 1,
+      "topology": "GR",
+      "observed": {
+        "archive": "go-framed",
+        "terminal_restore_ack": true,
+        "sigkill_after_ack": false,
+        "chunks": 7,
+        "delivered_before_restore": 2,
+        "retained_ack_floor": 1,
+        "retained_ack_pending": 1,
+        "restored_first_unread": [
+          3,
+          4
+        ],
+        "source_live_record_became_archived_history": true,
+        "no_wait_before_tail": 404,
+        "immediate_live": [
+          5,
+          6
+        ],
+        "timing": {
+          "restored": {
+            "actual_ms": [
+              1,
+              673
+            ],
+            "source_ms": [
+              670
+            ]
+          },
+          "live": {
+            "actual_ms": [
+              1,
+              0
+            ],
+            "source_ms": [
+              332
+            ]
+          }
+        }
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 1,
+      "topology": "RG",
+      "observed": {
+        "archive": "go-framed",
+        "terminal_restore_ack": true,
+        "sigkill_after_ack": false,
+        "chunks": 7,
+        "delivered_before_restore": 2,
+        "retained_ack_floor": 1,
+        "retained_ack_pending": 1,
+        "restored_first_unread": [
+          3,
+          4
+        ],
+        "source_live_record_became_archived_history": true,
+        "no_wait_before_tail": 404,
+        "immediate_live": [
+          5,
+          6
+        ],
+        "timing": {
+          "restored": {
+            "actual_ms": [
+              0,
+              716
+            ],
+            "source_ms": [
+              671
+            ]
+          },
+          "live": {
+            "actual_ms": [
+              1,
+              0
+            ],
+            "source_ms": [
+              336
+            ]
+          }
+        }
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 1,
+      "topology": "RR",
+      "observed": {
+        "archive": "go-framed",
+        "terminal_restore_ack": true,
+        "sigkill_after_ack": false,
+        "chunks": 7,
+        "delivered_before_restore": 2,
+        "retained_ack_floor": 1,
+        "retained_ack_pending": 1,
+        "restored_first_unread": [
+          3,
+          4
+        ],
+        "source_live_record_became_archived_history": true,
+        "no_wait_before_tail": 404,
+        "immediate_live": [
+          5,
+          6
+        ],
+        "timing": {
+          "restored": {
+            "actual_ms": [
+              1,
+              672
+            ],
+            "source_ms": [
+              671
+            ]
+          },
+          "live": {
+            "actual_ms": [
+              1,
+              0
+            ],
+            "source_ms": [
+              332
+            ]
+          }
+        }
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 1,
+      "topology": "RR-native",
+      "observed": {
+        "archive": "native-v1",
+        "terminal_restore_ack": true,
+        "sigkill_after_ack": false,
+        "chunks": 10,
+        "delivered_before_restore": 2,
+        "retained_ack_floor": 1,
+        "retained_ack_pending": 1,
+        "restored_first_unread": [
+          3,
+          4
+        ],
+        "source_live_record_became_archived_history": true,
+        "no_wait_before_tail": 404,
+        "immediate_live": [
+          5,
+          6
+        ],
+        "timing": {
+          "restored": {
+            "actual_ms": [
+              1,
+              673
+            ],
+            "source_ms": [
+              671
+            ]
+          },
+          "live": {
+            "actual_ms": [
+              1,
+              0
+            ],
+            "source_ms": [
+              332
+            ]
+          }
+        }
+      },
+      "status": "PASS"
+    }
+  ]
+}

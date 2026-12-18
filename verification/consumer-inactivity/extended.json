@@ -1,0 +1,1764 @@
+{
+  "schema": 2,
+  "harness_sha256": "827a7047c9f27175da2df1724050dd1d4f172afc01f3f1b3575dd92860ad4e0a",
+  "tag_object": "13a6ce7eca8cbbe13beb27d85e6c63ba3cbed3af",
+  "reference": "v2.15.4",
+  "commit": "0045630c9d65e23d6173642b071d4c5d78d0de87",
+  "oracle_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "2bf29080bcbe1e3d9085c69d6f3ada02f8adf008864587df03a25f8588adb61f",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "mode": "differential",
+  "cases": {
+    "identity.advertised_id": {
+      "reference": {
+        "observed": [
+          true,
+          "127.0.0.1",
+          5
+        ],
+        "elapsed_ms": 38
+      },
+      "candidate": {
+        "observed": [
+          true,
+          "127.0.0.1",
+          5
+        ],
+        "elapsed_ms": 40
+      },
+      "verdict": "MATCH"
+    },
+    "identity.user_info": {
+      "reference": {
+        "observed": {
+          "account": "DEMO",
+          "user": "guest"
+        },
+        "elapsed_ms": 26
+      },
+      "candidate": {
+        "observed": {
+          "account": "DEMO",
+          "user": "guest"
+        },
+        "elapsed_ms": 35
+      },
+      "verdict": "MATCH"
+    },
+    "system.ping_varz": {
+      "reference": {
+        "observed": {
+          "auth_required": true,
+          "max_payload": 1048576,
+          "server_name": "reporting"
+        },
+        "elapsed_ms": 30
+      },
+      "candidate": {
+        "observed": {
+          "auth_required": true,
+          "max_payload": 1048576,
+          "server_name": "reporting"
+        },
+        "elapsed_ms": 68
+      },
+      "verdict": "MATCH"
+    },
+    "system.ping_healthz": {
+      "reference": {
+        "observed": {
+          "status": "ok",
+          "status_code": 200
+        },
+        "elapsed_ms": 37
+      },
+      "candidate": {
+        "observed": {
+          "status": "ok",
+          "status_code": 200
+        },
+        "elapsed_ms": 70
+      },
+      "verdict": "MATCH"
+    },
+    "system.ping_connz": {
+      "reference": {
+        "observed": {
+          "ip": "127.0.0.1",
+          "kind": "Client",
+          "name": "parity-client",
+          "type": "nats"
+        },
+        "elapsed_ms": 58
+      },
+      "candidate": {
+        "observed": {
+          "ip": "127.0.0.1",
+          "kind": "Client",
+          "name": "parity-client",
+          "type": "nats"
+        },
+        "elapsed_ms": 48
+      },
+      "verdict": "MATCH"
+    },
+    "system.ping_statsz": {
+      "reference": {
+        "observed": {
+          "active_accounts": 1,
+          "active_servers": 1,
+          "connections": 1
+        },
+        "elapsed_ms": 42
+      },
+      "candidate": {
+        "observed": {
+          "active_accounts": 1,
+          "active_servers": 1,
+          "connections": 1
+        },
+        "elapsed_ms": 113
+      },
+      "verdict": "MATCH"
+    },
+    "system.id_healthz": {
+      "reference": {
+        "observed": {
+          "status": "ok",
+          "status_code": 200
+        },
+        "elapsed_ms": 93
+      },
+      "candidate": {
+        "observed": {
+          "status": "ok",
+          "status_code": 200
+        },
+        "elapsed_ms": 133
+      },
+      "verdict": "MATCH"
+    },
+    "extended_monitor.filtered_connections": {
+      "reference": {
+        "observed": [
+          {
+            "name": "left",
+            "subscriptions_list": [
+              "one"
+            ]
+          },
+          {
+            "name": "right",
+            "subscriptions_list": [
+              "two"
+            ]
+          }
+        ],
+        "elapsed_ms": 58
+      },
+      "candidate": {
+        "observed": [
+          {
+            "name": "left",
+            "subscriptions_list": [
+              "one"
+            ]
+          },
+          {
+            "name": "right",
+            "subscriptions_list": [
+              "two"
+            ]
+          }
+        ],
+        "elapsed_ms": 42
+      },
+      "verdict": "MATCH"
+    },
+    "extended_monitor.closed_connection": {
+      "reference": {
+        "observed": {
+          "name": "closed",
+          "reason": "Client Closed"
+        },
+        "elapsed_ms": 44
+      },
+      "candidate": {
+        "observed": {
+          "name": "closed",
+          "reason": "Client Closed"
+        },
+        "elapsed_ms": 33
+      },
+      "verdict": "MATCH"
+    },
+    "extended_monitor.http_base_path": {
+      "reference": {
+        "observed": {
+          "status": "ok"
+        },
+        "elapsed_ms": 34
+      },
+      "candidate": {
+        "observed": {
+          "status": "ok"
+        },
+        "elapsed_ms": 40
+      },
+      "verdict": "MATCH"
+    },
+    "extended_monitor.jetstream_totals": {
+      "reference": {
+        "observed": [
+          {
+            "consumers": 1,
+            "messages": 1,
+            "streams": 1
+          },
+          "CASE",
+          "C"
+        ],
+        "elapsed_ms": 31
+      },
+      "candidate": {
+        "observed": [
+          {
+            "consumers": 1,
+            "messages": 1,
+            "streams": 1
+          },
+          "CASE",
+          "C"
+        ],
+        "elapsed_ms": 33
+      },
+      "verdict": "MATCH"
+    },
+    "extended_monitor.subscriptions_alias": {
+      "reference": {
+        "observed": [
+          [
+            "demo.*",
+            "aa",
+            ""
+          ],
+          [
+            "q",
+            "bb",
+            "workers"
+          ]
+        ],
+        "elapsed_ms": 22
+      },
+      "candidate": {
+        "observed": [
+          [
+            "demo.*",
+            "aa",
+            ""
+          ],
+          [
+            "q",
+            "bb",
+            "workers"
+          ]
+        ],
+        "elapsed_ms": 25
+      },
+      "verdict": "MATCH"
+    },
+    "stream.start_sequence": {
+      "reference": {
+        "observed": [
+          {
+            "consumer_count": 0,
+            "first_seq": 7,
+            "last_seq": 6,
+            "messages": 0
+          },
+          {
+            "seq": 7,
+            "stream": "CASE"
+          }
+        ],
+        "elapsed_ms": 21
+      },
+      "candidate": {
+        "observed": [
+          {
+            "consumer_count": 0,
+            "first_seq": 7,
+            "last_seq": 6,
+            "messages": 0
+          },
+          {
+            "seq": 7,
+            "stream": "CASE"
+          }
+        ],
+        "elapsed_ms": 44
+      },
+      "verdict": "MATCH"
+    },
+    "stream.discard_new": {
+      "reference": {
+        "observed": [
+          {
+            "code": 503,
+            "description": "maximum messages exceeded",
+            "err_code": 10077
+          },
+          [
+            1,
+            "events.a",
+            {
+              "b64": "cGF5bG9hZA=="
+            },
+            {
+              "b64": ""
+            }
+          ]
+        ],
+        "elapsed_ms": 22
+      },
+      "candidate": {
+        "observed": [
+          {
+            "code": 503,
+            "description": "maximum messages exceeded",
+            "err_code": 10077
+          },
+          [
+            1,
+            "events.a",
+            {
+              "b64": "cGF5bG9hZA=="
+            },
+            {
+              "b64": ""
+            }
+          ]
+        ],
+        "elapsed_ms": 34
+      },
+      "verdict": "MATCH"
+    },
+    "stream.max_size": {
+      "reference": {
+        "observed": {
+          "code": 400,
+          "description": "message size exceeds maximum allowed",
+          "err_code": 10054
+        },
+        "elapsed_ms": 23
+      },
+      "candidate": {
+        "observed": {
+          "code": 400,
+          "description": "message size exceeds maximum allowed",
+          "err_code": 10054
+        },
+        "elapsed_ms": 26
+      },
+      "verdict": "MATCH"
+    },
+    "stream.expected_stream": {
+      "reference": {
+        "observed": [
+          {
+            "code": 400,
+            "description": "expected stream does not match",
+            "err_code": 10060
+          },
+          {
+            "seq": 1,
+            "stream": "CASE"
+          }
+        ],
+        "elapsed_ms": 24
+      },
+      "candidate": {
+        "observed": [
+          {
+            "code": 400,
+            "description": "expected stream does not match",
+            "err_code": 10060
+          },
+          {
+            "seq": 1,
+            "stream": "CASE"
+          }
+        ],
+        "elapsed_ms": 34
+      },
+      "verdict": "MATCH"
+    },
+    "stream.expected_subject": {
+      "reference": {
+        "observed": [
+          {
+            "code": 400,
+            "description": "wrong last sequence: 1",
+            "err_code": 10071
+          },
+          {
+            "seq": 3,
+            "stream": "CASE"
+          }
+        ],
+        "elapsed_ms": 27
+      },
+      "candidate": {
+        "observed": [
+          {
+            "code": 400,
+            "description": "wrong last sequence: 1",
+            "err_code": 10071
+          },
+          {
+            "seq": 3,
+            "stream": "CASE"
+          }
+        ],
+        "elapsed_ms": 43
+      },
+      "verdict": "MATCH"
+    },
+    "stream.rollup_per_subject": {
+      "reference": {
+        "observed": [
+          {
+            "consumer_count": 0,
+            "first_seq": 2,
+            "last_seq": 3,
+            "messages": 2
+          },
+          [
+            2,
+            "events.b",
+            {
+              "b64": "a2VlcA=="
+            },
+            {
+              "b64": ""
+            }
+          ]
+        ],
+        "elapsed_ms": 38
+      },
+      "candidate": {
+        "observed": [
+          {
+            "consumer_count": 0,
+            "first_seq": 2,
+            "last_seq": 3,
+            "messages": 2
+          },
+          [
+            2,
+            "events.b",
+            {
+              "b64": "a2VlcA=="
+            },
+            {
+              "b64": ""
+            }
+          ]
+        ],
+        "elapsed_ms": 30
+      },
+      "verdict": "MATCH"
+    },
+    "stream.purge_subject_keep": {
+      "reference": {
+        "observed": [
+          {
+            "consumer_count": 0,
+            "first_seq": 2,
+            "last_seq": 5,
+            "messages": 3
+          },
+          [
+            2,
+            "events.b",
+            {
+              "b64": "Ag=="
+            },
+            {
+              "b64": ""
+            }
+          ],
+          [
+            5,
+            "events.a",
+            {
+              "b64": "BQ=="
+            },
+            {
+              "b64": ""
+            }
+          ]
+        ],
+        "elapsed_ms": 29
+      },
+      "candidate": {
+        "observed": [
+          {
+            "consumer_count": 0,
+            "first_seq": 2,
+            "last_seq": 5,
+            "messages": 3
+          },
+          [
+            2,
+            "events.b",
+            {
+              "b64": "Ag=="
+            },
+            {
+              "b64": ""
+            }
+          ],
+          [
+            5,
+            "events.a",
+            {
+              "b64": "BQ=="
+            },
+            {
+              "b64": ""
+            }
+          ]
+        ],
+        "elapsed_ms": 110
+      },
+      "verdict": "MATCH"
+    },
+    "stream.direct_get": {
+      "reference": {
+        "observed": [
+          {
+            "Nats-Sequence": "1",
+            "Nats-Stream": "CASE",
+            "Nats-Subject": "events.a"
+          },
+          {
+            "Nats-Sequence": "2",
+            "Nats-Stream": "CASE",
+            "Nats-Subject": "events.a"
+          }
+        ],
+        "elapsed_ms": 41
+      },
+      "candidate": {
+        "observed": [
+          {
+            "Nats-Sequence": "1",
+            "Nats-Stream": "CASE",
+            "Nats-Subject": "events.a"
+          },
+          {
+            "Nats-Sequence": "2",
+            "Nats-Stream": "CASE",
+            "Nats-Subject": "events.a"
+          }
+        ],
+        "elapsed_ms": 23
+      },
+      "verdict": "MATCH"
+    },
+    "stream.per_subject_state": {
+      "reference": {
+        "observed": {
+          "events.a": 2,
+          "events.b": 1
+        },
+        "elapsed_ms": 20
+      },
+      "candidate": {
+        "observed": {
+          "events.a": 2,
+          "events.b": 1
+        },
+        "elapsed_ms": 37
+      },
+      "verdict": "MATCH"
+    },
+    "stream.mirror": {
+      "reference": {
+        "observed": [
+          "events.a",
+          {
+            "b64": "bmV3"
+          }
+        ],
+        "elapsed_ms": 228
+      },
+      "candidate": {
+        "observed": [
+          "events.a",
+          {
+            "b64": "bmV3"
+          }
+        ],
+        "elapsed_ms": 50
+      },
+      "verdict": "MATCH"
+    },
+    "stream.subject_transform": {
+      "reference": {
+        "observed": [
+          1,
+          "archive.a",
+          {
+            "b64": "cGF5bG9hZA=="
+          },
+          {
+            "b64": ""
+          }
+        ],
+        "elapsed_ms": 25
+      },
+      "candidate": {
+        "observed": [
+          1,
+          "archive.a",
+          {
+            "b64": "cGF5bG9hZA=="
+          },
+          {
+            "b64": ""
+          }
+        ],
+        "elapsed_ms": 24
+      },
+      "verdict": "MATCH"
+    },
+    "stream.age_expiration": {
+      "reference": {
+        "observed": [
+          {
+            "consumer_count": 0,
+            "first_seq": 2,
+            "last_seq": 1,
+            "messages": 0
+          },
+          {
+            "seq": 2,
+            "stream": "CASE"
+          }
+        ],
+        "elapsed_ms": 336
+      },
+      "candidate": {
+        "observed": [
+          {
+            "consumer_count": 0,
+            "first_seq": 2,
+            "last_seq": 1,
+            "messages": 0
+          },
+          {
+            "seq": 2,
+            "stream": "CASE"
+          }
+        ],
+        "elapsed_ms": 359
+      },
+      "verdict": "MATCH"
+    },
+    "consume.headers_only": {
+      "reference": {
+        "observed": {
+          "ack": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "body": {
+            "b64": ""
+          },
+          "header": {
+            "b64": "TkFUUy8xLjANCk5hdHMtTXNnLVNpemU6IDcNCg0K"
+          },
+          "subject": "events.a"
+        },
+        "elapsed_ms": 28
+      },
+      "candidate": {
+        "observed": {
+          "ack": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "body": {
+            "b64": ""
+          },
+          "header": {
+            "b64": "TkFUUy8xLjANCk5hdHMtTXNnLVNpemU6IDcNCg0K"
+          },
+          "subject": "events.a"
+        },
+        "elapsed_ms": 29
+      },
+      "verdict": "MATCH"
+    },
+    "consume.interest": {
+      "reference": {
+        "observed": [
+          {
+            "consumer_count": 0,
+            "first_seq": 2,
+            "last_seq": 1,
+            "messages": 0
+          },
+          {
+            "consumer_count": 1,
+            "first_seq": 2,
+            "last_seq": 2,
+            "messages": 1
+          },
+          {
+            "consumer_count": 1,
+            "first_seq": 3,
+            "last_seq": 2,
+            "messages": 0
+          }
+        ],
+        "elapsed_ms": 46
+      },
+      "candidate": {
+        "observed": [
+          {
+            "consumer_count": 0,
+            "first_seq": 2,
+            "last_seq": 1,
+            "messages": 0
+          },
+          {
+            "consumer_count": 1,
+            "first_seq": 2,
+            "last_seq": 2,
+            "messages": 1
+          },
+          {
+            "consumer_count": 1,
+            "first_seq": 3,
+            "last_seq": 2,
+            "messages": 0
+          }
+        ],
+        "elapsed_ms": 76
+      },
+      "verdict": "MATCH"
+    },
+    "consume.work_queue": {
+      "reference": {
+        "observed": {
+          "consumer_count": 1,
+          "first_seq": 2,
+          "last_seq": 1,
+          "messages": 0
+        },
+        "elapsed_ms": 25
+      },
+      "candidate": {
+        "observed": {
+          "consumer_count": 1,
+          "first_seq": 2,
+          "last_seq": 1,
+          "messages": 0
+        },
+        "elapsed_ms": 27
+      },
+      "verdict": "MATCH"
+    },
+    "consume.work_queue_overlap": {
+      "reference": {
+        "observed": {
+          "code": 400,
+          "description": "multiple non-filtered consumers not allowed on workqueue stream",
+          "err_code": 10099
+        },
+        "elapsed_ms": 20
+      },
+      "candidate": {
+        "observed": {
+          "code": 400,
+          "description": "multiple non-filtered consumers not allowed on workqueue stream",
+          "err_code": 10099
+        },
+        "elapsed_ms": 30
+      },
+      "verdict": "MATCH"
+    },
+    "consume.multi_filter": {
+      "reference": {
+        "observed": [
+          {
+            "ack": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "body": {
+              "b64": "YQ=="
+            },
+            "header": {
+              "b64": ""
+            },
+            "subject": "events.a"
+          },
+          {
+            "ack": [
+              1,
+              3,
+              2,
+              0
+            ],
+            "body": {
+              "b64": "Yw=="
+            },
+            "header": {
+              "b64": ""
+            },
+            "subject": "events.c"
+          }
+        ],
+        "elapsed_ms": 22
+      },
+      "candidate": {
+        "observed": [
+          {
+            "ack": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "body": {
+              "b64": "YQ=="
+            },
+            "header": {
+              "b64": ""
+            },
+            "subject": "events.a"
+          },
+          {
+            "ack": [
+              1,
+              3,
+              2,
+              0
+            ],
+            "body": {
+              "b64": "Yw=="
+            },
+            "header": {
+              "b64": ""
+            },
+            "subject": "events.c"
+          }
+        ],
+        "elapsed_ms": 24
+      },
+      "verdict": "MATCH"
+    },
+    "consume.last_per_subject": {
+      "reference": {
+        "observed": [
+          {
+            "ack": [
+              1,
+              2,
+              1,
+              1
+            ],
+            "body": {
+              "b64": "Yg=="
+            },
+            "header": {
+              "b64": ""
+            },
+            "subject": "events.b"
+          },
+          {
+            "ack": [
+              1,
+              3,
+              2,
+              0
+            ],
+            "body": {
+              "b64": "YQ=="
+            },
+            "header": {
+              "b64": ""
+            },
+            "subject": "events.a"
+          }
+        ],
+        "elapsed_ms": 24
+      },
+      "candidate": {
+        "observed": [
+          {
+            "ack": [
+              1,
+              2,
+              1,
+              1
+            ],
+            "body": {
+              "b64": "Yg=="
+            },
+            "header": {
+              "b64": ""
+            },
+            "subject": "events.b"
+          },
+          {
+            "ack": [
+              1,
+              3,
+              2,
+              0
+            ],
+            "body": {
+              "b64": "YQ=="
+            },
+            "header": {
+              "b64": ""
+            },
+            "subject": "events.a"
+          }
+        ],
+        "elapsed_ms": 29
+      },
+      "verdict": "MATCH"
+    },
+    "consume.deliver_new": {
+      "reference": {
+        "observed": {
+          "ack": [
+            1,
+            2,
+            1,
+            0
+          ],
+          "body": {
+            "b64": "bmV4dA=="
+          },
+          "header": {
+            "b64": ""
+          },
+          "subject": "events.a"
+        },
+        "elapsed_ms": 27
+      },
+      "candidate": {
+        "observed": {
+          "ack": [
+            1,
+            2,
+            1,
+            0
+          ],
+          "body": {
+            "b64": "bmV4dA=="
+          },
+          "header": {
+            "b64": ""
+          },
+          "subject": "events.a"
+        },
+        "elapsed_ms": 24
+      },
+      "verdict": "MATCH"
+    },
+    "consume.batch_ack_all": {
+      "reference": {
+        "observed": {
+          "ack_floor": {
+            "consumer_seq": 3,
+            "stream_seq": 3
+          },
+          "delivered": {
+            "consumer_seq": 3,
+            "stream_seq": 3
+          },
+          "num_ack_pending": 0,
+          "num_pending": 0
+        },
+        "elapsed_ms": 23
+      },
+      "candidate": {
+        "observed": {
+          "ack_floor": {
+            "consumer_seq": 3,
+            "stream_seq": 3
+          },
+          "delivered": {
+            "consumer_seq": 3,
+            "stream_seq": 3
+          },
+          "num_ack_pending": 0,
+          "num_pending": 0
+        },
+        "elapsed_ms": 34
+      },
+      "verdict": "MATCH"
+    },
+    "consume.ack_out_of_order": {
+      "reference": {
+        "observed": [
+          {
+            "ack_floor": {
+              "consumer_seq": 0,
+              "stream_seq": 0
+            },
+            "delivered": {
+              "consumer_seq": 2,
+              "stream_seq": 2
+            },
+            "num_ack_pending": 1,
+            "num_pending": 0
+          },
+          {
+            "ack_floor": {
+              "consumer_seq": 2,
+              "stream_seq": 2
+            },
+            "delivered": {
+              "consumer_seq": 2,
+              "stream_seq": 2
+            },
+            "num_ack_pending": 0,
+            "num_pending": 0
+          }
+        ],
+        "elapsed_ms": 29
+      },
+      "candidate": {
+        "observed": [
+          {
+            "ack_floor": {
+              "consumer_seq": 0,
+              "stream_seq": 0
+            },
+            "delivered": {
+              "consumer_seq": 2,
+              "stream_seq": 2
+            },
+            "num_ack_pending": 1,
+            "num_pending": 0
+          },
+          {
+            "ack_floor": {
+              "consumer_seq": 2,
+              "stream_seq": 2
+            },
+            "delivered": {
+              "consumer_seq": 2,
+              "stream_seq": 2
+            },
+            "num_ack_pending": 0,
+            "num_pending": 0
+          }
+        ],
+        "elapsed_ms": 23
+      },
+      "verdict": "MATCH"
+    },
+    "consume.expires_empty": {
+      "reference": {
+        "observed": [
+          "_INBOX.pull",
+          "p",
+          "",
+          {
+            "b64": "TkFUUy8xLjAgNDA4IFJlcXVlc3QgVGltZW91dA0KTmF0cy1QZW5kaW5nLU1lc3NhZ2VzOiAxDQpOYXRzLVBlbmRpbmctQnl0ZXM6IDANCg0K"
+          },
+          {
+            "b64": ""
+          }
+        ],
+        "elapsed_ms": 173
+      },
+      "candidate": {
+        "observed": [
+          "_INBOX.pull",
+          "p",
+          "",
+          {
+            "b64": "TkFUUy8xLjAgNDA4IFJlcXVlc3QgVGltZW91dA0KTmF0cy1QZW5kaW5nLU1lc3NhZ2VzOiAxDQpOYXRzLVBlbmRpbmctQnl0ZXM6IDANCg0K"
+          },
+          {
+            "b64": ""
+          }
+        ],
+        "elapsed_ms": 223
+      },
+      "verdict": "MATCH"
+    },
+    "consume.redelivery_deadline": {
+      "reference": {
+        "observed": [
+          {
+            "ack": [
+              2,
+              1,
+              2,
+              0
+            ],
+            "body": {
+              "b64": "cGF5bG9hZA=="
+            },
+            "header": {
+              "b64": ""
+            },
+            "subject": "events.a"
+          },
+          {
+            "ack_floor": {
+              "consumer_seq": 2,
+              "stream_seq": 1
+            },
+            "delivered": {
+              "consumer_seq": 2,
+              "stream_seq": 1
+            },
+            "num_ack_pending": 0,
+            "num_pending": 0
+          }
+        ],
+        "elapsed_ms": 278
+      },
+      "candidate": {
+        "observed": [
+          {
+            "ack": [
+              2,
+              1,
+              2,
+              0
+            ],
+            "body": {
+              "b64": "cGF5bG9hZA=="
+            },
+            "header": {
+              "b64": ""
+            },
+            "subject": "events.a"
+          },
+          {
+            "ack_floor": {
+              "consumer_seq": 2,
+              "stream_seq": 1
+            },
+            "delivered": {
+              "consumer_seq": 2,
+              "stream_seq": 1
+            },
+            "num_ack_pending": 0,
+            "num_pending": 0
+          }
+        ],
+        "elapsed_ms": 324
+      },
+      "verdict": "MATCH"
+    },
+    "recover.file_duplicate": {
+      "reference": {
+        "observed": [
+          {
+            "duplicate": true,
+            "seq": 1,
+            "stream": "CASE"
+          },
+          1
+        ],
+        "elapsed_ms": 50
+      },
+      "candidate": {
+        "observed": [
+          {
+            "duplicate": true,
+            "seq": 1,
+            "stream": "CASE"
+          },
+          1
+        ],
+        "elapsed_ms": 52
+      },
+      "verdict": "MATCH"
+    },
+    "recover.pending_redelivery": {
+      "reference": {
+        "observed": [
+          {
+            "ack": [
+              2,
+              1,
+              2,
+              0
+            ],
+            "body": {
+              "b64": "cGF5bG9hZA=="
+            },
+            "header": {
+              "b64": ""
+            },
+            "subject": "events.a"
+          },
+          {
+            "ack_floor": {
+              "consumer_seq": 2,
+              "stream_seq": 1
+            },
+            "delivered": {
+              "consumer_seq": 2,
+              "stream_seq": 1
+            },
+            "num_ack_pending": 0,
+            "num_pending": 0
+          }
+        ],
+        "elapsed_ms": 150
+      },
+      "candidate": {
+        "observed": [
+          {
+            "ack": [
+              2,
+              1,
+              2,
+              0
+            ],
+            "body": {
+              "b64": "cGF5bG9hZA=="
+            },
+            "header": {
+              "b64": ""
+            },
+            "subject": "events.a"
+          },
+          {
+            "ack_floor": {
+              "consumer_seq": 2,
+              "stream_seq": 1
+            },
+            "delivered": {
+              "consumer_seq": 2,
+              "stream_seq": 1
+            },
+            "num_ack_pending": 0,
+            "num_pending": 0
+          }
+        ],
+        "elapsed_ms": 318
+      },
+      "verdict": "MATCH"
+    },
+    "recover.non_contiguous": {
+      "reference": {
+        "observed": [
+          {
+            "consumer_count": 0,
+            "first_seq": 2,
+            "last_seq": 5,
+            "messages": 3
+          },
+          [
+            2,
+            "events.a",
+            {
+              "b64": "Ag=="
+            },
+            {
+              "b64": ""
+            }
+          ],
+          {
+            "code": 404,
+            "description": "no message found",
+            "err_code": 10037
+          },
+          {
+            "seq": 6,
+            "stream": "CASE"
+          }
+        ],
+        "elapsed_ms": 52
+      },
+      "candidate": {
+        "observed": [
+          {
+            "consumer_count": 0,
+            "first_seq": 2,
+            "last_seq": 5,
+            "messages": 3
+          },
+          [
+            2,
+            "events.a",
+            {
+              "b64": "Ag=="
+            },
+            {
+              "b64": ""
+            }
+          ],
+          {
+            "code": 404,
+            "description": "no message found",
+            "err_code": 10037
+          },
+          {
+            "seq": 6,
+            "stream": "CASE"
+          }
+        ],
+        "elapsed_ms": 53
+      },
+      "verdict": "MATCH"
+    },
+    "recover.memory_is_volatile": {
+      "reference": {
+        "observed": {
+          "code": 404,
+          "description": "stream not found",
+          "err_code": 10059
+        },
+        "elapsed_ms": 38
+      },
+      "candidate": {
+        "observed": {
+          "code": 404,
+          "description": "stream not found",
+          "err_code": 10059
+        },
+        "elapsed_ms": 51
+      },
+      "verdict": "MATCH"
+    },
+    "routed.request_native": {
+      "reference": {
+        "observed": [
+          [
+            "svc.hello",
+            "route",
+            "reply.case",
+            {
+              "b64": "TkFUUy8xLjANClNjZW5hcmlvOiBwYXJpdHkNCg0K"
+            },
+            {
+              "b64": "dGVzdA=="
+            }
+          ],
+          [
+            "reply.case",
+            "route",
+            "",
+            {
+              "b64": ""
+            },
+            {
+              "b64": "YWNr"
+            }
+          ]
+        ],
+        "elapsed_ms": 164
+      },
+      "candidate": {
+        "observed": [
+          [
+            "svc.hello",
+            "route",
+            "reply.case",
+            {
+              "b64": "TkFUUy8xLjANClNjZW5hcmlvOiBwYXJpdHkNCg0K"
+            },
+            {
+              "b64": "dGVzdA=="
+            }
+          ],
+          [
+            "reply.case",
+            "route",
+            "",
+            {
+              "b64": ""
+            },
+            {
+              "b64": "YWNr"
+            }
+          ]
+        ],
+        "elapsed_ms": 179
+      },
+      "verdict": "MATCH"
+    },
+    "routed.request_dialer": {
+      "reference": {
+        "observed": [
+          [
+            "svc.hello",
+            "route",
+            "reply.case",
+            {
+              "b64": "TkFUUy8xLjANClNjZW5hcmlvOiBwYXJpdHkNCg0K"
+            },
+            {
+              "b64": "dGVzdA=="
+            }
+          ],
+          [
+            "reply.case",
+            "route",
+            "",
+            {
+              "b64": ""
+            },
+            {
+              "b64": "YWNr"
+            }
+          ]
+        ],
+        "elapsed_ms": 199
+      },
+      "candidate": {
+        "observed": [
+          [
+            "svc.hello",
+            "route",
+            "reply.case",
+            {
+              "b64": "TkFUUy8xLjANClNjZW5hcmlvOiBwYXJpdHkNCg0K"
+            },
+            {
+              "b64": "dGVzdA=="
+            }
+          ],
+          [
+            "reply.case",
+            "route",
+            "",
+            {
+              "b64": ""
+            },
+            {
+              "b64": "YWNr"
+            }
+          ]
+        ],
+        "elapsed_ms": 242
+      },
+      "verdict": "MATCH"
+    },
+    "routed.request_listener": {
+      "reference": {
+        "observed": [
+          [
+            "svc.hello",
+            "route",
+            "reply.case",
+            {
+              "b64": "TkFUUy8xLjANClNjZW5hcmlvOiBwYXJpdHkNCg0K"
+            },
+            {
+              "b64": "dGVzdA=="
+            }
+          ],
+          [
+            "reply.case",
+            "route",
+            "",
+            {
+              "b64": ""
+            },
+            {
+              "b64": "YWNr"
+            }
+          ]
+        ],
+        "elapsed_ms": 168
+      },
+      "candidate": {
+        "observed": [
+          [
+            "svc.hello",
+            "route",
+            "reply.case",
+            {
+              "b64": "TkFUUy8xLjANClNjZW5hcmlvOiBwYXJpdHkNCg0K"
+            },
+            {
+              "b64": "dGVzdA=="
+            }
+          ],
+          [
+            "reply.case",
+            "route",
+            "",
+            {
+              "b64": ""
+            },
+            {
+              "b64": "YWNr"
+            }
+          ]
+        ],
+        "elapsed_ms": 160
+      },
+      "verdict": "MATCH"
+    },
+    "routed.queue_native": {
+      "reference": {
+        "observed": {
+          "deliveries": 72,
+          "groups": [
+            "another",
+            "plain",
+            "workers"
+          ]
+        },
+        "elapsed_ms": 167
+      },
+      "candidate": {
+        "observed": {
+          "deliveries": 72,
+          "groups": [
+            "another",
+            "plain",
+            "workers"
+          ]
+        },
+        "elapsed_ms": 226
+      },
+      "verdict": "MATCH"
+    },
+    "routed.queue_dialer": {
+      "reference": {
+        "observed": {
+          "deliveries": 72,
+          "groups": [
+            "another",
+            "plain",
+            "workers"
+          ]
+        },
+        "elapsed_ms": 190
+      },
+      "candidate": {
+        "observed": {
+          "deliveries": 72,
+          "groups": [
+            "another",
+            "plain",
+            "workers"
+          ]
+        },
+        "elapsed_ms": 203
+      },
+      "verdict": "MATCH"
+    },
+    "routed.queue_listener": {
+      "reference": {
+        "observed": {
+          "deliveries": 72,
+          "groups": [
+            "another",
+            "plain",
+            "workers"
+          ]
+        },
+        "elapsed_ms": 169
+      },
+      "candidate": {
+        "observed": {
+          "deliveries": 72,
+          "groups": [
+            "another",
+            "plain",
+            "workers"
+          ]
+        },
+        "elapsed_ms": 199
+      },
+      "verdict": "MATCH"
+    },
+    "routed.defaults_native": {
+      "reference": {
+        "observed": [
+          8,
+          8
+        ],
+        "elapsed_ms": 165
+      },
+      "candidate": {
+        "observed": [
+          8,
+          8
+        ],
+        "elapsed_ms": 244
+      },
+      "verdict": "MATCH"
+    },
+    "routed.defaults_dialer": {
+      "reference": {
+        "observed": [
+          8,
+          8
+        ],
+        "elapsed_ms": 158
+      },
+      "candidate": {
+        "observed": [
+          8,
+          8
+        ],
+        "elapsed_ms": 221
+      },
+      "verdict": "MATCH"
+    },
+    "routed.defaults_listener": {
+      "reference": {
+        "observed": [
+          8,
+          8
+        ],
+        "elapsed_ms": 160
+      },
+      "candidate": {
+        "observed": [
+          8,
+          8
+        ],
+        "elapsed_ms": 173
+      },
+      "verdict": "MATCH"
+    },
+    "routed.advertise_native": {
+      "reference": {
+        "observed": [
+          "parity",
+          "parity",
+          2
+        ],
+        "elapsed_ms": 97
+      },
+      "candidate": {
+        "observed": [
+          "parity",
+          "parity",
+          2
+        ],
+        "elapsed_ms": 163
+      },
+      "verdict": "MATCH"
+    },
+    "routed.advertise_dialer": {
+      "reference": {
+        "observed": [
+          "parity",
+          "parity",
+          2
+        ],
+        "elapsed_ms": 116
+      },
+      "candidate": {
+        "observed": [
+          "parity",
+          "parity",
+          2
+        ],
+        "elapsed_ms": 146
+      },
+      "verdict": "MATCH"
+    },
+    "routed.advertise_listener": {
+      "reference": {
+        "observed": [
+          "parity",
+          "parity",
+          2
+        ],
+        "elapsed_ms": 153
+      },
+      "candidate": {
+        "observed": [
+          "parity",
+          "parity",
+          2
+        ],
+        "elapsed_ms": 102
+      },
+      "verdict": "MATCH"
+    },
+    "routed.reconnect_native": {
+      "reference": {
+        "observed": 8,
+        "elapsed_ms": 1273
+      },
+      "candidate": {
+        "observed": 8,
+        "elapsed_ms": 553
+      },
+      "verdict": "MATCH"
+    },
+    "routed.reconnect_dialer": {
+      "reference": {
+        "observed": 8,
+        "elapsed_ms": 1251
+      },
+      "candidate": {
+        "observed": 8,
+        "elapsed_ms": 540
+      },
+      "verdict": "MATCH"
+    },
+    "routed.reconnect_listener": {
+      "reference": {
+        "observed": 8,
+        "elapsed_ms": 1235
+      },
+      "candidate": {
+        "observed": 8,
+        "elapsed_ms": 2370
+      },
+      "verdict": "MATCH"
+    }
+  },
+  "counts": {
+    "MATCH": 54
+  },
+  "by_suite": {
+    "identity": {
+      "MATCH": 2
+    },
+    "system": {
+      "MATCH": 5
+    },
+    "extended_monitor": {
+      "MATCH": 5
+    },
+    "stream": {
+      "MATCH": 12
+    },
+    "consume": {
+      "MATCH": 11
+    },
+    "recover": {
+      "MATCH": 4
+    },
+    "routed": {
+      "MATCH": 15
+    }
+  },
+  "extended_script_sha256": "fc7694a5a86f66c5ca4396b190acd20575f8091f2339192852a04fa983c4be99"
+}

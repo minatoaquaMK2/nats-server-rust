@@ -1,0 +1,24 @@
+[workspace]
+members = []
+resolver = "2"
+
+[package]
+name = "nats-local-owner-catalog"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "Apache-2.0"
+description = "Linux owner-local identity continuity for an experimental NATS deployment"
+publish = false
+
+[dependencies]
+nkeys = "=0.4.5"
+rand = "=0.8.8"
+rustix = { version = "=1.1.6", features = ["event", "fs", "process"] }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+sha2 = "=0.10.9"
+fs2 = "=0.4.3"
+
+[dev-dependencies]
+tempfile = "=3.27.0"

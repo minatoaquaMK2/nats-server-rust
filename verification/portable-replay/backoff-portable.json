@@ -1,0 +1,147 @@
+{
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "67ad5530b931fe2095bc879998a01a39d7c83152c163405d52c53cbd29b2b73c",
+  "tools": {
+    "fixture_sha256": "a2a6ac6e6c3ee60b142c4ca463c6b16cbf9ad47d690ba413d032ab7ab2c298f3",
+    "helper_sha256": "b1ab8e186b7351f86e82e8adf85ed21459bc1aa463b70b2c8c750198d841edc8",
+    "ordinary_sha256": "5e0421956d114066e68574c15a614f9f1aee92092a8c5916acf3092f36f1d002",
+    "nats_py": "2.17.0"
+  },
+  "rows": [
+    {
+      "round": 1,
+      "topology": "GG",
+      "observed": {
+        "archive": "go-framed",
+        "terminal_ack_then_sigkill": true,
+        "chunks": 6,
+        "schedule_ns": [
+          230000000,
+          6600000000,
+          1150000000
+        ],
+        "max_deliver": 5,
+        "before_ack_floor": 1,
+        "restored_attempts": [
+          3,
+          4
+        ],
+        "confirmed_ack_floor": 2,
+        "timing": {
+          "since_original_ms": 6689,
+          "since_terminal_ms": 2013,
+          "tail_ms": 1154
+        }
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 1,
+      "topology": "GR",
+      "observed": {
+        "archive": "go-framed",
+        "terminal_ack_then_sigkill": true,
+        "chunks": 6,
+        "schedule_ns": [
+          230000000,
+          6600000000,
+          1150000000
+        ],
+        "max_deliver": 5,
+        "before_ack_floor": 1,
+        "restored_attempts": [
+          3,
+          4
+        ],
+        "confirmed_ack_floor": 2,
+        "timing": {
+          "since_original_ms": 6684,
+          "since_terminal_ms": 2011,
+          "tail_ms": 1163
+        }
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 1,
+      "topology": "RG",
+      "observed": {
+        "archive": "go-framed",
+        "terminal_ack_then_sigkill": true,
+        "chunks": 6,
+        "schedule_ns": [
+          230000000,
+          6600000000,
+          1150000000
+        ],
+        "max_deliver": 5,
+        "before_ack_floor": 1,
+        "restored_attempts": [
+          3,
+          4
+        ],
+        "confirmed_ack_floor": 2,
+        "timing": {
+          "since_original_ms": 7030,
+          "since_terminal_ms": 2012,
+          "tail_ms": 1151
+        }
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 1,
+      "topology": "RR",
+      "observed": {
+        "archive": "go-framed",
+        "terminal_ack_then_sigkill": true,
+        "chunks": 6,
+        "schedule_ns": [
+          230000000,
+          6600000000,
+          1150000000
+        ],
+        "max_deliver": 5,
+        "before_ack_floor": 1,
+        "restored_attempts": [
+          3,
+          4
+        ],
+        "confirmed_ack_floor": 2,
+        "timing": {
+          "since_original_ms": 7021,
+          "since_terminal_ms": 2012,
+          "tail_ms": 1161
+        }
+      },
+      "status": "PASS"
+    },
+    {
+      "round": 1,
+      "topology": "RR-native",
+      "observed": {
+        "archive": "native-v1",
+        "terminal_ack_then_sigkill": true,
+        "chunks": 9,
+        "schedule_ns": [
+          230000000,
+          6600000000,
+          1150000000
+        ],
+        "max_deliver": 5,
+        "before_ack_floor": 1,
+        "restored_attempts": [
+          3,
+          4
+        ],
+        "confirmed_ack_floor": 2,
+        "timing": {
+          "since_original_ms": 7172,
+          "since_terminal_ms": 2012,
+          "tail_ms": 1180
+        }
+      },
+      "status": "PASS"
+    }
+  ]
+}

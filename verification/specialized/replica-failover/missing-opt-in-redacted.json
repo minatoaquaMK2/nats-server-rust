@@ -1,0 +1,89 @@
+{
+  "binary_sha256": {
+    "go": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+    "keygen": "a2020fd72f884295ef9962726a4b00bc3214c958233398d0a2f0e269a14b71b0",
+    "openraft": "ccae7f9594c91b91df1799e6e6998fe2f99d06fadf6697cc95dc48b73a6c4ad0",
+    "rust": "ccae7f9594c91b91df1799e6e6998fe2f99d06fadf6697cc95dc48b73a6c4ad0"
+  },
+  "claim": "scoped client-flow comparison, not normal configuration or mixed compatibility",
+  "nats_py": "2.17.0",
+  "rounds": [
+    {
+      "failure": "opt-in Rust: TimeoutError(\"live voters agree on persisted committed Raft vote: [Errno 2] No such file or directory: '<fixture>/state-1/native-js-openraft-v1/raft.json'\"); logs={'1': '[79] 2026/12/16 09:44:58.566622 [INF] Starting nats-server Rust v2.15.4\\n[79] 2026/12/16 09:44:58.566746 [INF] Listening for client connections on 127.0.0.1:49775\\n[79] 2026/12/16 09:44:58.566756 [INF] Server is ready\\n', '2': '[89] 2026/12/16 09:44:58.587299 [INF] Starting nats-server Rust v2.15.4\\n[89] 2026/12/16 09:44:58.587417 [INF] Listening for client connections on 127.0.0.1:44075\\n[89] 2026/12/16 09:44:58.587430 [INF] Server is ready\\n', '3': '[99] 2026/12/16 09:44:58.613191 [INF] Starting nats-server Rust v2.15.4\\n[99] 2026/12/16 09:44:58.613338 [INF] Listening for client connections on 127.0.0.1:38637\\n[99] 2026/12/16 09:44:58.613348 [INF] Server is ready\\n'}",
+      "go": {
+        "client_flow": {
+          "after_ack": [
+            "CASE",
+            2,
+            false
+          ],
+          "after_config": {
+            "name": "CASE",
+            "replicas": 3,
+            "storage": "file",
+            "subjects": [
+              "events.*"
+            ]
+          },
+          "after_read": [
+            "events.a",
+            2,
+            "6166746572ff00",
+            {
+              "Fixture-Mark": "event-2",
+              "Nats-Msg-Id": "graceful-r3-2"
+            }
+          ],
+          "before_ack": [
+            "CASE",
+            1,
+            false
+          ],
+          "created": {
+            "name": "CASE",
+            "replicas": 3,
+            "storage": "file",
+            "subjects": [
+              "events.*"
+            ]
+          },
+          "messages_first_last": [
+            2,
+            1,
+            2
+          ],
+          "prior_read": [
+            "events.a",
+            1,
+            "6265666f726500ff",
+            {
+              "Fixture-Mark": "event-1",
+              "Nats-Msg-Id": "graceful-r3-1"
+            }
+          ]
+        },
+        "topology": {
+          "graceful_exit": 0,
+          "new_leader": "B",
+          "old_leader": "A",
+          "source": "public stream INFO",
+          "two_followers_current": [
+            "B",
+            "C"
+          ]
+        }
+      },
+      "round": 1,
+      "rust": {
+        "nodes": {
+          "A": 1,
+          "B": 1,
+          "C": 1
+        },
+        "reason": "routes require headers and do not yet support clustered JetStream",
+        "status": "known_gap_observed"
+      }
+    }
+  ],
+  "status": "failed"
+}

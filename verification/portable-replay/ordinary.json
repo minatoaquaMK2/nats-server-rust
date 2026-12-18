@@ -1,0 +1,312 @@
+{
+  "fixture_sha256": "dec8f805b8ad6b26e7574f84eb17ddd108ba9f84b6690e9eb5f26de81acde5c3",
+  "helper_sha256": "b1ab8e186b7351f86e82e8adf85ed21459bc1aa463b70b2c8c750198d841edc8",
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "67ad5530b931fe2095bc879998a01a39d7c83152c163405d52c53cbd29b2b73c",
+  "nats_py": "2.17.0",
+  "rows": [
+    {
+      "round": 1,
+      "case": "pull_vs_instant",
+      "go": {
+        "pull": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "instant_contrast": true
+      },
+      "go_timing": {
+        "original": {
+          "actual_ms": [
+            2,
+            178,
+            253
+          ],
+          "source_ms": [
+            177,
+            251
+          ]
+        },
+        "instant": {
+          "actual_ms": [
+            1,
+            0,
+            0
+          ],
+          "source_ms": [
+            177,
+            251
+          ]
+        }
+      },
+      "rust": {
+        "pull": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "instant_contrast": true
+      },
+      "rust_timing": {
+        "original": {
+          "actual_ms": [
+            1,
+            183,
+            227
+          ],
+          "source_ms": [
+            181,
+            227
+          ]
+        },
+        "instant": {
+          "actual_ms": [
+            0,
+            0,
+            0
+          ],
+          "source_ms": [
+            181,
+            227
+          ]
+        }
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "on_new_request",
+      "go": {
+        "late_first": true,
+        "clock_not_anchored_to_create": true,
+        "separate_requests": 2
+      },
+      "go_timing": {
+        "first": {
+          "actual_ms": [
+            1
+          ],
+          "source_ms": []
+        },
+        "second_request_to_data_ms": 182,
+        "source_ms": 181
+      },
+      "rust": {
+        "late_first": true,
+        "clock_not_anchored_to_create": true,
+        "separate_requests": 2
+      },
+      "rust_timing": {
+        "first": {
+          "actual_ms": [
+            1
+          ],
+          "source_ms": []
+        },
+        "second_request_to_data_ms": 179,
+        "source_ms": 177
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "push",
+      "go": {
+        "push": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "acks_none": true
+      },
+      "go_timing": {
+        "actual_ms": [
+          1,
+          178,
+          227
+        ],
+        "source_ms": [
+          177,
+          226
+        ]
+      },
+      "rust": {
+        "push": [
+          1,
+          2,
+          3
+        ],
+        "preserved_gaps": 2,
+        "acks_none": true
+      },
+      "rust_timing": {
+        "actual_ms": [
+          51,
+          178,
+          230
+        ],
+        "source_ms": [
+          177,
+          226
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "live_tail",
+      "go": {
+        "history_paced": true,
+        "empty_changeover": 404,
+        "live_immediate": [
+          3,
+          4
+        ]
+      },
+      "go_timing": {
+        "history": {
+          "actual_ms": [
+            1,
+            185
+          ],
+          "source_ms": [
+            177
+          ]
+        },
+        "live": {
+          "actual_ms": [
+            0,
+            0
+          ],
+          "source_ms": [
+            227
+          ]
+        }
+      },
+      "rust": {
+        "history_paced": true,
+        "empty_changeover": 404,
+        "live_immediate": [
+          3,
+          4
+        ]
+      },
+      "rust_timing": {
+        "history": {
+          "actual_ms": [
+            1,
+            178
+          ],
+          "source_ms": [
+            177
+          ]
+        },
+        "live": {
+          "actual_ms": [
+            1,
+            0
+          ],
+          "source_ms": [
+            228
+          ]
+        }
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "orderly_restart",
+      "go": {
+        "graceful_restart": true,
+        "first_unread": [
+          2,
+          3
+        ],
+        "ack_floor": 3,
+        "pacing_restarted": true
+      },
+      "go_timing": {
+        "actual_ms": [
+          1,
+          227
+        ],
+        "source_ms": [
+          226
+        ]
+      },
+      "rust": {
+        "graceful_restart": true,
+        "first_unread": [
+          2,
+          3
+        ],
+        "ack_floor": 3,
+        "pacing_restarted": true
+      },
+      "rust_timing": {
+        "actual_ms": [
+          1,
+          228
+        ],
+        "source_ms": [
+          227
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "selected_before_expiry",
+      "go": {
+        "initially_admitted_count": 2,
+        "second_arrived_after_deadline": true,
+        "ack_floor": 2
+      },
+      "go_timing": {
+        "actual_ms": [
+          3,
+          178
+        ],
+        "source_ms": [
+          178
+        ]
+      },
+      "rust": {
+        "initially_admitted_count": 2,
+        "second_arrived_after_deadline": true,
+        "ack_floor": 2
+      },
+      "rust_timing": {
+        "actual_ms": [
+          0,
+          181
+        ],
+        "source_ms": [
+          179
+        ]
+      },
+      "status": "MATCH"
+    },
+    {
+      "round": 1,
+      "case": "immutable",
+      "go": {
+        "code": 500,
+        "err_code": 10012,
+        "description": "replay policy can not be updated"
+      },
+      "go_timing": {},
+      "rust": {
+        "code": 500,
+        "err_code": 10012,
+        "description": "replay policy can not be updated"
+      },
+      "rust_timing": {},
+      "status": "MATCH"
+    }
+  ]
+}

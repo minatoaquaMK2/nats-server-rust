@@ -581,6 +581,7 @@ impl Engine {
         for c in image.stream.consumers.values_mut() {
             c.pause = crate::pause::Clock::from_config(&c.config, restored_at);
             c.reset_replay(image.stream.seq);
+            c.reset_pull_idle_jitter();
         }
         let response = image.stream.info(restored_at);
         // Externally visible admission happens only after save has made the

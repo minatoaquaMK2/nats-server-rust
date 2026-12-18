@@ -9,6 +9,8 @@ mod pause;
 mod pause_gate;
 #[cfg(test)]
 mod pause_tests;
+#[cfg(feature = "replica-apply")]
+pub mod replica;
 mod restore_gate;
 mod sequence_step;
 mod snapshot;
@@ -247,6 +249,7 @@ impl Engine {
             for c in stream.consumers.values_mut() {
                 c.pause = pause::Clock::from_config(&c.config, opened);
                 c.reset_replay(stream.seq);
+                c.reset_pull_idle_jitter();
             }
         }
         Ok(Self {

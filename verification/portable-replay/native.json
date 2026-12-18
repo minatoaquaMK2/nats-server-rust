@@ -1,0 +1,30 @@
+{
+  "rust_sha256": "67ad5530b931fe2095bc879998a01a39d7c83152c163405d52c53cbd29b2b73c",
+  "source_sha256": "ae8b8e643e0cfb6b616190aeb5fe96e1c2c2d709adc960f8ea04a60c75e76587",
+  "helper_sha256": "dec8f805b8ad6b26e7574f84eb17ddd108ba9f84b6690e9eb5f26de81acde5c3",
+  "nats_py": "2.17.0",
+  "rows": [
+    {
+      "round": 1,
+      "observed": {
+        "format": "native-v1",
+        "restored_original": true,
+        "resumed": [
+          2,
+          3
+        ],
+        "kept_witness": true
+      },
+      "timing": {
+        "actual_ms": [
+          1,
+          229
+        ],
+        "source_ms": [
+          227
+        ]
+      },
+      "status": "PASS"
+    }
+  ]
+}

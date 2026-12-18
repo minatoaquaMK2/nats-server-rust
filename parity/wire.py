@@ -171,11 +171,23 @@ def run(executable, args=(), config=None, directory=None, client_port=None, moni
                                 stderr=subprocess.STDOUT, cwd=root)
 
         def wire(**options):
-            sock = socket.create_connection((LOCAL, port), timeout=TIMEOUT)
+            sock = None
             try:
-                return stack.enter_context(Wire(sock)).connect(**options)
+                try:
+                    sock = socket.create_connection((LOCAL, port), timeout=TIMEOUT)
+                    client = Wire(sock)
+                except (ConnectionError, EOFError):
+                    # TCP can bind before startup validation. If it closes
+                    # before INFO, let a failing child finish writing its
+                    # real diagnostic before the outer log snapshot. Keep
+                    # socket-only readiness for TLS-first callers of run().
+                    with contextlib.suppress(subprocess.TimeoutExpired):
+                        proc.wait(timeout=min(0.25, ready_timeout))
+                    raise
+                return stack.enter_context(client).connect(**options)
             except BaseException:
-                sock.close()
+                if sock is not None:
+                    sock.close()
                 raise
 
         wire.port, wire.http_port, wire.process, wire.root = port, http_port, proc, root

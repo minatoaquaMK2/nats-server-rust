@@ -20,6 +20,30 @@ python3 verification/specialized/run.py openraft-lifetime --openraft "$OPENRAFT_
 
 The scripts are the frozen real-broker source tests from checkpoint `0606eeb2` (source/evidence archive SHA-256 `e27373dbfce339224fd3469ac3933b14f755d8ca5013ff7af1557b1360c8be93`). They use disposable, test-only identities; production credentials are not inputs. They record the actual binary identities instead of conflating a rebuild with the historical executable. These Python tests do not enable the experiment, promote it to default, or cover the unverified post-reset application-WAL change.
 
+The graceful R3 comparison is a separate test. Use the normal Rust binary,
+the explicitly enabled historical OpenRaft broker and its key generator,
+plus the stock Go binary:
+
+```sh
+python3 -B -O verification/specialized/run.py replica-failover-compare \
+  --go "$GO_NATS" --rust target/debug/nats-server \
+  --openraft "$OPENRAFT_SERVER" --keygen "$KEYGEN" --repeat 3 --report-dir ./r3-compare
+```
+
+The same released client creates a file-backed R3 stream, gets a PubAck,
+stops the actual first leader with SIGTERM, reads the committed binary
+payload and headers, and obtains the next sequence from the new leader
+without retrying publishes. For Go, normal route config and public Stream
+INFO establish the leader and current replicas. For the OpenRaft experiment,
+the fixture's pinned members, persisted committed votes and applied Engine
+copies are a separate witness; plain public Stream INFO on this checkpoint
+does not expose equivalent leader or follower metadata. Ordinary Rust uses
+the unmodified stock topology shape and must show the specific known startup
+refusal on all three nodes, not an arbitrary process failure. A passed
+comparison therefore does **not** change the default `replicas.failover`
+classification, certify mixed Go/Rust peers, or imply the same public
+topology response. See [the comparison record](replica-failover/README.md).
+
 Some tests also require test-only implementation sources that do not belong in the default server:
 - **Real managed mixed stream INFO:** the experimental source archive SHA-256 `ca03796688f7ab646b49b945c5a2e4860a34bdc7a89cf9c6747ab34c7bcdc6ad` includes `replay-managed-info.sh`, its official Go overlay test, and a separate native actor. Run that script only against a complete pinned Go checkout `0045630c9d65e23d6173642b071d4c5d78d0de87`, Go 1.27.5 and preinstalled dependencies in a disposable environment. No default mixed deployment.
 - **Managed mixed CONSUMER.INFO:** not a passed tier. The local preview in source archive SHA-256 `55a722208105b0b326d9c1d1af321212798ea70a4cb534b4d81e8f800b0d6bc4` has its own Cargo tests and preview CLI fixture. No real Rust consumer leader or public mixed API was run.

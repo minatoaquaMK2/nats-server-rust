@@ -365,8 +365,20 @@ impl Engine {
     }
     fn configure_stream(&mut self, name: &str, v: &Value, create: bool, now: u64) -> Answer<Value> {
         let config = config::stream(name, v)?;
+        self.state.configure_stream(name, config, create, now)
+    }
+}
+
+impl State {
+    pub(crate) fn configure_stream(
+        &mut self,
+        name: &str,
+        config: Value,
+        create: bool,
+        now: u64,
+    ) -> Answer<Value> {
         let mut stream = Stream::new(config, now);
-        let streams = &mut self.state.streams;
+        let streams = &mut self.streams;
         if let Some(source) = stream.config["mirror"]["name"].as_str() {
             let origin = streams
                 .get(source)
@@ -440,6 +452,9 @@ impl Engine {
         streams.insert(name.into(), stream);
         Ok(out)
     }
+}
+
+impl Engine {
     fn configure_consumer(
         &mut self,
         stream: &str,

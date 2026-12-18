@@ -1,0 +1,37 @@
+[package]
+name = "nats-rust-clustered-server"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+license = "Apache-2.0"
+publish = false
+
+# Keep the explicit deployment independently buildable and pinned. It does
+# not inherit the ordinary CLI's automatic local enrollment policy.
+[workspace]
+resolver = "2"
+
+[[bin]]
+name = "nats-server"
+path = "src/main.rs"
+
+[dependencies]
+nats-server-rust = { default-features = false, path="../..", features=["replica-ingress"] }
+nats-openraft-apply = { path="../../experiments/openraft", features=["native"] }
+tokio = { version="1", features=["macros","rt-multi-thread","sync"] }
+
+[features]
+local-enrollment = [
+    "dep:nats-local-owner-catalog",
+    "nats-openraft-apply/local-enrollment",
+    "tokio/net",
+    "tokio/time",
+]
+
+[target.'cfg(target_os = "linux")'.dependencies]
+nats-local-owner-catalog = { path = "../local-owner-catalog", optional = true }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+rustix = { version = "1", features = ["process"] }
+tempfile = "3"
+serde_json = "1"

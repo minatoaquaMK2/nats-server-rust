@@ -22,6 +22,7 @@ mod delivery;
 mod fields;
 mod gateway_config;
 mod interest;
+mod js_dispatch;
 mod leaf_config;
 mod listener_auth;
 mod logging;
@@ -31,6 +32,12 @@ mod mqtt_server;
 mod process_usage;
 mod profile;
 mod proto;
+#[cfg(feature = "replica-ingress")]
+mod replica_ingress;
+#[cfg(all(feature = "replica-ingress", target_os = "linux"))]
+pub use replica_ingress::staged::{run_cli_with_local_replica, LocalReplicaOptions, StagedRoutes};
+#[cfg(feature = "replica-ingress")]
+pub use replica_ingress::{RoutedListeners, RoutedReplicaOptions};
 mod route_config;
 mod send_queue;
 mod server_properties;
@@ -407,8 +414,75 @@ impl Server {
         self.join.await?
     }
     pub async fn start(options: Options) -> Result<Self, Error> {
+        Self::start_inner(
+            options,
+            #[cfg(feature = "replica-ingress")]
+            None,
+        )
+        .await
+    }
+    async fn start_inner(
+        options: Options,
+        #[cfg(feature = "replica-ingress")] ingress: Option<replica_ingress::Setup>,
+    ) -> Result<Self, Error> {
         let mut cfg = options.0;
+        #[cfg(feature = "replica-ingress")]
+        let (handler, control, catalog, staged) = match ingress {
+            Some(replica_ingress::Setup::Immediate {
+                handler,
+                control,
+                catalog,
+            }) => (Some(handler), control, catalog, None),
+            #[cfg(target_os = "linux")]
+            Some(replica_ingress::Setup::Staged(stage)) => (None, None, true, Some(stage)),
+            None => (None, None, false, None::<replica_ingress::Staging>),
+        };
+        #[cfg(feature = "replica-ingress")]
+        let server_key = control
+            .as_ref()
+            .map(|c| c.pins.own.public_key())
+            .or_else(|| staged.as_ref().map(|stage| stage.id.clone()));
+        #[cfg(not(feature = "replica-ingress"))]
+        let server_key: Option<String> = None;
+        #[cfg(feature = "replica-ingress")]
+        if control.is_some() {
+            cfg.validate_routed_replica()?;
+        } else if staged.is_none() {
+            cfg.validate()?;
+        } // Only the already validated LocalReplicaOptions can stage Core.
+        #[cfg(not(feature = "replica-ingress"))]
         cfg.validate()?;
+        #[cfg(feature = "replica-ingress")]
+        let (pending, control) = match control {
+            Some(c) => (c.listeners, Some((c.pins, c.ready))),
+            None => (None, None),
+        };
+        #[cfg(feature = "replica-ingress")]
+        let (listener, route_listener, handoff) = if let Some(stage) = staged {
+            stage.client.set_nonblocking(true)?;
+            (
+                TcpListener::from_std(stage.client)?,
+                None,
+                Some(stage.handoff),
+            )
+        } else if let Some(pair) = pending {
+            let expected = SocketAddr::new(cfg.host.parse()?, cfg.port);
+            if pair.client.local_addr()? != expected
+                || Some(pair.route.local_addr()?) != cfg.cluster.as_ref().map(|c| c.listen)
+                || pair.route.local_addr()? == expected
+            {
+                return Err("prebound listeners do not match replica endpoints".into());
+            }
+            pair.client.set_nonblocking(true)?;
+            (TcpListener::from_std(pair.client)?, Some(pair.route), None)
+        } else {
+            (
+                TcpListener::bind((cfg.host.as_str(), cfg.port)).await?,
+                None,
+                None,
+            )
+        };
+        #[cfg(not(feature = "replica-ingress"))]
         let listener = TcpListener::bind((cfg.host.as_str(), cfg.port)).await?;
         let addr = listener.local_addr()?;
         cfg.port = addr.port();
@@ -436,25 +510,78 @@ impl Server {
         };
         let http = mon.as_ref().map(|m| m.local_addr()).transpose()?;
         let ws = ws_listener.as_ref().map(|m| m.local_addr()).transpose()?;
-        let mut broker = Broker::new(cfg, nkeys::KeyPair::new_server().public_key())?;
+        let mut broker = match server_key {
+            // The backend exclusively owns storage; there must be no second
+            // local engine producing ACKs or opening its own store.
+            Some(id) => Broker::with_dispatch(cfg, id, js_dispatch::JetStream::default())?,
+            None => Broker::new(cfg, nkeys::KeyPair::new_server().public_key())?,
+        };
+        #[cfg(feature = "replica-ingress")]
+        let replica = {
+            if handoff.is_some() {
+                broker.replica = Some(replica_ingress::Ingress::Waiting);
+            }
+            handler.map(|h| {
+                let (queue, rx) = mpsc::channel(32);
+                broker.replica = Some(replica_ingress::Ingress::Fixed { queue, catalog });
+                (rx, h)
+            })
+        };
         let mqtt_listener = mqtt_server::Listener::bind(&broker.cfg).await?;
         let mqtt = mqtt_listener.as_ref().map(|m| m.local_addr()).transpose()?;
         let (tx, mut inbound) = mpsc::unbounded_channel();
-        if let Some(mut cluster) = broker.cfg.cluster.clone() {
+        let cluster = broker.cfg.cluster.clone();
+        #[cfg(feature = "replica-ingress")]
+        let cluster = cluster.filter(|_| handoff.is_none());
+        #[cfg(feature = "replica-ingress")]
+        let handoff = handoff.map(|request| (request, tx.clone()));
+        if let Some(mut cluster) = cluster {
             cluster.server_id = broker.id.clone();
             cluster.server_name = broker.name.clone();
-            broker.routes = Some(
-                Routes::start_with_options(cluster, tx, addr, broker.cfg.route_options.clone())
-                    .await?,
-            );
+            let normal = |config, inbound| {
+                Routes::start_with_reports(
+                    config,
+                    inbound,
+                    addr,
+                    broker.cfg.route_options.clone(),
+                    Some(broker.dial_reporter.clone()),
+                )
+            };
+            #[cfg(feature = "replica-ingress")]
+            let routes = if let Some((pins, ready)) = control {
+                let reporter = Some(broker.dial_reporter.clone());
+                let channel = match route_listener {
+                    Some(socket) => {
+                        Routes::start_controlled_prebound(cluster, tx, pins, reporter, socket)
+                            .await?
+                    }
+                    None => Routes::start_controlled(cluster, tx, pins, reporter).await?,
+                };
+                let routes = channel.routes.clone();
+                ready
+                    .send(channel)
+                    .map_err(|_| "replica host disconnected")?;
+                routes
+            } else {
+                normal(cluster, tx).await?
+            };
+            #[cfg(not(feature = "replica-ingress"))]
+            let routes = normal(cluster, tx).await?;
+            broker.routes = Some(routes);
         } else if let Some(mut leaf) = broker.cfg.leaf.clone() {
             leaf.server_id = broker.id.clone();
             leaf.server_name = broker.name.clone();
-            broker.routes = Some(Routes::start_leaf(leaf, tx).await?);
+            broker.routes = Some(
+                Routes::start_leaf_with_reports(leaf, tx, Some(broker.dial_reporter.clone()))
+                    .await?,
+            );
         } else if let Some(mut gateway) = broker.cfg.gateway.clone() {
             gateway.server_id = broker.id.clone();
             gateway.server_name = broker.name.clone();
-            broker.routes = Some(Routes::start_gateway(gateway, tx).await?);
+            broker.routes = Some(
+                Routes::start_gateway_with_reports(gateway, tx, Some(broker.dial_reporter.clone()))
+                    .await?,
+            );
         }
         if let Some(file) = broker.cfg.pid.as_ref() {
             std::fs::write(file, std::process::id().to_string())?
@@ -465,7 +592,7 @@ impl Server {
             .as_ref()
             .filter(|_| broker.cfg.cluster.is_some())
             .map(Routes::changes);
-        let js = !broker.engines.is_empty();
+        let js = broker.jetstream.has_accounts();
         let replay_wake = broker.replay_wake.clone();
         let shared = Arc::new(Mutex::new(broker));
         let state = shared.clone();
@@ -478,6 +605,18 @@ impl Server {
             let mut next_close = Instant::now();
             let mut delay = Duration::ZERO;
             let mut tasks = tokio::task::JoinSet::new();
+            #[cfg(feature = "replica-ingress")]
+            if let Some((rx, handler)) = replica {
+                tasks.spawn(replica_ingress::serve(rx, handler, false, shared.clone()));
+            }
+            #[cfg(feature = "replica-ingress")]
+            if let Some((request, inbound)) = handoff {
+                tasks.spawn(replica_ingress::activation::attach(
+                    request,
+                    inbound,
+                    shared.clone(),
+                ));
+            }
             if let Some(mut updates) = route_updates {
                 let s = shared.clone();
                 tasks.spawn(async move {
@@ -566,7 +705,7 @@ impl Server {
             tasks.shutdown().await;
             {
                 let mut b = shared.lock().unwrap();
-                b.engines.clear();
+                b.jetstream.close();
                 b.clients.clear();
             }
             if let Some(file) = ports {
@@ -587,21 +726,140 @@ impl Server {
         })
     }
 }
+/// The linked replication backend must finish when the CLI drops its stop
+/// sender. Unexpected termination instead stops the broker, never a fallback
+/// to a local unreplicated store.
+struct CliService {
+    stop: tokio::sync::oneshot::Sender<()>,
+    done: tokio::task::JoinHandle<Result<(), Error>>,
+}
+
+#[cfg(feature = "replica-ingress")]
+pub struct CliReplica {
+    server: Server,
+    service: CliService,
+}
+
+#[cfg(feature = "replica-ingress")]
+impl CliReplica {
+    pub fn new(
+        server: Server,
+        stop: tokio::sync::oneshot::Sender<()>,
+        done: tokio::task::JoinHandle<Result<(), Error>>,
+    ) -> Self {
+        Self {
+            server,
+            service: CliService { stop, done },
+        }
+    }
+}
+
+/// Distribution entry for statically linked replica backends. Validation
+/// runs for both -t and normal startup. The returned future is polled only
+/// for actual startup; prepare must not bind, provision, or modify storage.
+/// Profiles without clustered JetStream use the very same standalone path.
+#[cfg(feature = "replica-ingress")]
+pub async fn run_cli_with_replica<F, Fut>(prepare: F) -> Result<(), Error>
+where
+    F: FnOnce(RoutedReplicaOptions) -> Result<Fut, Error>,
+    Fut: std::future::Future<Output = Result<CliReplica, Error>>,
+{
+    run_replica_cli(|cfg, _| {
+        cfg.validate_routed_replica()?;
+        storage_guard::validate_replica(&cfg.store_dir)?;
+        prepare(RoutedReplicaOptions::checked(cfg.clone()))
+    })
+    .await
+}
+
+#[cfg(feature = "replica-ingress")]
+async fn run_replica_cli<F, Fut>(prepare: F) -> Result<(), Error>
+where
+    F: FnOnce(&mut Config, &[(String, String)]) -> Result<Fut, Error>,
+    Fut: std::future::Future<Output = Result<CliReplica, Error>>,
+{
+    let Some((cfg, prepared)) = replica_config(std::env::args().skip(1), prepare)? else {
+        return Ok(());
+    };
+    run_cli_inner(cfg, |options| async move {
+        match prepared {
+            Some(launch) => {
+                let CliReplica { server, service } = launch.await?;
+                Ok((server, Some(service)))
+            }
+            None => Ok((Server::start(options).await?, None)),
+        }
+    })
+    .await
+}
+
+// Keep validation synchronous. Only a serving invocation can carry the
+// unpolled launch future out of this function. Standalone has no such future.
+#[cfg(feature = "replica-ingress")]
+fn replica_config<T>(
+    args: impl Iterator<Item = String>,
+    prepare: impl FnOnce(&mut Config, &[(String, String)]) -> Result<T, Error>,
+) -> Result<Option<(Config, Option<T>)>, Error> {
+    let mut factory = Some(prepare);
+    let mut prepared = None;
+    let cfg = Config::parse_argv_with(args, |cfg, reload, cli| {
+        if !cfg.jetstream || cfg.cluster.is_none() {
+            return cfg.validate();
+        }
+        if reload {
+            return Err("replicated JetStream configuration requires restart".into());
+        }
+        let prepare = factory.take().ok_or("duplicate replica startup")?;
+        prepared = Some(prepare(cfg, cli).map_err(|err| err.to_string())?);
+        Ok(())
+    })?;
+    Ok(cfg.map(|cfg| (cfg, prepared)))
+}
+
 /// CLI-only signal handling. No signal is registered by Server::start.
 pub async fn run_cli() -> Result<(), Error> {
     let Some(cfg) = Config::parse()? else {
         return Ok(());
     };
+    run_cli_inner(cfg, |options| async move {
+        Ok((Server::start(options).await?, None))
+    })
+    .await
+}
+
+async fn run_cli_inner<F, Fut>(cfg: Config, start: F) -> Result<(), Error>
+where
+    F: FnOnce(Options) -> Fut,
+    Fut: std::future::Future<Output = Result<(Server, Option<CliService>), Error>>,
+{
     #[cfg(unix)]
     let mut hup = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::hangup())?;
     #[cfg(unix)]
     let mut reopen = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::user_defined1())?;
     #[cfg(unix)]
     let mut ldm = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::user_defined2())?;
+    let legacy_domain = cfg
+        .default_js_domain
+        .as_ref()
+        .is_some_and(|d| !d.is_empty());
     let protocol = if cfg.https { "https" } else { "http" };
-    let mut server = Server::start(Options(cfg)).await?;
+    // Install the signal handlers before startup can expose a listening
+    // socket. In particular, a cancellable store claim may still be pending.
+    let signal = shutdown_signal();
+    tokio::pin!(signal);
+    let (mut server, mut service) = tokio::select! {
+        biased;
+        _ = &mut signal => return Ok(()),
+        started = start(Options(cfg)) => started?,
+    };
     let log = server.state.lock().unwrap().log.clone();
     log.event("INF", format_args!("Starting nats-server Rust v{VERSION}"));
+    if legacy_domain {
+        log.event(
+            "WRN",
+            format_args!("The option `default_js_domain` is a temporary backwards compatibility measure and will be removed"),
+        );
+    }
     if let Some(addr) = server.profiler_addr() {
         log.event("INF", format_args!("profiling port: {}", addr.port()));
     }
@@ -645,13 +903,32 @@ pub async fn run_cli() -> Result<(), Error> {
             server.local_addr()
         ),
     );
-    log.event("INF", format_args!("Server is ready"));
-    let signal = shutdown_signal();
-    tokio::pin!(signal);
-    loop {
+    if service.is_some() {
+        log.event(
+            "INF",
+            format_args!("Core server is ready; replicated JetStream requires a live quorum"),
+        );
+    } else {
+        log.event("INF", format_args!("Server is ready"));
+    }
+    let outcome = loop {
         tokio::select! {
-         _=&mut signal=>break,
-         terminated=&mut server.join=>return terminated?,
+         _=&mut signal=>{
+             log.event("INF", format_args!("Initiating Shutdown..."));
+             break None;
+         }
+         terminated=&mut server.join=>break Some(terminated.unwrap_or_else(|err| Err(err.into()))),
+         ended=async {
+             match service.as_mut() {
+                 Some(active) => (&mut active.done).await,
+                 None => std::future::pending().await,
+             }
+         }=>{
+             timeout(Duration::from_secs(8), server.shutdown())
+                .await.map_err(|_| "Core shutdown timed out")??;
+             ended??;
+             return Err("replica backend stopped unexpectedly".into());
+         }
          _=async{
           #[cfg(unix)]{reopen.recv().await;}
           #[cfg(not(unix))]std::future::pending::<()>().await;
@@ -670,6 +947,10 @@ pub async fn run_cli() -> Result<(), Error> {
           #[cfg(unix)]{hup.recv().await;}
           #[cfg(not(unix))]std::future::pending::<()>().await;
          }=>{
+          if service.is_some() {
+              log.event("ERR",format_args!("Reload failed: replicated JetStream requires restart"));
+              continue;
+          }
           let result=tokio::task::spawn_blocking(Config::parse).await?;
           match result{
            Ok(Some(cfg))=>match server.reload(Options(cfg)){
@@ -681,9 +962,27 @@ pub async fn run_cli() -> Result<(), Error> {
           }
          }
         }
+    };
+    let shutdown = async move {
+        match outcome {
+            Some(result) => result,
+            None => server.shutdown().await,
+        }
+    };
+    if let Some(active) = service {
+        // Stop enrollment before dropping its route handoff receiver. Bound
+        // the entire drain, including the broker and any in-flight handoff.
+        let _ = active.stop.send(());
+        timeout(Duration::from_secs(8), async move {
+            let result = shutdown.await;
+            active.done.await??;
+            result
+        })
+        .await
+        .map_err(|_| "replica shutdown timed out")??;
+    } else {
+        shutdown.await?;
     }
-    log.event("INF", format_args!("Initiating Shutdown..."));
-    server.shutdown().await?;
     log.event("INF", format_args!("Server Exiting.."));
     Ok(())
 }
@@ -696,4 +995,67 @@ async fn shutdown_signal() {
     }
     #[cfg(not(unix))]
     let _ = tokio::signal::ctrl_c().await;
+}
+
+#[cfg(all(test, feature = "replica-ingress"))]
+mod cli_tests {
+    use super::*;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn only_serving_clustered_argv_can_return_a_launch_plan() {
+        use crate::config::local_candidate::{fixture, inspect_effective, Candidate};
+        use std::net::{Ipv4Addr, TcpListener};
+        let root = tempfile::tempdir().unwrap();
+        let listeners = [(); 4].map(|_| TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap());
+        let [p, a, b, c] = listeners.each_ref().map(|s| s.local_addr().unwrap().port());
+        let (path, _) = fixture(root.path(), [a, b, c]);
+        let args = vec![
+            "-c".into(),
+            path.display().to_string(),
+            "-a".into(),
+            "127.0.0.1".into(),
+            "-p".into(),
+            p.to_string(),
+        ];
+        let visits = std::cell::Cell::new(0);
+        let inspect = |cfg: &mut Config, cli: &[(String, String)]| -> Result<_, Error> {
+            visits.set(visits.get() + 1);
+            Ok(inspect_effective(cfg, cli, root.path())?)
+        };
+        let mut check = args.clone();
+        check.push("-t".into());
+        assert!(replica_config(check.into_iter(), inspect)
+            .unwrap()
+            .is_none());
+        assert_eq!(visits.get(), 1);
+        let (_, selected) = replica_config(args.into_iter(), inspect).unwrap().unwrap();
+        assert!(matches!(selected, Some(Candidate::Local { .. })));
+        assert_eq!(visits.get(), 2);
+        let (_, standalone) = replica_config(std::iter::empty(), inspect)
+            .unwrap()
+            .unwrap();
+        assert!(standalone.is_none());
+        assert_eq!(visits.get(), 2);
+        assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 1);
+    }
+
+    #[tokio::test]
+    async fn stopped_backend_terminates_cli_and_releases_listener() {
+        let (sent, addr) = tokio::sync::oneshot::channel();
+        let run = run_cli_inner(Options::localhost().0, |options| async move {
+            let server = Server::start(options).await?;
+            sent.send(server.local_addr()).unwrap();
+            let (stop, _signal) = tokio::sync::oneshot::channel();
+            // Even a clean return is not a request for unreplicated fallback.
+            let done = tokio::spawn(async { Ok(()) });
+            Ok((server, Some(CliService { stop, done })))
+        });
+        let err = timeout(Duration::from_secs(5), run)
+            .await
+            .unwrap()
+            .unwrap_err();
+        assert_eq!(err.to_string(), "replica backend stopped unexpectedly");
+        let _rebound = TcpListener::bind(addr.await.unwrap()).await.unwrap();
+    }
 }

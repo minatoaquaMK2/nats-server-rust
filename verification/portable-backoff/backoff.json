@@ -1,0 +1,300 @@
+{
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "1a767e0f65a3adc2f440c78fd557084930699420e69235c10c6af693b79fb3fb",
+  "nats_py": "2.17.0",
+  "script_sha256": "5e0421956d114066e68574c15a614f9f1aee92092a8c5916acf3092f36f1d002",
+  "rows": [
+    {
+      "case": "config",
+      "round": 1,
+      "go": {
+        "too_many": 10116,
+        "negative": 10184,
+        "equal_accepted": true,
+        "first_wait": 180000000,
+        "updated_first": 210000000,
+        "cleared_wait": 1500000000
+      },
+      "rust": {
+        "too_many": 10116,
+        "negative": 10184,
+        "equal_accepted": true,
+        "first_wait": 180000000,
+        "updated_first": 210000000,
+        "cleared_wait": 1500000000
+      },
+      "status": "MATCH"
+    },
+    {
+      "case": "paced_tail",
+      "round": 1,
+      "go": {
+        "attempts": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "schedule_ns": [
+          210000000,
+          540000000,
+          540000000
+        ],
+        "ack_floor": 1
+      },
+      "rust": {
+        "attempts": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "schedule_ns": [
+          210000000,
+          540000000,
+          540000000
+        ],
+        "ack_floor": 1
+      },
+      "status": "MATCH"
+    },
+    {
+      "case": "independent",
+      "round": 1,
+      "go": {
+        "streams": [
+          1,
+          2,
+          1,
+          2
+        ],
+        "attempts": [
+          1,
+          1,
+          2,
+          2
+        ],
+        "independent": true
+      },
+      "rust": {
+        "streams": [
+          1,
+          2,
+          1,
+          2
+        ],
+        "attempts": [
+          1,
+          1,
+          2,
+          2
+        ],
+        "independent": true
+      },
+      "status": "MATCH"
+    },
+    {
+      "case": "restart",
+      "round": 1,
+      "go": {
+        "pending_after_restart": 1,
+        "attempt": 3,
+        "last_wait_ns": 1400000000,
+        "ack_floor": 1
+      },
+      "rust": {
+        "pending_after_restart": 1,
+        "attempt": 3,
+        "last_wait_ns": 1400000000,
+        "ack_floor": 1
+      },
+      "status": "MATCH"
+    },
+    {
+      "case": "progress_and_nak",
+      "round": 1,
+      "go": {
+        "progress_attempt": 3,
+        "progress_interval_ns": 720000000,
+        "immediate_nak_attempt": 4,
+        "ack_floor": 1
+      },
+      "rust": {
+        "progress_attempt": 3,
+        "progress_interval_ns": 720000000,
+        "immediate_nak_attempt": 4,
+        "ack_floor": 1
+      },
+      "status": "MATCH"
+    },
+    {
+      "case": "max_deliver",
+      "round": 1,
+      "go": {
+        "attempts": [
+          1,
+          2
+        ],
+        "next_status": 408,
+        "stream_messages": 1,
+        "ack_pending": 0
+      },
+      "rust": {
+        "attempts": [
+          1,
+          2
+        ],
+        "next_status": 408,
+        "stream_messages": 1,
+        "ack_pending": 0
+      },
+      "status": "MATCH"
+    },
+    {
+      "case": "config",
+      "round": 2,
+      "go": {
+        "too_many": 10116,
+        "negative": 10184,
+        "equal_accepted": true,
+        "first_wait": 180000000,
+        "updated_first": 210000000,
+        "cleared_wait": 1500000000
+      },
+      "rust": {
+        "too_many": 10116,
+        "negative": 10184,
+        "equal_accepted": true,
+        "first_wait": 180000000,
+        "updated_first": 210000000,
+        "cleared_wait": 1500000000
+      },
+      "status": "MATCH"
+    },
+    {
+      "case": "paced_tail",
+      "round": 2,
+      "go": {
+        "attempts": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "schedule_ns": [
+          210000000,
+          540000000,
+          540000000
+        ],
+        "ack_floor": 1
+      },
+      "rust": {
+        "attempts": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "schedule_ns": [
+          210000000,
+          540000000,
+          540000000
+        ],
+        "ack_floor": 1
+      },
+      "status": "MATCH"
+    },
+    {
+      "case": "independent",
+      "round": 2,
+      "go": {
+        "streams": [
+          1,
+          2,
+          1,
+          2
+        ],
+        "attempts": [
+          1,
+          1,
+          2,
+          2
+        ],
+        "independent": true
+      },
+      "rust": {
+        "streams": [
+          1,
+          2,
+          1,
+          2
+        ],
+        "attempts": [
+          1,
+          1,
+          2,
+          2
+        ],
+        "independent": true
+      },
+      "status": "MATCH"
+    },
+    {
+      "case": "restart",
+      "round": 2,
+      "go": {
+        "pending_after_restart": 1,
+        "attempt": 3,
+        "last_wait_ns": 1400000000,
+        "ack_floor": 1
+      },
+      "rust": {
+        "pending_after_restart": 1,
+        "attempt": 3,
+        "last_wait_ns": 1400000000,
+        "ack_floor": 1
+      },
+      "status": "MATCH"
+    },
+    {
+      "case": "progress_and_nak",
+      "round": 2,
+      "go": {
+        "progress_attempt": 3,
+        "progress_interval_ns": 720000000,
+        "immediate_nak_attempt": 4,
+        "ack_floor": 1
+      },
+      "rust": {
+        "progress_attempt": 3,
+        "progress_interval_ns": 720000000,
+        "immediate_nak_attempt": 4,
+        "ack_floor": 1
+      },
+      "status": "MATCH"
+    },
+    {
+      "case": "max_deliver",
+      "round": 2,
+      "go": {
+        "attempts": [
+          1,
+          2
+        ],
+        "next_status": 408,
+        "stream_messages": 1,
+        "ack_pending": 0
+      },
+      "rust": {
+        "attempts": [
+          1,
+          2
+        ],
+        "next_status": 408,
+        "stream_messages": 1,
+        "ack_pending": 0
+      },
+      "status": "MATCH"
+    }
+  ]
+}

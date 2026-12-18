@@ -1,0 +1,3340 @@
+{
+  "schema": 2,
+  "harness_sha256": "827a7047c9f27175da2df1724050dd1d4f172afc01f3f1b3575dd92860ad4e0a",
+  "tag_object": "13a6ce7eca8cbbe13beb27d85e6c63ba3cbed3af",
+  "reference": "v2.15.4",
+  "commit": "0045630c9d65e23d6173642b071d4c5d78d0de87",
+  "oracle_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "4d6c1ae4492e5ce82e80b8a7d2251527b45d63b91509fb27886e84f376d50d8e",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "mode": "differential",
+  "cases": {
+    "options.h": {
+      "reference": {
+        "observed": {
+          "mode": "banner",
+          "stderr": false,
+          "stdout": true
+        },
+        "elapsed_ms": 6
+      },
+      "candidate": {
+        "observed": {
+          "mode": "banner",
+          "stderr": false,
+          "stdout": true
+        },
+        "elapsed_ms": 14
+      },
+      "verdict": "MATCH"
+    },
+    "options.help": {
+      "reference": {
+        "observed": {
+          "mode": "banner",
+          "stderr": false,
+          "stdout": true
+        },
+        "elapsed_ms": 15
+      },
+      "candidate": {
+        "observed": {
+          "mode": "banner",
+          "stderr": false,
+          "stdout": true
+        },
+        "elapsed_ms": 7
+      },
+      "verdict": "MATCH"
+    },
+    "options.port": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 15
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 6
+      },
+      "verdict": "MATCH"
+    },
+    "options.p": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 8
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 12
+      },
+      "verdict": "MATCH"
+    },
+    "options.n": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 9
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 17
+      },
+      "verdict": "MATCH"
+    },
+    "options.name": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 11
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 16
+      },
+      "verdict": "MATCH"
+    },
+    "options.server_name": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 6
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 13
+      },
+      "verdict": "MATCH"
+    },
+    "options.addr": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 15
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 16
+      },
+      "verdict": "MATCH"
+    },
+    "options.a": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 4
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 17
+      },
+      "verdict": "MATCH"
+    },
+    "options.net": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 13
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 12
+      },
+      "verdict": "MATCH"
+    },
+    "options.client_advertise": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 8
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 9
+      },
+      "verdict": "MATCH"
+    },
+    "options.D": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 11
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 12
+      },
+      "verdict": "MATCH"
+    },
+    "options.debug": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 20
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 15
+      },
+      "verdict": "MATCH"
+    },
+    "options.V": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 8
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 12
+      },
+      "verdict": "MATCH"
+    },
+    "options.VV": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 5
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 8
+      },
+      "verdict": "MATCH"
+    },
+    "options.trace": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 6
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 13
+      },
+      "verdict": "MATCH"
+    },
+    "options.DV": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 5
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 13
+      },
+      "verdict": "MATCH"
+    },
+    "options.DVV": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 8
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 17
+      },
+      "verdict": "MATCH"
+    },
+    "options.T": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 6
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 7
+      },
+      "verdict": "MATCH"
+    },
+    "options.logtime": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 4
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 5
+      },
+      "verdict": "MATCH"
+    },
+    "options.logtime_utc": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 9
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 6
+      },
+      "verdict": "MATCH"
+    },
+    "options.user": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 14
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 13
+      },
+      "verdict": "MATCH"
+    },
+    "options.pass": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 5
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 10
+      },
+      "verdict": "MATCH"
+    },
+    "options.auth": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 5
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 13
+      },
+      "verdict": "MATCH"
+    },
+    "options.m": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 12
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 8
+      },
+      "verdict": "MATCH"
+    },
+    "options.http_port": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 4
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 9
+      },
+      "verdict": "MATCH"
+    },
+    "options.ms": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 7
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 11
+      },
+      "verdict": "MATCH"
+    },
+    "options.https_port": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 6
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 33
+      },
+      "verdict": "MATCH"
+    },
+    "options.c": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 14
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 14
+      },
+      "verdict": "MATCH"
+    },
+    "options.config": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 15
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 14
+      },
+      "verdict": "MATCH"
+    },
+    "options.t": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 11
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 16
+      },
+      "verdict": "MATCH"
+    },
+    "options.test_reload": {
+      "reference": {
+        "observed": {
+          "confirmation": "can be reloaded",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 11
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "can be reloaded",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 13
+      },
+      "verdict": "MATCH"
+    },
+    "options.sl": {
+      "reference": {
+        "observed": {
+          "existing": "alive",
+          "mode": "owned-child-reload",
+          "new_max_payload": 4096
+        },
+        "elapsed_ms": 47
+      },
+      "candidate": {
+        "observed": {
+          "existing": "alive",
+          "mode": "owned-child-reload",
+          "new_max_payload": 4096
+        },
+        "elapsed_ms": 76
+      },
+      "verdict": "MATCH"
+    },
+    "options.signal": {
+      "reference": {
+        "observed": {
+          "existing": "alive",
+          "mode": "owned-child-reload",
+          "new_max_payload": 4096
+        },
+        "elapsed_ms": 33
+      },
+      "candidate": {
+        "observed": {
+          "existing": "alive",
+          "mode": "owned-child-reload",
+          "new_max_payload": 4096
+        },
+        "elapsed_ms": 89
+      },
+      "verdict": "MATCH"
+    },
+    "options.P": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 11
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 14
+      },
+      "verdict": "MATCH"
+    },
+    "options.pid": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 5
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 11
+      },
+      "verdict": "MATCH"
+    },
+    "options.ports_file_dir": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 7
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 14
+      },
+      "verdict": "MATCH"
+    },
+    "options.l": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 18
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 9
+      },
+      "verdict": "MATCH"
+    },
+    "options.log": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 9
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 6
+      },
+      "verdict": "MATCH"
+    },
+    "options.log_size_limit": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 7
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 9
+      },
+      "verdict": "MATCH"
+    },
+    "options.s": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 7
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 7
+      },
+      "verdict": "MATCH"
+    },
+    "options.syslog": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 14
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 10
+      },
+      "verdict": "MATCH"
+    },
+    "options.r": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 23
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 22
+      },
+      "verdict": "MATCH"
+    },
+    "options.remote_syslog": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 24
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 12
+      },
+      "verdict": "MATCH"
+    },
+    "options.version": {
+      "reference": {
+        "observed": {
+          "mode": "banner",
+          "stderr": false,
+          "stdout": true
+        },
+        "elapsed_ms": 4
+      },
+      "candidate": {
+        "observed": {
+          "mode": "banner",
+          "stderr": false,
+          "stdout": true
+        },
+        "elapsed_ms": 6
+      },
+      "verdict": "MATCH"
+    },
+    "options.v": {
+      "reference": {
+        "observed": {
+          "mode": "banner",
+          "stderr": false,
+          "stdout": true
+        },
+        "elapsed_ms": 21
+      },
+      "candidate": {
+        "observed": {
+          "mode": "banner",
+          "stderr": false,
+          "stdout": true
+        },
+        "elapsed_ms": 7
+      },
+      "verdict": "MATCH"
+    },
+    "options.profile": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 8
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 17
+      },
+      "verdict": "MATCH"
+    },
+    "options.routes": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 10
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 10
+      },
+      "verdict": "MATCH"
+    },
+    "options.cluster": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 13
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 9
+      },
+      "verdict": "MATCH"
+    },
+    "options.cluster_listen": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 11
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 6
+      },
+      "verdict": "MATCH"
+    },
+    "options.cluster_advertise": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 7
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 7
+      },
+      "verdict": "MATCH"
+    },
+    "options.no_advertise": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 5
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 8
+      },
+      "verdict": "MATCH"
+    },
+    "options.connect_retries": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 7
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 17
+      },
+      "verdict": "MATCH"
+    },
+    "options.cluster_name": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 15
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 8
+      },
+      "verdict": "MATCH"
+    },
+    "options.help_tls": {
+      "reference": {
+        "observed": {
+          "mode": "banner",
+          "stderr": false,
+          "stdout": true
+        },
+        "elapsed_ms": 9
+      },
+      "candidate": {
+        "observed": {
+          "mode": "banner",
+          "stderr": false,
+          "stdout": true
+        },
+        "elapsed_ms": 7
+      },
+      "verdict": "MATCH"
+    },
+    "options.tls": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 6
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 18
+      },
+      "verdict": "MATCH"
+    },
+    "options.tlsverify": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 7
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 10
+      },
+      "verdict": "MATCH"
+    },
+    "options.tlscert": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 6
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 8
+      },
+      "verdict": "MATCH"
+    },
+    "options.tlskey": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 14
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 11
+      },
+      "verdict": "MATCH"
+    },
+    "options.tlscacert": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 8
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 13
+      },
+      "verdict": "MATCH"
+    },
+    "options.max_traced_msg_len": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 10
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 6
+      },
+      "verdict": "MATCH"
+    },
+    "options.js": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 7
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 8
+      },
+      "verdict": "MATCH"
+    },
+    "options.jetstream": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 7
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 15
+      },
+      "verdict": "MATCH"
+    },
+    "options.sd": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 9
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 9
+      },
+      "verdict": "MATCH"
+    },
+    "options.store_dir": {
+      "reference": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 5
+      },
+      "candidate": {
+        "observed": {
+          "confirmation": "is valid",
+          "mode": "config-validation"
+        },
+        "elapsed_ms": 11
+      },
+      "verdict": "MATCH"
+    },
+    "settings.listen": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:46fa86b1fb561a16f4550523e7c6a994725a98d8d996b9919a34298b38e0a909"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 9
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:46fa86b1fb561a16f4550523e7c6a994725a98d8d996b9919a34298b38e0a909"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 7
+      },
+      "verdict": "MATCH"
+    },
+    "settings.client_advertise": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:214dea0e32541baaa8e3696584a775fea4d70d460597a4bcc4fe61a1994ad3c1"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 6
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:214dea0e32541baaa8e3696584a775fea4d70d460597a4bcc4fe61a1994ad3c1"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 12
+      },
+      "verdict": "MATCH"
+    },
+    "settings.port": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:36d09d5013b2cc8df4589ed055dd36fe2861f4edfba94155df58e65188f78bee"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 9
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:36d09d5013b2cc8df4589ed055dd36fe2861f4edfba94155df58e65188f78bee"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 8
+      },
+      "verdict": "MATCH"
+    },
+    "settings.server_name": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:e5e32b2778d8545d1f3a0509ec75c801a1cae39986e0019d53ee18ba3909575b"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 7
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:e5e32b2778d8545d1f3a0509ec75c801a1cae39986e0019d53ee18ba3909575b"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 9
+      },
+      "verdict": "MATCH"
+    },
+    "settings.host": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:d746e68c0a2972bb507e79ed8ed78479684ba3901582e5d8135285a945151927"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 12
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:d746e68c0a2972bb507e79ed8ed78479684ba3901582e5d8135285a945151927"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 10
+      },
+      "verdict": "MATCH"
+    },
+    "settings.net": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:597132613b8f3d01d58da55a6ce8e7055dd6d5e0cc5e4938120958b464407b0b"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 6
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:597132613b8f3d01d58da55a6ce8e7055dd6d5e0cc5e4938120958b464407b0b"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 9
+      },
+      "verdict": "MATCH"
+    },
+    "settings.debug": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:eca738dbc8155b8e2da07ff1a72a27aea10ba0fe3256289ad8b18ef5846bec7e"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 16
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:eca738dbc8155b8e2da07ff1a72a27aea10ba0fe3256289ad8b18ef5846bec7e"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 12
+      },
+      "verdict": "MATCH"
+    },
+    "settings.trace": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:8aeb0dba4c4a510e44ad46b8ca6ed474e1fdeb9b9450a2f4ac1a8bcce45db155"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 14
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:8aeb0dba4c4a510e44ad46b8ca6ed474e1fdeb9b9450a2f4ac1a8bcce45db155"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 13
+      },
+      "verdict": "MATCH"
+    },
+    "settings.trace_verbose": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:19c4e613790b0ea9601571a8a6d933943dae06401e2bcaea1de31a1a1be8421f"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 4
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:19c4e613790b0ea9601571a8a6d933943dae06401e2bcaea1de31a1a1be8421f"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 24
+      },
+      "verdict": "MATCH"
+    },
+    "settings.trace_headers": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:b6ca0006de413ebf8e27b184132db0a443ee17c2325aff1da60bc80b0e3824eb"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 12
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:b6ca0006de413ebf8e27b184132db0a443ee17c2325aff1da60bc80b0e3824eb"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 6
+      },
+      "verdict": "MATCH"
+    },
+    "settings.logtime": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:1007762514c83c1180e7b6709d68491381c7dfddc1ef9c0f43f4896b558c0111"
+          ],
+          "neutral_fixture": true
+        },
+        "elapsed_ms": 6
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:1007762514c83c1180e7b6709d68491381c7dfddc1ef9c0f43f4896b558c0111"
+          ],
+          "neutral_fixture": true
+        },
+        "elapsed_ms": 7
+      },
+      "verdict": "MATCH"
+    },
+    "settings.logtime_utc": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:367e1d1b4c99f56211c4ee4bc44ccf6dcb2256722481e32fad9d9ba12392ff4b"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 6
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:367e1d1b4c99f56211c4ee4bc44ccf6dcb2256722481e32fad9d9ba12392ff4b"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 5
+      },
+      "verdict": "MATCH"
+    },
+    "settings.mappings": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:cbeaa5d1cb5a8382726b78ef7d97dead71d90bcf685690feac55677a8c1aff54"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 8
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:cbeaa5d1cb5a8382726b78ef7d97dead71d90bcf685690feac55677a8c1aff54"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 9
+      },
+      "verdict": "MATCH"
+    },
+    "settings.maps": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:e673074e40338954de1e6e237b0f13c5ebd1092d99764ee7851d4afcbf4cfc79"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 7
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:e673074e40338954de1e6e237b0f13c5ebd1092d99764ee7851d4afcbf4cfc79"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 16
+      },
+      "verdict": "MATCH"
+    },
+    "settings.disable_sublist_cache": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:ee8ce9c8aa9fb58957cab168327ac4feb3e9776dd495c23fc88673ef7b02f9e1"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 11
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:ee8ce9c8aa9fb58957cab168327ac4feb3e9776dd495c23fc88673ef7b02f9e1"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 8
+      },
+      "verdict": "MATCH"
+    },
+    "settings.no_sublist_cache": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:45c9224041e6657639f17b3927095fafb8e06ef0dc3337f1d21b677fef0a4368"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 7
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:45c9224041e6657639f17b3927095fafb8e06ef0dc3337f1d21b677fef0a4368"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 8
+      },
+      "verdict": "MATCH"
+    },
+    "settings.accounts": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:a30a0780373370320d12ad05ebdda309ea332f7e8191b75c5264ed14b496caf1"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 10
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:a30a0780373370320d12ad05ebdda309ea332f7e8191b75c5264ed14b496caf1"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 7
+      },
+      "verdict": "MATCH"
+    },
+    "settings.default_sentinel": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:10a02f112d33bb8f11496e58bb2114a70a6bf155149a18178b8648868e80c957"
+          ],
+          "neutral_fixture": true
+        },
+        "elapsed_ms": 10
+      },
+      "candidate": {
+        "error": "AssertionError: default_sentinel: nats-server: unknown or unsupported field \"default_sentinel\": got 1, expected 0",
+        "elapsed_ms": 7
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.authorization": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:aaa8358a21a5016cbafa038439b137b81f668ab1960fe557d000e0ae24fa7194"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 6
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:aaa8358a21a5016cbafa038439b137b81f668ab1960fe557d000e0ae24fa7194"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 8
+      },
+      "verdict": "MATCH"
+    },
+    "settings.http": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:51db961fda7148b6ddebc6c198e50d95a74e1056bafcfb2afa503511a3527343"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 10
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:51db961fda7148b6ddebc6c198e50d95a74e1056bafcfb2afa503511a3527343"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 8
+      },
+      "verdict": "MATCH"
+    },
+    "settings.https": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:2e04f975880cb1d7f8e6b1b4bdc6735469f16a7d48f0fd94eb8df5ce593a1b16"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 8
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:2e04f975880cb1d7f8e6b1b4bdc6735469f16a7d48f0fd94eb8df5ce593a1b16"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 26
+      },
+      "verdict": "MATCH"
+    },
+    "settings.http_port": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:fcaace234910a18a357a7a3e690526887b3db140ad9ee9f4fcecda9e839ea661"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 9
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:fcaace234910a18a357a7a3e690526887b3db140ad9ee9f4fcecda9e839ea661"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 20
+      },
+      "verdict": "MATCH"
+    },
+    "settings.monitor_port": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:120c98d604b5d482c27c889398eed8eb456f9efa0e0ebc022b33d30d74bcb4bd"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 10
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:120c98d604b5d482c27c889398eed8eb456f9efa0e0ebc022b33d30d74bcb4bd"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 12
+      },
+      "verdict": "MATCH"
+    },
+    "settings.https_port": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:55d298cad83947fd979dc6f9f3f3eaa2c7d82360c47979d755a0a26a47b77c97"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 13
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:55d298cad83947fd979dc6f9f3f3eaa2c7d82360c47979d755a0a26a47b77c97"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 10
+      },
+      "verdict": "MATCH"
+    },
+    "settings.http_base_path": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:d56104135b47423c43607300802d182874506130cb24f3268bf419ae18555f43"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 20
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:d56104135b47423c43607300802d182874506130cb24f3268bf419ae18555f43"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 9
+      },
+      "verdict": "MATCH"
+    },
+    "settings.cluster": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:982ec116062272c221403e80ed47ce5ebc51ac2341a5ec451dbe8e1b6220e062"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 9
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:982ec116062272c221403e80ed47ce5ebc51ac2341a5ec451dbe8e1b6220e062"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 20
+      },
+      "verdict": "MATCH"
+    },
+    "settings.gateway": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:7b4be381ce7c2f8f11a84b68585fc7963716636ab95a861291de0927dad13493"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 16
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:7b4be381ce7c2f8f11a84b68585fc7963716636ab95a861291de0927dad13493"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 6
+      },
+      "verdict": "MATCH"
+    },
+    "settings.leaf": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:a2f6975095c0ff2f5b13c71818c274aea88fbf18891087393e2e3425babac296"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 10
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:a2f6975095c0ff2f5b13c71818c274aea88fbf18891087393e2e3425babac296"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 6
+      },
+      "verdict": "MATCH"
+    },
+    "settings.leafnodes": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:b9209461d652f23a55bafe23d1be65061043a6096abb9eb1b8a328978329c857"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 24
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:b9209461d652f23a55bafe23d1be65061043a6096abb9eb1b8a328978329c857"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 15
+      },
+      "verdict": "MATCH"
+    },
+    "settings.store_dir": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:62204128c2b4e74ebdc19af225a99db82a9433aa32486fe377da0bb8c3226d6d"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 6
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:62204128c2b4e74ebdc19af225a99db82a9433aa32486fe377da0bb8c3226d6d"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 12
+      },
+      "verdict": "MATCH"
+    },
+    "settings.storedir": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:084945e319732a81490a580e65608235eb7d47c7532af1a58cfa4596bd2e554a"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 5
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:084945e319732a81490a580e65608235eb7d47c7532af1a58cfa4596bd2e554a"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 5
+      },
+      "verdict": "MATCH"
+    },
+    "settings.jetstream": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:e7d204770271ae26b0756dc6739d48129daecdc4e6d60e61fe73e9b54d718d7a"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 16
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:e7d204770271ae26b0756dc6739d48129daecdc4e6d60e61fe73e9b54d718d7a"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 7
+      },
+      "verdict": "MATCH"
+    },
+    "settings.logfile": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:a8d61c0d9bfdca9aee68218c33fd4047ff6a6e559617bf32e64cc2b89b033cb7"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 10
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:a8d61c0d9bfdca9aee68218c33fd4047ff6a6e559617bf32e64cc2b89b033cb7"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 11
+      },
+      "verdict": "MATCH"
+    },
+    "settings.log_file": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:c49793169b981f6fbd0636531abd5866865d1006be53a8dfcafd9d32b2236102"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 7
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:c49793169b981f6fbd0636531abd5866865d1006be53a8dfcafd9d32b2236102"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 18
+      },
+      "verdict": "MATCH"
+    },
+    "settings.logfile_size_limit": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:0098184932bfe559bd3ba357363a9f3af6f1913b8dd9728dbd4b6f4cb39bb057"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 5
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:0098184932bfe559bd3ba357363a9f3af6f1913b8dd9728dbd4b6f4cb39bb057"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 8
+      },
+      "verdict": "MATCH"
+    },
+    "settings.log_size_limit": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:c56e08265deca1a4372365eb0912ee823572a7e27b07bb92431a1b5408d0e3a9"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 6
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:c56e08265deca1a4372365eb0912ee823572a7e27b07bb92431a1b5408d0e3a9"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 12
+      },
+      "verdict": "MATCH"
+    },
+    "settings.logfile_max_num": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:a6b3c90282b697d47ccd94a1b561417dfe1d8d191fd24f6bec371ed3432d37ec"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 6
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:a6b3c90282b697d47ccd94a1b561417dfe1d8d191fd24f6bec371ed3432d37ec"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 12
+      },
+      "verdict": "MATCH"
+    },
+    "settings.log_max_num": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:d58f3422a526bb7d934b26e87fc67d8a8623e6b4fc11285fea059e47058a4d97"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 11
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:d58f3422a526bb7d934b26e87fc67d8a8623e6b4fc11285fea059e47058a4d97"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 16
+      },
+      "verdict": "MATCH"
+    },
+    "settings.syslog": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:738993874cf54a02d9c46f28d70443bc44d5c4d89673995807a683230b30aa9d"
+          ],
+          "neutral_fixture": true
+        },
+        "elapsed_ms": 11
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:738993874cf54a02d9c46f28d70443bc44d5c4d89673995807a683230b30aa9d"
+          ],
+          "neutral_fixture": true
+        },
+        "elapsed_ms": 23
+      },
+      "verdict": "MATCH"
+    },
+    "settings.remote_syslog": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:aa165b67823dfd182a75248d70d3d3984d8ca86055a1a595da733e6349559c9a"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 5
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:aa165b67823dfd182a75248d70d3d3984d8ca86055a1a595da733e6349559c9a"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 12
+      },
+      "verdict": "MATCH"
+    },
+    "settings.pidfile": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:656afa8e1b7801c2a2df5ec6f0955fe5f5b8f47d2b8ebd722d99af6413517b95"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 7
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:656afa8e1b7801c2a2df5ec6f0955fe5f5b8f47d2b8ebd722d99af6413517b95"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 12
+      },
+      "verdict": "MATCH"
+    },
+    "settings.pid_file": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:0d40a4061e7a70fde528fd42bf6f41d1614d2bb0c9ad34e414da85230059a222"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 10
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:0d40a4061e7a70fde528fd42bf6f41d1614d2bb0c9ad34e414da85230059a222"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 5
+      },
+      "verdict": "MATCH"
+    },
+    "settings.ports_file_dir": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:9c7ff712f44772b6e0cc41441f8db3980fcde2a196110b5f04536283948865e6"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 14
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:9c7ff712f44772b6e0cc41441f8db3980fcde2a196110b5f04536283948865e6"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 7
+      },
+      "verdict": "MATCH"
+    },
+    "settings.prof_port": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:9eb3b3d9020feed1ba797ced7f220a564e22e7d31f7b369b23b088a0cd2c7bda"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 10
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:9eb3b3d9020feed1ba797ced7f220a564e22e7d31f7b369b23b088a0cd2c7bda"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 7
+      },
+      "verdict": "MATCH"
+    },
+    "settings.prof_block_rate": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:d1e87bb737a87400f9d0f4dd27398ce7d8fe6a30091c81ff7c589101b4db01e5"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 14
+      },
+      "candidate": {
+        "error": "AssertionError: prof_block_rate: nats-server: unknown or unsupported field \"prof_block_rate\": got 1, expected 0",
+        "elapsed_ms": 11
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.max_control_line": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:dbb271d4215134cfe3f2d90a6c67e9390c1bb64bf28384ea078571f1ad8bce65"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 6
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:dbb271d4215134cfe3f2d90a6c67e9390c1bb64bf28384ea078571f1ad8bce65"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 12
+      },
+      "verdict": "MATCH"
+    },
+    "settings.max_connect_line": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:a994798a17e4f1d786996144072f73a3282706a27f1d4fd5549b380ea4611e6f"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 5
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:a994798a17e4f1d786996144072f73a3282706a27f1d4fd5549b380ea4611e6f"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 13
+      },
+      "verdict": "MATCH"
+    },
+    "settings.allowed_algorithms": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:f1590f73286d64981de1d0660f4ea04d288ecd7974a604bd5fa307c2b553446d"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 7
+      },
+      "candidate": {
+        "error": "AssertionError: allowed_algorithms: nats-server: unknown or unsupported field \"allowed_algorithms\": got 1, expected 0",
+        "elapsed_ms": 14
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.max_payload": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:77ef3955b5be297ff38d420aadf73b569d7341ac9ae8bfed5c0bfd34a9cd2c1e"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 8
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:77ef3955b5be297ff38d420aadf73b569d7341ac9ae8bfed5c0bfd34a9cd2c1e"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 20
+      },
+      "verdict": "MATCH"
+    },
+    "settings.max_pending": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:ff0d4b643ccf609a94096383abb5d93c3804844f453fd5b2bb6680c217c0dc92"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 8
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:ff0d4b643ccf609a94096383abb5d93c3804844f453fd5b2bb6680c217c0dc92"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 13
+      },
+      "verdict": "MATCH"
+    },
+    "settings.proxy_protocol": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:d7c9f4203608bf106975f2785e59298217a94c7640a72b97e750b59444a20d83"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 13
+      },
+      "candidate": {
+        "error": "AssertionError: proxy_protocol: nats-server: unknown or unsupported field \"proxy_protocol\": got 1, expected 0",
+        "elapsed_ms": 81
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.max_connections": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:ce7c2cd3eb3a1588161c3fca0ac8c5cb1c9d0646db0ef8f0821de82829fef6dc"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 5
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:ce7c2cd3eb3a1588161c3fca0ac8c5cb1c9d0646db0ef8f0821de82829fef6dc"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 14
+      },
+      "verdict": "MATCH"
+    },
+    "settings.max_conn": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:a70bdb2b77b5dda1abc297a484373ace1561a3a489409e99d4da851d0b5b46f0"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 8
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:a70bdb2b77b5dda1abc297a484373ace1561a3a489409e99d4da851d0b5b46f0"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 11
+      },
+      "verdict": "MATCH"
+    },
+    "settings.max_traced_msg_len": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:487b2eeb5d96b61ce635c29a0d06aaa0a179d80287ac09cc08cdd4c3c06bd873"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 8
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:487b2eeb5d96b61ce635c29a0d06aaa0a179d80287ac09cc08cdd4c3c06bd873"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 6
+      },
+      "verdict": "MATCH"
+    },
+    "settings.max_subscriptions": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:b5116f3a6cb7057fe3d3124a15dc12667fb814918d481095b53e6a9a1230a41c"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 6
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:b5116f3a6cb7057fe3d3124a15dc12667fb814918d481095b53e6a9a1230a41c"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 7
+      },
+      "verdict": "MATCH"
+    },
+    "settings.max_subs": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:e251a3da626e320c30d23c02d0d679c547771902b9c126acaee1e88209ce0fda"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 5
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:e251a3da626e320c30d23c02d0d679c547771902b9c126acaee1e88209ce0fda"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 9
+      },
+      "verdict": "MATCH"
+    },
+    "settings.max_sub_tokens": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:df1b177878578af9e89f54e9e1b4dbcd944d7131ffd2dcd0d296a097876d554a"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 12
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:df1b177878578af9e89f54e9e1b4dbcd944d7131ffd2dcd0d296a097876d554a"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 17
+      },
+      "verdict": "MATCH"
+    },
+    "settings.max_subscription_tokens": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:317bf8c27331cb922ae3c46a4fcdeff94d16816380c82832e3e2aeafafd2bc6e"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 8
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:317bf8c27331cb922ae3c46a4fcdeff94d16816380c82832e3e2aeafafd2bc6e"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 7
+      },
+      "verdict": "MATCH"
+    },
+    "settings.ping_interval": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:fe15c690d42a18b05312b99c80f187da4174c1a13b5468c22e1d38847812a742"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 9
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:fe15c690d42a18b05312b99c80f187da4174c1a13b5468c22e1d38847812a742"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 9
+      },
+      "verdict": "MATCH"
+    },
+    "settings.ping_max": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:b95ecc47d04d6e9d8c3baefc053d4399a8d98fd64490767af6e0dd3a977c6931"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 10
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:b95ecc47d04d6e9d8c3baefc053d4399a8d98fd64490767af6e0dd3a977c6931"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 13
+      },
+      "verdict": "MATCH"
+    },
+    "settings.tls": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:b5593b6f4c74c775882018a6daab3c885675d9603739c9d74202e4a42ed589ab"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 9
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:b5593b6f4c74c775882018a6daab3c885675d9603739c9d74202e4a42ed589ab"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 16
+      },
+      "verdict": "MATCH"
+    },
+    "settings.ocsp": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:749ab503a74976272b6631e2b8cf451a00a8158ee88c85433f77830c125cb1df"
+          ],
+          "neutral_fixture": true
+        },
+        "elapsed_ms": 7
+      },
+      "candidate": {
+        "error": "AssertionError: ocsp: nats-server: unknown or unsupported field \"ocsp\": got 1, expected 0",
+        "elapsed_ms": 10
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.allow_non_tls": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:a19a90c3dd14df72748a22da7bd311bacfcf068a6453621f719b00f16ce66181"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 7
+      },
+      "candidate": {
+        "error": "AssertionError: allow_non_tls: nats-server: mixed TLS/plaintext listeners are not supported: got 1, expected 0",
+        "elapsed_ms": 9
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.write_deadline": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:328a9402e879c8dc62cfec8a5629f90f79dd2f9de69c243c367feb9173ff117b"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 11
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:328a9402e879c8dc62cfec8a5629f90f79dd2f9de69c243c367feb9173ff117b"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 12
+      },
+      "verdict": "MATCH"
+    },
+    "settings.write_timeout": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:9547bc5c6caddf3dd6ffc62cd9963b9f82dffe4646a9c2853549baa46f24e932"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 13
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:9547bc5c6caddf3dd6ffc62cd9963b9f82dffe4646a9c2853549baa46f24e932"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 12
+      },
+      "verdict": "MATCH"
+    },
+    "settings.lame_duck_duration": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:25eb1bddf3db5c9c50cad7285e07e908e365bb06f45543cc103336348935abea"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 9
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:25eb1bddf3db5c9c50cad7285e07e908e365bb06f45543cc103336348935abea"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 23
+      },
+      "verdict": "MATCH"
+    },
+    "settings.lame_duck_grace_period": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:c6685bff0fecb9c57affecd0c3692b357c69736daa93ef2854f69bca786f56db"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 6
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:c6685bff0fecb9c57affecd0c3692b357c69736daa93ef2854f69bca786f56db"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 7
+      },
+      "verdict": "MATCH"
+    },
+    "settings.operator": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:4f2800069043906811cb205761aa746867961a61e5590d9e38bd28bb68d16ff1"
+          ],
+          "neutral_fixture": true
+        },
+        "elapsed_ms": 9
+      },
+      "candidate": {
+        "error": "AssertionError: operator: nats-server: unknown or unsupported field \"operator\": got 1, expected 0",
+        "elapsed_ms": 6
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.operators": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:24ab09a577172c6091ea77855d1b670a65bcb09e87bc06271ee9ddec4716f09d"
+          ],
+          "neutral_fixture": true
+        },
+        "elapsed_ms": 10
+      },
+      "candidate": {
+        "error": "AssertionError: operators: nats-server: unknown or unsupported field \"operators\": got 1, expected 0",
+        "elapsed_ms": 9
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.roots": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:f34d974cb18120541a13197270b3ea37bc1ab1734718050ca44fc74a64e7d1d2"
+          ],
+          "neutral_fixture": true
+        },
+        "elapsed_ms": 13
+      },
+      "candidate": {
+        "error": "AssertionError: roots: nats-server: unknown or unsupported field \"resolver\": got 1, expected 0",
+        "elapsed_ms": 10
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.root": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:59d6d944ef75a49addd2c98d8722edaa8292e624c216acecc188df7297de861b"
+          ],
+          "neutral_fixture": true
+        },
+        "elapsed_ms": 7
+      },
+      "candidate": {
+        "error": "AssertionError: root: nats-server: unknown or unsupported field \"resolver\": got 1, expected 0",
+        "elapsed_ms": 7
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.root_operators": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:032172cee21df7f1150c8ae2d8a26e1acbf4d2cc8ae443f137ac5ca0263717ed"
+          ],
+          "neutral_fixture": true
+        },
+        "elapsed_ms": 10
+      },
+      "candidate": {
+        "error": "AssertionError: root_operators: nats-server: unknown or unsupported field \"resolver\": got 1, expected 0",
+        "elapsed_ms": 7
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.root_operator": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:4c850ea686fd7a4134c650aba6541de8d4fef82ad9416c10488f88090f7dfb70"
+          ],
+          "neutral_fixture": true
+        },
+        "elapsed_ms": 11
+      },
+      "candidate": {
+        "error": "AssertionError: root_operator: nats-server: unknown or unsupported field \"resolver\": got 1, expected 0",
+        "elapsed_ms": 11
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.resolver": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:7cb84b018ba544332663371420c3c4db16652570c58b5b44577721b45c64d777"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 8
+      },
+      "candidate": {
+        "error": "AssertionError: resolver: nats-server: unknown or unsupported field \"resolver\": got 1, expected 0",
+        "elapsed_ms": 12
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.account_resolver": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:42484cf58ebc6691d50d9bacf6406693a207d1857fb5a51531afb5e2c2030b24"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 14
+      },
+      "candidate": {
+        "error": "AssertionError: account_resolver: nats-server: unknown or unsupported field \"account_resolver\": got 1, expected 0",
+        "elapsed_ms": 7
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.accounts_resolver": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:7b79fbb0a3f89b0b92a21d3efc2cb20d90729d0d5237ac353c660df657f6bed3"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 12
+      },
+      "candidate": {
+        "error": "AssertionError: accounts_resolver: nats-server: unknown or unsupported field \"accounts_resolver\": got 1, expected 0",
+        "elapsed_ms": 8
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.resolver_tls": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:07157decd6755a1356fca263fb5f307dd9dec129132b4e224b163cab0c5943a8"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 6
+      },
+      "candidate": {
+        "error": "AssertionError: resolver_tls: nats-server: unknown or unsupported field \"resolver_tls\": got 1, expected 0",
+        "elapsed_ms": 6
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.resolver_preload": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:29046710b5b5763f41059d4e8272274bfd45f2668b5975828e4b9bb96c5815a6"
+          ],
+          "neutral_fixture": true
+        },
+        "elapsed_ms": 7
+      },
+      "candidate": {
+        "error": "AssertionError: resolver_preload: nats-server: unknown or unsupported field \"resolver\": got 1, expected 0",
+        "elapsed_ms": 8
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.resolver_pinned_accounts": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:3d6a9ef175036e0e8ac356b48fc37cf7758700619600c242bf5d4def2cc9f689"
+          ],
+          "neutral_fixture": true
+        },
+        "elapsed_ms": 6
+      },
+      "candidate": {
+        "error": "AssertionError: resolver_pinned_accounts: nats-server: unknown or unsupported field \"resolver\": got 1, expected 0",
+        "elapsed_ms": 9
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.no_auth_user": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:4e5715d8c87cc026707308113a35ee1f436a858838a94f75f8b4a6933953a3b7"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 11
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:4e5715d8c87cc026707308113a35ee1f436a858838a94f75f8b4a6933953a3b7"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 13
+      },
+      "verdict": "MATCH"
+    },
+    "settings.system_account": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:3c40dbb16739c3831f69e680e3e297d219cf79781182571937c0ecb2ebcb64f8"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 7
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:3c40dbb16739c3831f69e680e3e297d219cf79781182571937c0ecb2ebcb64f8"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 11
+      },
+      "verdict": "MATCH"
+    },
+    "settings.system": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:50bb3fb73906e22e46371ed1960b9f28473fd23d87ed09dc57be2ee98fdde9d2"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 9
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:50bb3fb73906e22e46371ed1960b9f28473fd23d87ed09dc57be2ee98fdde9d2"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 12
+      },
+      "verdict": "MATCH"
+    },
+    "settings.no_system_account": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:b896a3a0fa71e4a46a62065a60742032626d0cabfd317119541e3651c003c08e"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 17
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:b896a3a0fa71e4a46a62065a60742032626d0cabfd317119541e3651c003c08e"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 8
+      },
+      "verdict": "MATCH"
+    },
+    "settings.no_system": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:02dae0c414e8fdcb630da9b208a7abbf8779a07522c24292b242a6f344de46e1"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 5
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:02dae0c414e8fdcb630da9b208a7abbf8779a07522c24292b242a6f344de46e1"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 10
+      },
+      "verdict": "MATCH"
+    },
+    "settings.no_sys_acc": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:18435dbf6e2e2d7036822601acb6e5fcccc3af1d8a2ac91d03aa7339be8466e8"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 10
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:18435dbf6e2e2d7036822601acb6e5fcccc3af1d8a2ac91d03aa7339be8466e8"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 12
+      },
+      "verdict": "MATCH"
+    },
+    "settings.no_header_support": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:3e3e440d520ce7a0d6bb98b6a86f32e3177f38f6480c594ee2acfcba793d8011"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 8
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:3e3e440d520ce7a0d6bb98b6a86f32e3177f38f6480c594ee2acfcba793d8011"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 8
+      },
+      "verdict": "MATCH"
+    },
+    "settings.trusted": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:8ffef1b12adf143e5d160a9236903d34c76c1582e78fe5b84ad4a12faa154405"
+          ],
+          "neutral_fixture": true
+        },
+        "elapsed_ms": 10
+      },
+      "candidate": {
+        "error": "AssertionError: trusted: nats-server: unknown or unsupported field \"trusted\": got 1, expected 0",
+        "elapsed_ms": 5
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.trusted_keys": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:f1bb8968e2a93b8ffee238313afe9ef7a01200106ae0eb0608d2114e70fda495"
+          ],
+          "neutral_fixture": true
+        },
+        "elapsed_ms": 11
+      },
+      "candidate": {
+        "error": "AssertionError: trusted_keys: nats-server: unknown or unsupported field \"trusted_keys\": got 1, expected 0",
+        "elapsed_ms": 6
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.connect_error_reports": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:85854071b26ae69a79fc852ac97e94a3b16b4b840ed41394688c3c98523344a5"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 9
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:85854071b26ae69a79fc852ac97e94a3b16b4b840ed41394688c3c98523344a5"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 7
+      },
+      "verdict": "MATCH"
+    },
+    "settings.reconnect_error_reports": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:d75ed8fba2c7e0ee8c074a94a08ed7951404c0d03a34ad21c69945b20bc94e2f"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 11
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:d75ed8fba2c7e0ee8c074a94a08ed7951404c0d03a34ad21c69945b20bc94e2f"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 7
+      },
+      "verdict": "MATCH"
+    },
+    "settings.websocket": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:d9e5c94b8aafbab0287e79e455c900a577029933874d098bc7384ce0ad83f28e"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 24
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:d9e5c94b8aafbab0287e79e455c900a577029933874d098bc7384ce0ad83f28e"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 12
+      },
+      "verdict": "MATCH"
+    },
+    "settings.ws": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:2dc992606433d6ff8bc9e00a81270f47f4b8e84849749353282950f99eaf5273"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 29
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:2dc992606433d6ff8bc9e00a81270f47f4b8e84849749353282950f99eaf5273"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 22
+      },
+      "verdict": "MATCH"
+    },
+    "settings.mqtt": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:2a836c52721c066feecc21ffc1471ce9d6cc42ba53bb407cdd44218beaf0a7cc"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 12
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:2a836c52721c066feecc21ffc1471ce9d6cc42ba53bb407cdd44218beaf0a7cc"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 7
+      },
+      "verdict": "MATCH"
+    },
+    "settings.server_tags": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:1473a9214a6c816451803aeb181d34656bde776f91fdf9c2685f2fd0cb39318d"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 21
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:1473a9214a6c816451803aeb181d34656bde776f91fdf9c2685f2fd0cb39318d"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 10
+      },
+      "verdict": "MATCH"
+    },
+    "settings.server_metadata": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:066894fa0b76374850080e0054b5ada8c6f924ee5ad4ac7714425849be4bd866"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 9
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:066894fa0b76374850080e0054b5ada8c6f924ee5ad4ac7714425849be4bd866"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 13
+      },
+      "verdict": "MATCH"
+    },
+    "settings.feature_flags": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:ab7dbe526bf6d0611ceeebcdcde35dff51eca4d6b48b4e23ec51733a691eb4e2"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 5
+      },
+      "candidate": {
+        "error": "AssertionError: feature_flags: nats-server: unknown or unsupported field \"feature_flags\": got 1, expected 0",
+        "elapsed_ms": 20
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.default_js_domain": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:cf79da390e83ac3b4d537a0feed3fcf43320073cbec9cebc593c91b8cddf6599"
+          ],
+          "neutral_fixture": true
+        },
+        "elapsed_ms": 15
+      },
+      "candidate": {
+        "error": "AssertionError: default_js_domain: nats-server: unknown or unsupported field \"default_js_domain\": got 1, expected 0",
+        "elapsed_ms": 7
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.ocsp_cache": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:dff7ee59787bdffaa418306258b9e355ef0ba62fa83ad6074f9404f68afbfd6a"
+          ],
+          "neutral_fixture": true
+        },
+        "elapsed_ms": 11
+      },
+      "candidate": {
+        "error": "AssertionError: ocsp_cache: nats-server: unknown or unsupported field \"ocsp_cache\": got 1, expected 0",
+        "elapsed_ms": 11
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.no_fast_producer_stall": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:32d14a63efa1936ce27a2bd25ef300cb1d778e935796bb0747e2effee4345839"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 7
+      },
+      "candidate": {
+        "error": "AssertionError: no_fast_producer_stall: nats-server: unknown or unsupported field \"no_fast_producer_stall\": got 1, expected 0",
+        "elapsed_ms": 9
+      },
+      "verdict": "CANDIDATE_ERROR"
+    },
+    "settings.max_closed_clients": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:464e739cf63a7c017ffe82c05e64fa455a71154c7c553fd68362ca6fe57de0bd"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 5
+      },
+      "candidate": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:464e739cf63a7c017ffe82c05e64fa455a71154c7c553fd68362ca6fe57de0bd"
+          ],
+          "neutral_fixture": false
+        },
+        "elapsed_ms": 11
+      },
+      "verdict": "MATCH"
+    },
+    "settings.proxies": {
+      "reference": {
+        "observed": {
+          "accepted": true,
+          "digest": [
+            "sha256:42b478da011e9d09daf16e7dfeb213ce27ade5c7530a6ccad5aa6ee19755cc83"
+          ],
+          "neutral_fixture": true
+        },
+        "elapsed_ms": 5
+      },
+      "candidate": {
+        "error": "AssertionError: proxies: nats-server: unknown or unsupported field \"proxies\": got 1, expected 0",
+        "elapsed_ms": 5
+      },
+      "verdict": "CANDIDATE_ERROR"
+    }
+  },
+  "counts": {
+    "MATCH": 141,
+    "CANDIDATE_ERROR": 25
+  },
+  "by_suite": {
+    "options": {
+      "MATCH": 65
+    },
+    "settings": {
+      "MATCH": 76,
+      "CANDIDATE_ERROR": 25
+    }
+  },
+  "option_surface_sha256": "fadf94b10b3dca4bcfaf0fbbd2d302c7c316b150733b391753899b6c965bc584",
+  "config_surface_sha256": "5bceabe3a40c42a4b817b29c626ad9076f8daf87ebf41e12b9096cabfb637a1a",
+  "inventory_sha256": "e4e41422cffce61f13a8b3e7eb374843bf3043262d36b671d70fb0210528e54c",
+  "neutral_examples": [
+    "default_js_domain",
+    "default_sentinel",
+    "logtime",
+    "ocsp",
+    "ocsp_cache",
+    "operator",
+    "operators",
+    "proxies",
+    "resolver_pinned_accounts",
+    "resolver_preload",
+    "root",
+    "root_operator",
+    "root_operators",
+    "roots",
+    "syslog",
+    "trusted",
+    "trusted_keys"
+  ]
+}

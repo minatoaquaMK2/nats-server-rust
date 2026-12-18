@@ -32,7 +32,10 @@ nats-rust-transports = { path="crates/nats-rust-transports" }
 
 [workspace]
 members = ["crates/*"]
-exclude = ["maintenance/store-compat","maintenance/store-compat/native-bridge"]
+exclude = [
+    "maintenance/store-compat", "maintenance/store-compat/native-bridge",
+    "distribution/clustered", "distribution/local-owner-catalog", "experiments/openraft",
+]
 resolver = "2"
 
 [dev-dependencies]
@@ -41,7 +44,16 @@ tokio = { version = "1", features = ["test-util"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 rustix = { version = "1", features = ["process","param"] }
+nats-local-owner-catalog = { path = "distribution/local-owner-catalog", optional = true }
+nats-openraft-apply = { path = "experiments/openraft", features = ["local-enrollment"], optional = true }
 
 [target.'cfg(all(target_os = "linux", target_arch = "x86_64"))'.dependencies]
 pprof = { version = "=0.15.0", default-features = false, features = ["prost-codec"] }
 flate2 = "1"
+
+[features]
+# The normal Linux CLI links the three-voter backend. The embedding API and
+# standalone-only builds can still be built without it on Rust 1.85.
+default = ["local-enrollment"]
+local-enrollment = ["replica-ingress", "dep:nats-local-owner-catalog", "dep:nats-openraft-apply"]
+replica-ingress = ["nats-rust-jetstream/replica-apply"]

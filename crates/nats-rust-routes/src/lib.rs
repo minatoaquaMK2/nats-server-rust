@@ -2,6 +2,13 @@
 use bytes::Bytes;
 use rand::Rng;
 use std::net::SocketAddr;
+mod control;
+pub use control::{
+    ControlChannel, ControlMember, ControlPacket, ControlPeer, ControlPins, ControlSigner,
+};
+mod dial_report;
+use dial_report::DialAttempt;
+pub use dial_report::{DialReportPolicy, DialReporter};
 mod gateway;
 mod leaf;
 mod mesh;
@@ -77,6 +84,7 @@ impl Default for Publication {
 }
 
 struct Peer {
+    control: Option<Arc<control::Session>>,
     lane: Lane,
     id: String,
     gateway: String,
@@ -130,8 +138,10 @@ struct State {
 }
 
 struct Inner {
+    control: Option<control::Plane>,
     implicit_dials: tokio::sync::Semaphore,
     options: RouteOptions,
+    dial_reporter: Option<Arc<DialReporter>>,
     stop: watch::Receiver<bool>,
     gateway_remote: Option<String>,
     local_client: Option<String>,
@@ -180,6 +190,13 @@ impl Drop for Handle {
 #[derive(Clone)]
 pub struct Routes(Arc<Handle>);
 
+// Consumed by bind. A prebound listener must never fall back to a new bind.
+enum ListenerMode {
+    Disabled,
+    Bind,
+    Prebound(std::net::TcpListener),
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PeerInfo {
     pub account: Option<String>,
@@ -211,10 +228,10 @@ impl Routes {
             config,
             inbound,
             Protocol::Route,
-            true,
+            ListenerMode::Bind,
             None,
             None,
-            RouteOptions::default(),
+            (RouteOptions::default(), None, None),
         )
         .await
     }
@@ -230,8 +247,18 @@ impl Routes {
     pub async fn start_with_options(
         config: ServerConfig,
         inbound: mpsc::UnboundedSender<Publication>,
+        client_addr: SocketAddr,
+        options: RouteOptions,
+    ) -> io::Result<Self> {
+        Self::start_with_reports(config, inbound, client_addr, options, None).await
+    }
+
+    pub async fn start_with_reports(
+        config: ServerConfig,
+        inbound: mpsc::UnboundedSender<Publication>,
         mut client_addr: SocketAddr,
         options: RouteOptions,
+        report: Option<Arc<DialReporter>>,
     ) -> io::Result<Self> {
         options.validate()?;
         if options.pool_size.is_some() && config.seeds.len() > 1 {
@@ -249,7 +276,16 @@ impl Routes {
         let url =
             (!options.no_advertise && client_addr.ip().is_loopback() && client_addr.port() != 0)
                 .then(|| client_addr.to_string());
-        Self::bind(config, inbound, Protocol::Route, true, url, None, options).await
+        Self::bind(
+            config,
+            inbound,
+            Protocol::Route,
+            ListenerMode::Bind,
+            url,
+            None,
+            (options, report, None),
+        )
+        .await
     }
 
     pub fn changes(&self) -> watch::Receiver<u64> {
@@ -291,6 +327,14 @@ impl Routes {
         config: LeafConfig,
         inbound: mpsc::UnboundedSender<Publication>,
     ) -> io::Result<Self> {
+        Self::start_leaf_with_reports(config, inbound, None).await
+    }
+
+    pub async fn start_leaf_with_reports(
+        config: LeafConfig,
+        inbound: mpsc::UnboundedSender<Publication>,
+        report: Option<Arc<DialReporter>>,
+    ) -> io::Result<Self> {
         if usize::from(config.listen.is_some()) + config.remotes.len() != 1 {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -312,10 +356,14 @@ impl Routes {
             inner,
             inbound,
             Protocol::Leaf,
-            listen_enabled,
+            if listen_enabled {
+                ListenerMode::Bind
+            } else {
+                ListenerMode::Disabled
+            },
             None,
             None,
-            RouteOptions::default(),
+            (RouteOptions::default(), report, None),
         )
         .await
     }
@@ -324,6 +372,14 @@ impl Routes {
     pub async fn start_gateway(
         config: GatewayConfig,
         inbound: mpsc::UnboundedSender<Publication>,
+    ) -> io::Result<Self> {
+        Self::start_gateway_with_reports(config, inbound, None).await
+    }
+
+    pub async fn start_gateway_with_reports(
+        config: GatewayConfig,
+        inbound: mpsc::UnboundedSender<Publication>,
+        report: Option<Arc<DialReporter>>,
     ) -> io::Result<Self> {
         if !wire::token(&config.name)
             || config.listen.port() != 0 && config.listen.port() < 1024
@@ -349,10 +405,10 @@ impl Routes {
             server,
             inbound,
             Protocol::Gateway,
-            true,
+            ListenerMode::Bind,
             None,
             remote,
-            RouteOptions::default(),
+            (RouteOptions::default(), report, None),
         )
         .await
     }
@@ -361,10 +417,14 @@ impl Routes {
         mut config: ServerConfig,
         inbound: mpsc::UnboundedSender<Publication>,
         protocol: Protocol,
-        listen: bool,
+        listen: ListenerMode,
         local_client: Option<String>,
         gateway_remote: Option<String>,
-        options: RouteOptions,
+        (options, dial_reporter, control): (
+            RouteOptions,
+            Option<Arc<DialReporter>>,
+            Option<control::Plane>,
+        ),
     ) -> io::Result<Self> {
         let dynamic = protocol == Protocol::Route && config.cluster_name.is_empty();
         if dynamic {
@@ -386,12 +446,26 @@ impl Routes {
                 "routes require explicit loopback addresses, valid IDs, names and limits",
             ));
         }
-        let listener = if listen {
-            let tcp = TcpListener::bind(config.listen).await?;
-            config.listen = tcp.local_addr()?;
-            Some(tcp)
-        } else {
-            None
+        let listener = match listen {
+            ListenerMode::Disabled => None,
+            ListenerMode::Bind => {
+                let tcp = TcpListener::bind(config.listen).await?;
+                config.listen = tcp.local_addr()?;
+                Some(tcp)
+            }
+            ListenerMode::Prebound(tcp) => {
+                if protocol != Protocol::Route
+                    || control.is_none()
+                    || tcp.local_addr()? != config.listen
+                {
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidInput,
+                        "prebound listener does not match controlled route",
+                    ));
+                }
+                tcp.set_nonblocking(true)?;
+                Some(TcpListener::from_std(tcp)?)
+            }
         };
         if config.seeds.contains(&config.listen) {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "route to self"));
@@ -403,8 +477,10 @@ impl Routes {
             ..Default::default()
         };
         let inner = Arc::new(Inner {
+            control,
             implicit_dials: tokio::sync::Semaphore::new(32),
             options,
+            dial_reporter,
             stop: rx.clone(),
             gateway_remote,
             local_client,
@@ -586,6 +662,11 @@ impl Routes {
         local_counts: &HashMap<String, usize>,
     ) -> (usize, BTreeSet<String>) {
         let mut sent_groups = BTreeSet::new();
+        if self.0.inner.control.is_some() && control::reserved(&p) {
+            // No public publish, including a system-account wildcard or request,
+            // can create an internal replication frame.
+            return (0, sent_groups);
+        }
         if p.payload.len().saturating_add(p.headers.len()) > self.0.inner.config.max_payload {
             return (0, sent_groups);
         }
@@ -726,8 +807,9 @@ async fn accept(listener: TcpListener, inner: Arc<Inner>, mut stop: watch::Recei
 
 async fn dial(addr: SocketAddr, inner: Arc<Inner>, mut stop: watch::Receiver<bool>, lane: Lane) {
     let run = async {
+        let mut attempts = DialAttempt::default();
         loop {
-            if let Ok(Ok(stream)) = timeout(HANDSHAKE, TcpStream::connect(addr)).await {
+            if let Ok(stream) = inner.timed_dial(addr, &mut attempts).await {
                 let _ = connection(stream, inner.clone(), true, lane.clone()).await;
             }
             sleep(RETRY).await;
@@ -899,8 +981,9 @@ async fn pooled_connection(first: Link, inner: Arc<Inner>) -> io::Result<()> {
         let width = first.remote_size;
         let inner = inner.clone();
         lanes.spawn(async move {
+            let mut attempts = DialAttempt::default();
             loop {
-                if let Ok(Ok(stream)) = timeout(HANDSHAKE, TcpStream::connect(addr)).await {
+                if let Ok(stream) = inner.timed_dial(addr, &mut attempts).await {
                     if let Ok(Ok(link)) =
                         timeout(HANDSHAKE, prepare(stream, &inner, true, None, &lane)).await
                     {
@@ -924,8 +1007,9 @@ async fn reverse_link(
     inner: Arc<Inner>,
     expected: (String, String),
 ) -> io::Result<()> {
+    let mut attempts = DialAttempt::default();
     loop {
-        if let Ok(Ok(stream)) = timeout(HANDSHAKE, TcpStream::connect(addr)).await {
+        if let Ok(stream) = inner.timed_dial(addr, &mut attempts).await {
             let reverse = timeout(
                 HANDSHAKE,
                 prepare(
@@ -962,7 +1046,16 @@ impl Drop for Registration {
     }
 }
 
-async fn exchange(link: Link, inner: Arc<Inner>) -> io::Result<()> {
+async fn exchange(mut link: Link, inner: Arc<Inner>) -> io::Result<()> {
+    // Complete mutual authentication before a peer, a discovery hint, or
+    // any client interest can be admitted to the fixed control overlay.
+    let control = if let Some(plane) = &inner.control {
+        let session = timeout(HANDSHAKE, plane.authenticate(&mut link)).await??;
+        link.announcement = None; // explicit routes only; no implicit discovery
+        Some(Arc::new(session))
+    } else {
+        None
+    };
     let Link {
         lane,
         remote_size,
@@ -1055,6 +1148,7 @@ async fn exchange(link: Link, inner: Arc<Inner>) -> io::Result<()> {
         state.peers.insert(
             key.clone(),
             Peer {
+                control: control.clone(),
                 lane: lane.clone(),
                 id: id.clone(),
                 gateway,
@@ -1113,14 +1207,51 @@ async fn exchange(link: Link, inner: Arc<Inner>) -> io::Result<()> {
         }
     };
     let pump_in = async {
+        let mut serial = 0;
+        let frame_limit = if control.is_some() {
+            inner.config.max_payload.max(control::MAX_WIRE)
+        } else {
+            inner.config.max_payload
+        };
         loop {
-            let frame = wire::read_link(
-                &mut reader,
-                inner.config.max_payload,
-                inner.protocol,
-                lane.account(),
-            )
-            .await?;
+            let frame =
+                wire::read_link(&mut reader, frame_limit, inner.protocol, lane.account()).await?;
+            if let Some(session) = &control {
+                match &frame {
+                    Frame::Message(p) if control::reserved(p) => {
+                        let payload = session.open(p, &mut serial)?;
+                        let state = inner.state();
+                        if !state
+                            .peers
+                            .get(&key)
+                            .is_some_and(|peer| peer.generation == generation)
+                        {
+                            return Ok(());
+                        }
+                        let channel = &inner
+                            .control
+                            .as_ref()
+                            .expect("authenticated overlay")
+                            .inbound;
+                        channel
+                            .try_send(ControlPacket {
+                                from: session.peer_id(&id, generation),
+                                payload,
+                            })
+                            .map_err(|_| bad("replica control channel unavailable"))?;
+                        continue;
+                    }
+                    Frame::Message(p)
+                        if p.payload.len().saturating_add(p.headers.len())
+                            > inner.config.max_payload =>
+                    {
+                        return Err(bad("Core payload exceeds declared limit"))
+                    }
+                    // This fixed overlay does not negotiate topology after admission.
+                    Frame::Info(_) => return Err(bad("unexpected fixed route announcement")),
+                    _ => {}
+                }
+            }
             let mut state = inner.state();
             if let Frame::Info(info) = &frame {
                 if inner.protocol == Protocol::Route && info["server_id"] == id {

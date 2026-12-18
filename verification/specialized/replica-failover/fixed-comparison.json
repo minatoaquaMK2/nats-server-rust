@@ -1,0 +1,59 @@
+{
+  "schema": 2,
+  "harness_sha256": "827a7047c9f27175da2df1724050dd1d4f172afc01f3f1b3575dd92860ad4e0a",
+  "tag_object": "13a6ce7eca8cbbe13beb27d85e6c63ba3cbed3af",
+  "reference": "v2.15.4",
+  "commit": "0045630c9d65e23d6173642b071d4c5d78d0de87",
+  "oracle_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "rust_sha256": "ccae7f9594c91b91df1799e6e6998fe2f99d06fadf6697cc95dc48b73a6c4ad0",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "mode": "differential",
+  "cases": {
+    "replicas.failover": {
+      "reference": {
+        "observed": {
+          "leader_changed": true,
+          "post_ack": {
+            "seq": 2,
+            "stream": "CASE"
+          },
+          "post_read": [
+            2,
+            "events.a",
+            {
+              "b64": "YWZ0ZXI="
+            },
+            {
+              "b64": ""
+            }
+          ],
+          "prior": [
+            1,
+            "events.a",
+            {
+              "b64": "YmVmb3Jl"
+            },
+            {
+              "b64": ""
+            }
+          ],
+          "replicas": 3
+        },
+        "elapsed_ms": 2688
+      },
+      "candidate": {
+        "error": "RuntimeError: server exited before ready (1)\nserver log: nats-server: routes require headers and do not yet support clustered JetStream",
+        "elapsed_ms": 22
+      },
+      "verdict": "CANDIDATE_ERROR"
+    }
+  },
+  "counts": {
+    "CANDIDATE_ERROR": 1
+  },
+  "by_suite": {
+    "replicas": {
+      "CANDIDATE_ERROR": 1
+    }
+  }
+}

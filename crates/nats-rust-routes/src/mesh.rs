@@ -4,7 +4,8 @@
 //! second spoke from its configured seed; once joined, their direct connection
 //! is independent of that seed. Publications are never relayed via a third peer.
 use super::{
-    bad, exchange, stopped, wire, Frame, Inner, Lane, Link, ServerConfig, State, HANDSHAKE, RETRY,
+    bad, exchange, stopped, wire, DialAttempt, Frame, Inner, Lane, Link, ServerConfig, State,
+    HANDSHAKE, RETRY,
 };
 use bytes::Bytes;
 use serde_json::{json, Value};
@@ -26,7 +27,7 @@ const MAX_PENDING: usize = 32;
 pub(super) struct Announcement {
     id: String,
     name: String,
-    addr: SocketAddr,
+    pub(super) addr: SocketAddr,
     mode: u8,
     remote_size: usize,
 }
@@ -210,6 +211,7 @@ fn request(inner: &Arc<Inner>, state: &mut State, hint: Arc<Announcement>, lane:
         tokio::select! {
             _ = stopped(&mut shutdown) => (),
             _ = async {
+                let mut attempts = DialAttempt::default();
                 for attempt in 0..=inner.options.connect_retries.max(0) {
                     if attempt > 0 {
                         sleep(RETRY).await;
@@ -218,7 +220,7 @@ fn request(inner: &Arc<Inner>, state: &mut State, hint: Arc<Announcement>, lane:
                     if inner.state().peers.contains_key(&key) {
                         break;
                     }
-                    let connected=timeout(HANDSHAKE, open(&inner, &hint,&lane)).await;
+                    let connected=timeout(HANDSHAKE, open(&inner, &hint,&lane,&mut attempts)).await;
                     drop(permit);
                     if let Ok(Ok(link)) = connected {
                         reservation.release();
@@ -251,8 +253,15 @@ impl Drop for Reservation {
 /// The listener speaks first. Before sending any bytes, verify the newly
 /// connected route independently against the identity and endpoint from the
 /// seed, including cluster, server ID, name, peer IP and advertised port.
-async fn open(inner: &Inner, hint: &Announcement, lane: &Lane) -> io::Result<Link> {
-    let stream = TcpStream::connect(hint.addr).await?;
+async fn open(
+    inner: &Inner,
+    hint: &Announcement,
+    lane: &Lane,
+    attempts: &mut DialAttempt,
+) -> io::Result<Link> {
+    let outcome = TcpStream::connect(hint.addr).await;
+    inner.observe_dial(hint.addr, attempts, &outcome);
+    let stream = outcome?;
     stream.set_nodelay(true)?;
     let addr = stream.peer_addr()?;
     let (read, mut writer) = stream.into_split();

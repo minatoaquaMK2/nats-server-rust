@@ -1,0 +1,36 @@
+{
+  "binary_sha256": {
+    "go": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+    "keygen": "a2020fd72f884295ef9962726a4b00bc3214c958233398d0a2f0e269a14b71b0",
+    "openraft": "8116359e6b47cd687e0e915da1eb55f67caa56951e0af962302d86e150b48481",
+    "rust": "ccae7f9594c91b91df1799e6e6998fe2f99d06fadf6697cc95dc48b73a6c4ad0"
+  },
+  "historical_build_sha256_not_replayed": "0606eeb2995c80ac2e6e15aadf7b57a022b7522d172b59d8ddfe9d92274b3e70",
+  "historical_source_zip_sha256": "e27373dbfce339224fd3469ac3933b14f755d8ca5013ff7af1557b1360c8be93",
+  "nats_py": "2.17.0",
+  "openraft_dependency_git": "949610b8add14d9509fcdfa52089da21144272d4",
+  "opt_in_rebuild": "CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 cargo build --offline --locked --features openraft-native-lab --bin nats-server --example raft_lab_keypair",
+  "opt_in_rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "report_sha256": {
+    "cold-comparison.json": "27cc82f01e1cfe53925d44304cd93b43912b9cf864d2e396a7675f15c6d5ba73",
+    "fixed-comparison.json": "a43f789d4d8cbff2ae3c0d81aff20b37ae9efc10f4ce1a7eb8ef68b1a90c3182",
+    "missing-opt-in-redacted.json": "543572d41dc3b5b4fdcdbeead58651345369aaaebe2c2006fe7f1b44aa2c0653",
+    "runner-verdict.json": "e6579604674f29e8ff6cc1e962382b9cfd81561aef631e12c79ab30a40b835f4"
+  },
+  "standalone_build": "CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 cargo build --offline --locked --bin nats-server",
+  "standalone_runtime_basis": "43a6f35ada18870be6cfe13ee34b8f4061d3c7c3",
+  "standalone_rustc": "rustc 1.85.1 (4eb161250 2025-03-15)",
+  "standalone_test_commit": "542d67fc9875bd50529f40082eebeb48ec7b1acf",
+  "standalone_test_tree": "9f37ffcc8c547a721f9f9efe1137d736530f20f4",
+  "test_sha256": {
+    "Cargo.lock": "7193c18d62fe2d72d5bc1c57b12766a84618d0f592d366cba233f554be142fc2",
+    "Cargo.toml": "eab7d4464b01e302a6692f171f10eaf60a15514014a151673bedd0d7fbebbad8",
+    "parity/topology_cases.py": "10f3b2bb30c59522a7c0d98364872dd9c8448bb1dc0ce0a8beca52e7011bb13e",
+    "src/config.rs": "5c753d026fd2cbbe846130eccfac05b8c308ced50dfbe867c170c5c0b287f9da",
+    "verification/specialized/go_consumer_info.py": "bf2e7b585a0bcfa88faf4da77043ee57d924328a88d2a2508d84b3744237008c",
+    "verification/specialized/replica_failover_compare.py": "93dc8a3edcccebbd30e815df5ebd31bccaaa04194f0ea816d932e5e8ea0df493",
+    "verification/specialized/run.py": "3b4848a3739916e32f0b99b8fcaa58a3b12d6c693afc947085035e275cc63760",
+    "verification/specialized/test_full.py": "26e132f1396e7e5208ccbddf0746f5433f5e2e6817a79d3f232b27546a47ef34"
+  },
+  "unredacted_negative_report_sha256": "245bb9a7b13aa586f62c51d4c51fc7620c6b4edd48ad573b0ad6d56683cd6d81"
+}

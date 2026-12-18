@@ -1,0 +1,30 @@
+{
+  "base": "a4ea80c037ca9257446c3d285140e98e74e2ff69",
+  "source": "ac507c77cf021a38abdf54c6ad2745a7ca024490",
+  "source_tree": "c22fde8176af00e3b71686219c2c240fa000b711",
+  "rust_sha256": "2bf29080bcbe1e3d9085c69d6f3ada02f8adf008864587df03a25f8588adb61f",
+  "prior_rust_sha256": "d27f95928f96aaa89f6bc9e0c4134d8992e35b5f4a92a7479cae4e3fa40691db",
+  "reference_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "sources": {
+    "Cargo.lock": "7193c18d62fe2d72d5bc1c57b12766a84618d0f592d366cba233f554be142fc2",
+    "Cargo.toml": "eab7d4464b01e302a6692f171f10eaf60a15514014a151673bedd0d7fbebbad8",
+    "crates/nats-rust-jetstream/src/consumer.rs": "c4c5ad14ed0f45a53db4efa6b0ed7b9f20df514be497bc95f7dd65528a5d3213",
+    "crates/nats-rust-jetstream/src/consumer/inactivity_tests.rs": "ddbabd4e87cf958d981140bccf863eb7d254bdccd903b3d52d0aa50dbd111b86",
+    "crates/nats-rust-jetstream/src/lib.rs": "262f44f288cd5c63cbfce9004cd651e5bb3a1a37b38deda85d7c911468104933",
+    "crates/nats-rust-jetstream/src/snapshot.rs": "5736601f2cebfe69f7a49dcbf21bb36b0a6f73539e9a403674ae3ca8122e5c13",
+    "tests/snapshot/consumer_inactivity.py": "c22dd026d1946e3731a5df7ea063b0a6fe2657420495695d48b1572766809eeb",
+    "tests/snapshot/public_api.py": "b1ab8e186b7351f86e82e8adf85ed21459bc1aa463b70b2c8c750198d841edc8",
+    "tests/snapshot/recovered_pause.py": "efcaf1208a32d313ea0c5f15fe01109850abeb04820b7193603d294042c6b60d",
+    "verification/check.py": "33b5a15ecebcaed498eba621adeabfc50e6afdc12c744eeb8dbc84d08421f6f2"
+  },
+  "reports": {
+    "baseline.json": "101b3a20c0c1088092d533e3a13368337bcce0fe69fcc0d9b9be65884984730e",
+    "before.json": "15c18499d128847d8d19168a720c425e51399e4b3b67a7539ef0d84c92654bf3",
+    "extended.json": "00a43ef0414d05f8c5e14974b33df44f36f3c898b6ca1db260060da4eff810ad",
+    "go-controls.json": "6638fea5123ca6a2a0d01f1b81cdf957415e6073f11b56edacb7184ffe862f93",
+    "guard.json": "7b5083f6581599f0da8756c5d10665780665497b5e1836d6058470e87090b13f",
+    "merged.json": "fdcb54da51c24086aece2f1c0e3e7878267ec6f45019e73ff3e531f460b53391",
+    "registered.json": "ebbc9dc8ad4f851e94fedf33fbb5d64354579a694896bc4f55c62f04b54546e1",
+    "scored.json": "ce4afa4f5e291a0b7d1109b115eda71b8981ebd0c814438ec35be57c07ffde23"
+  }
+}

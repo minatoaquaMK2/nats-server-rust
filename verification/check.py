@@ -36,13 +36,11 @@ BASE = "1a605335c5a032100d8d591222717a9f0c1a434c"
 VERSION_BANNER = f"nats-server: v{VERSION}"
 REFUSAL = "nats-server: refusing incompatible JetStream data at store: the Rust snapshot format cannot read the upstream Go store; choose an empty -sd directory"
 ABSENT = "AssertionError: STREAM.INFO.CASE returned {'code': 404, 'err_code': 10059, 'description': 'stream not found'}"
-NO_RAFT = "nats-server: routes require headers and do not yet support clustered JetStream"
 GAPS = {
     "interop.reads_go_store": (REFUSAL, "ordinary Rust startup cannot read raw Go FileStore"),
     "interop.writes_go_store": (ABSENT, "ordinary Go startup cannot read the Rust snapshot store"),
     "interop.reads_go_durable": (REFUSAL, "no direct Go-to-Rust durable raw-store handoff"),
     "interop.writes_go_durable": (ABSENT, "no direct Rust-to-Go durable raw-store handoff"),
-    "replicas.failover": (NO_RAFT, "regular Rust broker has no standard replicated JetStream failover"),
 }
 STATUSES = {"PASS", "EXPECTED_GAP", "UNSUPPORTED", "SKIPPED", "FAIL", "ERROR"}
 
@@ -83,6 +81,7 @@ GATES = {
     "pause": paired("recovered_pause.py", "@CASES"),
     "api-level": paired("recovered_level_client.py"),
     "backoff": paired("consumer_backoff.py", "@CASES"),
+    "consumer-inactivity": paired("consumer_inactivity.py", "@CASES"),
     "start-time": paired("consumer_start_time.py", "@CASES", rounds_arg="--rounds"),
     "ack-all": paired("cumulative_ack_sync.py", "@CASES", rounds_arg="--rounds"),
     "pull-byte-client": paired("pull_byte_budget_client.py"),
@@ -93,20 +92,26 @@ GATES = {
     "direct-sequence": paired("direct_get_batch.py", "@CASES"),
     "direct-timestamp": paired("direct_get_start_time.py", "@CASES"),
     "direct-multilast": paired("direct_get_multilast.py", "@CASES"),
+    "route-failure-reports": paired("route_failure_reports.py", "@CASES"),
+    "edge-failure-reports": paired("edge_failure_reports.py", "@CASES"),
+    "default-js-domain": paired("default_js_domain.py", "@CASES"),
     "archive-native": Gate("archive", "native-transfer", "public_api.py", seconds=120),
     "archive-portable": Gate("archive", "mixed-transfer", "go_interop.py", fixed_arg=("--durable",), seconds=180),
-    "archive-pause": Gate("archive", "pause-transfer", "recovered_pause_archive.py", seconds=160),
+    "archive-pause": Gate("archive", "consumer-transfer", "recovered_pause_archive.py", seconds=160),
     "archive-backoff": Gate("archive", "native-archive", "consumer_backoff_archive.py", seconds=160),
+    "archive-backoff-portable": Gate("archive", "consumer-transfer", "consumer_backoff_portable.py", seconds=160),
     "archive-start-time": Gate("archive", "native-archive", "consumer_start_time_archive.py", "--rounds", seconds=160),
     "archive-replay": Gate("archive", "native-archive", "replay_original_archive.py", seconds=160),
+    "archive-replay-portable": Gate("archive", "consumer-transfer", "replay_original_portable.py", seconds=160),
+    "archive-replay-running": Gate("archive", "consumer-transfer", "replay_original_portable.py", fixed_arg=("--without-restart",), seconds=160),
     "repeat-direct-time": paired("direct_get_start_time.py", "@CASES", track="repeat"),
     "repeat-replay-precision": paired("replay_original_precision.py", "@CHECKS", track="repeat"),
     "write-deadline": Gate("fault", "write-deadline", "write_timeout.py", seconds=100),
 }
 
 GO_MODES = {"baseline", "extended", "guard", "byte-wire", "client-pair", "mixed-transfer",
-            "pause-transfer", "write-deadline"}
-CLIENT_MODES = {"client-pair", "native-transfer", "mixed-transfer", "pause-transfer", "native-archive"}
+            "consumer-transfer", "write-deadline"}
+CLIENT_MODES = {"client-pair", "native-transfer", "mixed-transfer", "consumer-transfer", "native-archive"}
 NO_BINARY = {"unit", "cargo"}
 
 
@@ -201,7 +206,7 @@ def score_rows(data, expected, rounds, rc, *, kind, rust_sha, needs_go):
     rows = data.get("rows")
     if not isinstance(rows, list):
         raise ValueError("missing fixture rows")
-    key_field = "topology" if kind == "pause-transfer" else "case"
+    key_field = "topology" if kind == "consumer-transfer" else "case"
     keys = [(row.get("round"), row.get(key_field)) for row in rows]
     want = {(i, case) for i in range(1, rounds + 1) for case in expected}
     if len(keys) != len(want) or set(keys) != want:
@@ -362,7 +367,7 @@ def execute_gate(name,g,a,rt,ref,rd,env,out):
         cmd += [g.rounds_arg,str(round_count),"--report",str(path),*g.fixed_arg]
         if g.mode=="client-pair":
             cases=script_case_keys(script,g.cases[0][1:]) if g.cases else (None,)
-        elif g.mode=="pause-transfer":
+        elif g.mode=="consumer-transfer":
             cases=("GG","GR","RG","RR","RR-native")
         else:
             cases=(None,)
@@ -406,7 +411,7 @@ def execute_gate(name,g,a,rt,ref,rd,env,out):
     elif g.mode in {"baseline","extended","byte-wire"}:
         if g.mode=="baseline":
             expected=tuple(parity.CASES)
-            if len(expected)<83 or not GAPS.keys()<=parity.CASES.keys():
+            if len(expected)<83 or not (GAPS.keys() | {"replicas.failover"})<=parity.CASES.keys():
                 raise ValueError("baseline dropped prior checks or a known-gap case")
         elif g.mode=="extended":
             expected=tuple(extra.TESTS)

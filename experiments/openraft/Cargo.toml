@@ -1,0 +1,53 @@
+[package]
+name = "nats-openraft-apply"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+license = "Apache-2.0"
+publish = false
+
+# No normal dependency on the broker. Only the separate harness owns it.
+[workspace]
+resolver = "2"
+members = ["host"]
+default-members = [".", "host"]
+
+[dependencies]
+nats-rust-jetstream = { path="../../crates/nats-rust-jetstream", features = ["replica-apply"] }
+openraft = {git = "https://github.com/databendlabs/openraft", rev = "949610b8add14d9509fcdfa52089da21144272d4", default-features = false, features = ["serde","tokio-rt","type-alias"]}
+futures-util = "0.3"
+tokio = {version="1",features=["sync"]}
+serde = {version="1",features=["derive"]}
+serde_json = "1"
+sha2 = "0.10"
+tempfile = "3"
+fs2 = "0.4"
+
+[features]
+# Enable the separate loopback TCP laboratory transport only in the harness.
+lab-rpc = []
+r3-cli = ["dep:nats-rust-routes","dep:nkeys","dep:rand","tokio/macros","tokio/rt-multi-thread","tokio/time","tokio/net","tokio/io-util"]
+native = ["r3-cli"]
+local-enrollment = ["native", "dep:nats-local-owner-catalog"]
+
+[target.'cfg(target_os = "linux")'.dependencies]
+nats-local-owner-catalog = { path = "../../distribution/local-owner-catalog", optional = true }
+
+[dependencies.nats-rust-routes]
+path = "../../crates/nats-rust-routes"
+optional = true
+
+[dependencies.nkeys]
+version = "0.4"
+optional = true
+
+[dependencies.rand]
+version = "0.8"
+optional = true
+
+[dev-dependencies]
+nats-server-rust = { default-features = false, path = "../..", features = ["replica-ingress"] }
+tokio = {version="1", features=["macros", "rt-multi-thread", "time", "net", "io-util"]}
+nkeys = "0.4"
+rand = "0.8"
+log-mem = {git = "https://github.com/databendlabs/openraft", rev = "949610b8add14d9509fcdfa52089da21144272d4"}

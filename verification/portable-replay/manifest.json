@@ -1,0 +1,39 @@
+{
+  "base": "7e5254f985d10791c339b7d73a412aa74d3a485c",
+  "source": "bc29e1c60024d231bc0f03c8f495f68324ebe57b",
+  "tree": "6acdabda4a864c4f865d7bf588d18f5ef69d1b35",
+  "rust_sha256": "67ad5530b931fe2095bc879998a01a39d7c83152c163405d52c53cbd29b2b73c",
+  "older_rust_sha256": "1a767e0f65a3adc2f440c78fd557084930699420e69235c10c6af693b79fb3fb",
+  "go_sha256": "4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c",
+  "sources": {
+    "Cargo.lock": "7193c18d62fe2d72d5bc1c57b12766a84618d0f592d366cba233f554be142fc2",
+    "Cargo.toml": "eab7d4464b01e302a6692f171f10eaf60a15514014a151673bedd0d7fbebbad8",
+    "crates/nats-rust-jetstream/src/consumer.rs": "233bf5850655a9a4163723c4dba71af986c72adb761929e681243eaccb6b40c7",
+    "crates/nats-rust-jetstream/src/consumer/archive_tests.rs": "64548c0888de5dff0fc82e6d5013260bd0d61ce3ee4aac8d4ae182fce70d2a39",
+    "crates/nats-rust-jetstream/src/consumer/replay.rs": "7badc8d6133a743e98c906a6183b70b1fd4fd38aebf71d78f95611e53e7c329c",
+    "tests/snapshot/consumer_backoff_portable.py": "a2a6ac6e6c3ee60b142c4ca463c6b16cbf9ad47d690ba413d032ab7ab2c298f3",
+    "tests/snapshot/public_api.py": "b1ab8e186b7351f86e82e8adf85ed21459bc1aa463b70b2c8c750198d841edc8",
+    "tests/snapshot/recovered_pause.py": "efcaf1208a32d313ea0c5f15fe01109850abeb04820b7193603d294042c6b60d",
+    "tests/snapshot/replay_original.py": "dec8f805b8ad6b26e7574f84eb17ddd108ba9f84b6690e9eb5f26de81acde5c3",
+    "tests/snapshot/replay_original_archive.py": "ae8b8e643e0cfb6b616190aeb5fe96e1c2c2d709adc960f8ea04a60c75e76587",
+    "tests/snapshot/replay_original_portable.py": "50d1d2449adc38a8e404fb8ac113c911ea3df0a40b49308640885b3effb80775",
+    "tests/snapshot/replay_original_precision.py": "0dd1e03711152ee2eb23196ab19cf90e91388c055aa4254f8472eff30fdb7b28",
+    "verification/check.py": "f8392cdabecf07bdd6fd111968fb348800a1d0262b6d9e5891add313251759ca"
+  },
+  "reports": {
+    "backoff-portable.json": "7c89e6f568cb744719e70e4871f64e994cacad33bb584c02b191a6870108fe5d",
+    "baseline.json": "93ccdc9339f629d3352a1ffaa667dbb7ef13c8e48ab8f35558b05385ef9651e9",
+    "before.json": "91c39820b3159196944f0d7c22d70e04321408b6dea6d52dae95d3506f1ed773",
+    "extended.json": "fbb55f1b475c7b3631195f982f9537433510543c53b5239390fff1ab5741a811",
+    "first.json": "6c2389749aaeca988e0744411190f0b6f9cbe4c2f35dbb5ceaae570c77399b5b",
+    "go-restart.json": "c8e1fe17528336c6bdb9ec1fc4066ddb4417296c5c467fc41548a92ecd142718",
+    "go-running.json": "de4a0c44c3a379307af09a81d79bd1dc33951d05c6a67697ba20ef5fc50c2f1e",
+    "guard.json": "560c6fbe65507db5fe2706db71d203ac0de1e2f2fc40438304e8e722a7f3fd68",
+    "merged.json": "a2be28ca78d2d81130e1eabeb10ea591028b0c6c84a50714885d37835eb794ef",
+    "native.json": "3ef3ada496805654a1938e8a8fc31aa5aa784b55f4b5450b9d0d77ed73e02f77",
+    "ordinary.json": "ce0ec5331f0da1281fd88b60fc2deb40a5a7b647ecec611b85fa5614b0a0b4b4",
+    "portable.json": "b0112597941da774791bf771f0f9ddd723875a18e18e2a6e5493d8007c544f6f",
+    "precision.json": "68d01296630135b39af79938f62253912f9af7ecaf7f14d1c7d3fb94123a79e2",
+    "running.json": "69b09204a83c1b5064c8dba9b0a5e75aad8d4d6be6ed4aa08c825a9d894fa793"
+  }
+}

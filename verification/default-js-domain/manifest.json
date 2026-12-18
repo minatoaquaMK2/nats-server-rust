@@ -1,0 +1,32 @@
+{
+  "source": "292faf30fce4889245801797020f9078f8210d45",
+  "tree": "7d4360569a2b0fd7c5b4b8926a60d443941f542d",
+  "restored_root": "906bacaac5b93e92997b510ed8ab8ab092424c45",
+  "base_tree": "9fa4939ae703646a6e26b51a9317453cf2e6ed8b",
+  "original_source": "bd4101c136713296a14f7c6f7d219381bad05758",
+  "source_archive_sha256": "26abcdf34644745a143cefdb68cfc5da39f4b15cd62b9e1a19d76ce9721b97f5",
+  "rustc": "rustc 1.85.1 (4eb161250 2025-03-15)",
+  "build": "CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 cargo build --locked --offline --bin nats-server",
+  "sources": {
+    "Cargo.lock": "7193c18d62fe2d72d5bc1c57b12766a84618d0f592d366cba233f554be142fc2",
+    "parity/config_surface.py": "5bceabe3a40c42a4b817b29c626ad9076f8daf87ebf41e12b9096cabfb637a1a",
+    "parity/inventory.json": "e4e41422cffce61f13a8b3e7eb374843bf3043262d36b671d70fb0210528e54c",
+    "parity/option_surface.py": "fadf94b10b3dca4bcfaf0fbbd2d302c7c316b150733b391753899b6c965bc584",
+    "src/config.rs": "5c753d026fd2cbbe846130eccfac05b8c308ced50dfbe867c170c5c0b287f9da",
+    "src/lib.rs": "1ceb39341f96ec933860b2e610e5aae9853a796b214d0f76f35f8e08167682ea",
+    "tests/snapshot/default_js_domain.py": "f90125dcbe06944b13b63e59b682e06742e0c51579a6e8cba97ac3217639d949",
+    "verification/check.py": "034937462c6e3204e36e59b4edd41dfd259d4f92b71b08dc9d01f52bb70bfaa9"
+  },
+  "reports": {
+    "baseline.json": "71ada02d476b3a8204a101b15dc798c9a2ca97931cd692e433caa27f221ed9c7",
+    "before.json": "7bf673d6d54046dbbd345544c98a82397c87b3fda0da305b7b6c69aa4bff2231",
+    "extended.json": "967603af4fee78b191654c3965ebb64512cf14ee7d9656a23c01db149482fb6a",
+    "first.json": "9fb28eadec16dc61165317401c1f75909405627b3ced68823619f47492c341bf",
+    "go-controls.json": "5d39dd070d4240789ffe4bb6d235bd2d3e962d3baf36c76c59ee066b36faa799",
+    "guard.json": "42c3e801f78a78e37954d88e7fcdce29572d0aa1eb484bb45ba38a207fb058ee",
+    "registered.json": "31fc5b78c05d9cfb945c8c550c97278eb3a3137c43392ce70d7d50dde53c37a8",
+    "summary.json": "abbec3d34f2e1631d430501b73d3ec4105c1e88d68692c168a964975056215bc",
+    "surface-after.json": "96e06987a7bc25c122db9851ad51d8110a1c7b1f6fffc0c326cfc7ef4a21fa23",
+    "surface-before.json": "f7aa95f39100cda4271e5556e5f234331c07c0104a4ce0b108b6ae6acd8bb558"
+  }
+}
