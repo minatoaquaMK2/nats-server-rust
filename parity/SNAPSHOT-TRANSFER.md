@@ -26,7 +26,7 @@ By default SNAPSHOT emits ordinary Go `NATSARC1`/S2 when the scope below is repr
 
 ## Reproduce
 
-Use Rust 1.85+, the official Go 2.15.4 Linux AMD64 binary (SHA-256 `4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c`), Python 3 and `nats-py==2.17.0`.
+Use the [server toolchain](../README.md#try-it-locally), the official Go 2.15.4 Linux AMD64 binary (SHA-256 `4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c`), Python 3 and `nats-py==2.17.0`.
 
 ```sh
 cargo test --locked -p nats-rust-jetstream

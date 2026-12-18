@@ -41,7 +41,7 @@ or all possibilities of JSON decoding.
 
 ## Reproduce locally
 
-Rust 1.85.1, Python 3.11+, nats-py 2.17.0, exact official NATS v2.15.4 Linux
+[The server toolchain](../../README.md#try-it-locally), Python 3.11+, nats-py 2.17.0, exact official NATS v2.15.4 Linux
 amd64 reference, and disposable loopback fixtures only:
 
 ```sh

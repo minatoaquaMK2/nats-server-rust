@@ -52,7 +52,7 @@ and [configuration tests](https://github.com/nats-io/nats-server/blob/0045630c9d
 
 Use the official Linux amd64 Go v2.15.4 binary
 `4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c`,
-Rust 1.85.1 and Python 3.11+ with nats-py 2.17.0 on disposable stores:
+[the server toolchain](../../README.md#try-it-locally) and Python 3.11+ with nats-py 2.17.0 on disposable stores:
 
 ```sh
 : "${NATS_GO_ORACLE:?set the exact official reference}"

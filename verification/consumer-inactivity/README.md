@@ -24,7 +24,7 @@ and [timed-out pull activity](https://github.com/nats-io/nats-server/blob/004563
 
 ## Reproduce
 
-Use Rust 1.85.1, unchanged nats-py 2.17.0, and the official Linux amd64
+Use [the server toolchain](../../README.md#try-it-locally), unchanged nats-py 2.17.0, and the official Linux amd64
 Go binary with SHA-256
 `4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c`.
 Tests create their own loopback brokers and disposable file streams.

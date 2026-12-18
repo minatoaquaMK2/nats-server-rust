@@ -8,7 +8,7 @@ deployed broker or an existing store. No prior acceptance JSON is a test input.
 
     python3 -B verification/check.py --out target/validate-quick
 
-Quick needs Python 3.10+ and the repository's Rust toolchain. It runs the
+Quick needs Python 3.10+ and the [server toolchain](../README.md#try-it-locally). It runs the
 runner and original parity harness policies, Cargo workspace tests and
 live Core/CLI/standalone JetStream smoke. There is no Go or client package
 dependency for quick. Use --offline for a populated Cargo cache, and
@@ -22,6 +22,18 @@ selected Cargo tests still apply to the checkout.
 
 Use --list to see gate IDs. --only must name a gate in the selected tracks,
 or in quick if --track is omitted.
+
+## Minimum Rust version
+
+On Linux, run the [build check](test_msrv.sh) with Rust and Cargo 1.88.0
+on `PATH`. With rustup and that toolchain installed, run
+
+    rustup run 1.88.0 ./verification/test_msrv.sh
+
+It checks the root package's declared minimum and default cluster feature,
+then builds the standalone and default release binaries with `--locked`.
+The final binary uses the default features. Set `CARGO_NET_OFFLINE=true`
+to use a populated cache.
 
 ## Opt-in profiles
 

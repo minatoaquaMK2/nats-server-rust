@@ -26,7 +26,7 @@ Positive JetStream pulls in the comparator use dedicated reply subscriptions. Da
 
 ## Reproduce
 
-Use an official reference binary matching the pinned digest, Rust 1.85.1 with the locked dependencies, `nats-py==2.17.0`, and fresh report paths. The fixed comparison panel intentionally returns nonzero.
+Use an official reference binary matching the pinned digest, [the server toolchain](../../README.md#try-it-locally) with the locked dependencies, `nats-py==2.17.0`, and fresh report paths. The fixed comparison panel intentionally returns nonzero.
 
 ```sh
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0

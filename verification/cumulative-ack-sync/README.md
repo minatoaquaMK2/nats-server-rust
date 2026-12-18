@@ -44,7 +44,7 @@ native-only settled acknowledgement invariant is tested, not proven.
 
 ## Reproduce
 
-Run on disposable loopback stores with Rust 1.85.1, Python 3.11+, nats-py
+Run on disposable loopback stores with [the server toolchain](../../README.md#try-it-locally), Python 3.11+, nats-py
 2.17.0 and the official NATS v2.15.4 linux-amd64 reference executable
 with SHA-256 `4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c`.
 

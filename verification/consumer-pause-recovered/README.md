@@ -47,7 +47,7 @@ mixed-Go JetStream Raft are outside this reconstructed increment.
 
 Pin the official NATS v2.15.4 Linux amd64 executable to SHA-256
 `4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c`.
-Use Rust 1.85.1, Python 3.11+, nats-py 2.17.0, and the normal Cargo/C build
+Use [the server toolchain](../../README.md#try-it-locally), Python 3.11+, nats-py 2.17.0, and the normal Cargo/C build
 prerequisites. From the root:
 
 ```sh

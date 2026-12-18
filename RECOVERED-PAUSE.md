@@ -20,7 +20,7 @@ Python fixture syntax (if included), archive integrity and source presence
 had been checked. A rebuilt candidate and fresh test evidence, if later
 available, will be issued separately. There is no accepted formal claim.
 
-Build in a disposable environment with Rust 1.85 and a C toolchain:
+For the current checkout, use the [server build prerequisites](README.md#try-it-locally) in a disposable environment.
 ```sh
 cargo test --locked -p nats-rust-jetstream
 cargo build --locked

@@ -2,7 +2,7 @@
 name = "nats-server-rust"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.85"
+rust-version = "1.88"
 license = "Apache-2.0"
 description = "Independent native Rust server port targeting the nats-server v2.15.4 protocol"
 publish = false
@@ -52,8 +52,8 @@ pprof = { version = "=0.15.0", default-features = false, features = ["prost-code
 flate2 = "1"
 
 [features]
-# The normal Linux CLI links the three-voter backend. The embedding API and
-# standalone-only builds can still be built without it on Rust 1.85.
+# The normal Linux CLI links the three-voter backend. Disabling default
+# features omits it and keeps the same package-wide Rust requirement.
 default = ["local-enrollment"]
 local-enrollment = ["replica-ingress", "dep:nats-local-owner-catalog", "dep:nats-openraft-apply"]
 replica-ingress = ["nats-rust-jetstream/replica-apply"]

@@ -28,7 +28,7 @@ revision, not this new archive-selection profile.
 
 ## Run it
 
-From repository root, with Rust 1.85.1, Python with unmodified
+From repository root, with [the server toolchain](../../README.md#try-it-locally), Python with unmodified
 nats-py 2.17.0, and the official Linux amd64 Go server
 `4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c`:
 

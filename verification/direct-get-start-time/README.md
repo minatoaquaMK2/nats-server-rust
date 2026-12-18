@@ -20,7 +20,7 @@ Cases include equality and +1 ns boundaries, a pre-epoch cutoff in range, UTC an
 
 ## Reproduce
 
-Use an independently verified Go executable, Rust 1.85.1 with the locked dependencies and `nats-py==2.17.0`. Use fresh output paths; the fixed matrix returns nonzero for its established gaps.
+Use an independently verified Go executable, [the server toolchain](../../README.md#try-it-locally) with the locked dependencies and `nats-py==2.17.0`. Use fresh output paths; the fixed matrix returns nonzero for its established gaps.
 
 ```sh
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0

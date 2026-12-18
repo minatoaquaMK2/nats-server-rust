@@ -50,7 +50,7 @@ No public branch changed.
 
 ## Reproduction
 
-Use Linux amd64, Rust 1.85.1, Python 3.11+ with nats-py 2.17.0,
+Use Linux amd64, [the server toolchain](../../README.md#try-it-locally), Python 3.11+ with nats-py 2.17.0,
 official v2.15.4 Go executable SHA-256
 `4ef06dde54af54896b9ea41baf3a1a72ff45ef7de4f345ea73e7d9f987086e7c`,
 and fresh disposable loopback fixture paths:

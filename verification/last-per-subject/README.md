@@ -20,7 +20,7 @@ The six cases check wildcard plus queued live records, multiple filters, no matc
 
 ## Reproduce
 
-Use an official verified Go reference executable, Rust 1.85.1 and a locked build, unmodified nats-py 2.17.0, and a new report directory. The fixed comparison panel intentionally exits nonzero.
+Use an official verified Go reference executable, [the server toolchain](../../README.md#try-it-locally) and a locked build, unmodified nats-py 2.17.0, and a new report directory. The fixed comparison panel intentionally exits nonzero.
 
 ```sh
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0

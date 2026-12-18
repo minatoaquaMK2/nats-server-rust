@@ -46,7 +46,9 @@ Independent, **partial** implementation targeting [nats-io/nats-server v2.15.4](
 
 ## Try it locally
 
-Use a recent Rust toolchain, Cargo, a C compiler and build tools for AWS-LC. The default Linux build links a pinned OpenRaft revision requiring Rust 1.88 or newer. For a standalone-only build on Rust 1.85.1, add `--no-default-features`. The server has both a CLI and an embeddable Tokio API. Use an isolated test machine and a fresh data directory. The sample listens on loopback, with **no authentication**. Upstream-style CLI defaults can bind all interfaces. Do not expose the HTTP monitoring listener, which is unauthenticated.
+The server package requires **Rust 1.88 or newer**, Cargo, a C compiler and build tools for AWS-LC. The default Linux CLI links the pinned OpenRaft backend. The same Rust minimum applies to the embedded Tokio API and standalone-only builds with `--no-default-features`. See the [Rust 1.88.0 build check](verification/VALIDATION.md#minimum-rust-version).
+
+Use an isolated test machine and a fresh data directory. The sample listens on loopback, with **no authentication**. Upstream-style CLI defaults can bind all interfaces. Do not expose the HTTP monitoring listener, which is unauthenticated.
 
 ```sh
 cargo build --locked
