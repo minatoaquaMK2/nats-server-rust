@@ -96,6 +96,107 @@ fn restore(r: &Replica) -> Replica {
     recovered
 }
 
+#[test]
+fn metadata_matches_ordered_info_without_changing_clock_deadlines_or_ack_holes() {
+    let mut r = pair(5);
+    let first = pull(&mut r, A, 20);
+    let second = pull(&mut r, A, 21);
+    r.apply(22, &ack(A, &second)).unwrap();
+    let audit = pull(&mut r, B, 23);
+    r.apply(24, &ack(B, &audit)).unwrap();
+    let before = r.checkpoint().unwrap();
+    for now in [0, 24, 100_000_000_000] {
+        for (stream, reader) in [
+            ("S", None),
+            ("S", Some(A)),
+            ("S", Some(B)),
+            ("S", Some("MISSING")),
+            ("UNRELATED", Some(B)),
+            ("UNRELATED", None),
+        ] {
+            let command = match reader {
+                None => Command::Info {
+                    name: stream.into(),
+                },
+                Some(name) => Command::Consumer {
+                    stream: stream.into(),
+                    name: name.into(),
+                    op: ConsumerOp::Info,
+                },
+            };
+            let expected = r.clone().apply(now, &command);
+            assert_eq!(r.catalog_info(stream, reader, now), expected);
+            assert_eq!(r.checkpoint().unwrap(), before);
+        }
+    }
+    let mut disk = restore(&r);
+    assert_eq!(
+        disk.catalog_info("S", Some(A), 24).unwrap()["ack_floor"]["stream_seq"],
+        0
+    );
+    disk.apply(25, &ack(A, &first)).unwrap();
+    assert_eq!(
+        disk.catalog_info("S", Some(A), 25).unwrap()["ack_floor"]["stream_seq"],
+        2
+    );
+    assert_eq!(
+        disk.catalog_info("S", Some(B), 25).unwrap()["ack_floor"]["stream_seq"],
+        1
+    );
+    assert_eq!(disk.clock, 25);
+}
+
+#[test]
+fn metadata_does_not_age_duplicate_ids_on_a_leader_with_a_faster_clock() {
+    let mut r = pair(0);
+    let publish = Command::Publish {
+        subject: "items.one".into(),
+        headers: b"NATS/1.0\r\nNats-Msg-Id: first\r\n\r\n".to_vec(),
+        payload: b"value".to_vec(),
+    };
+    let sent = 100;
+    assert_eq!(r.apply(sent, &publish).unwrap()["seq"], 1);
+    let boundary = sent + 120_000_000_000;
+    let before = r.checkpoint().unwrap();
+    for reader in [None, Some(A), Some(B)] {
+        r.catalog_info("S", reader, boundary).unwrap();
+    }
+    assert_eq!(r.checkpoint().unwrap(), before);
+    let mut next = restore(&r);
+    let inside = next.apply(boundary - 1, &publish).unwrap();
+    assert_eq!(inside["duplicate"], true);
+    assert_eq!(inside["seq"], 1);
+    assert_eq!(next.apply(boundary, &publish).unwrap()["seq"], 2);
+
+    // On replay the old, committed INFO really did advance the clock.
+    r.apply(boundary, &op(A, ConsumerOp::Info)).unwrap();
+    assert_eq!(restore(&r).apply(boundary - 1, &publish).unwrap()["seq"], 2);
+}
+
+#[test]
+fn metadata_does_not_resurrect_a_removed_reader_or_change_historical_replay() {
+    let mut r = pair(2);
+    let initial = r.catalog_info("S", Some(A), 10).unwrap();
+    r.apply(30, &delete(A)).unwrap();
+    assert_eq!(
+        r.catalog_info("S", Some(A), 31).unwrap_err()["err_code"],
+        10014
+    );
+    add(&mut r, A);
+    let recreated = r.catalog_info("S", Some(A), 40).unwrap();
+    assert_ne!(initial["created"], recreated["created"]);
+    assert_eq!(r.clock, 31);
+    let old_entry = op(A, ConsumerOp::Info);
+    assert_eq!(r.apply(40, &old_entry).unwrap(), recreated);
+    assert_eq!(restore(&r).clock, 40);
+    r.apply(41, &Command::Delete { name: "S".into() }).unwrap();
+    assert_eq!(
+        r.catalog_info("S", None, 42).unwrap_err()["err_code"],
+        10059
+    );
+    assert!(Replica::default().catalog_info("S", None, 42).is_err());
+}
+
 fn rejected(r: &mut Replica, cmd: &Command, code: u64) {
     let before = r.checkpoint().unwrap();
     assert_eq!(r.apply(10, cmd).unwrap_err()["err_code"], code);

@@ -46,6 +46,9 @@ tokio = { version = "1", features = ["test-util"] }
 [target.'cfg(target_os = "linux")'.dependencies]
 rustix = { version = "1", features = ["process","param"] }
 nats-local-owner-catalog = { path = "distribution/local-owner-catalog", optional = true }
+# nkeys disables Dalek's default features. Use its standard fast tables
+# for the signed RPCs on the fixed three-voter control plane.
+ed25519-dalek = { version = "2", default-features = false, features = ["fast"], optional = true }
 nats-openraft-apply = { path = "experiments/openraft", features = ["local-enrollment"], optional = true }
 
 [target.'cfg(all(target_os = "linux", target_arch = "x86_64"))'.dependencies]
@@ -56,5 +59,5 @@ flate2 = "1"
 # The normal Linux CLI links the three-voter backend. Disabling default
 # features omits it and keeps the same package-wide Rust requirement.
 default = ["local-enrollment"]
-local-enrollment = ["replica-ingress", "nats-rust-routes/private-routes", "dep:nats-local-owner-catalog", "dep:nats-openraft-apply"]
+local-enrollment = ["replica-ingress", "nats-rust-routes/private-routes", "dep:nats-local-owner-catalog", "dep:nats-openraft-apply", "dep:ed25519-dalek"]
 replica-ingress = ["nats-rust-jetstream/replica-apply"]

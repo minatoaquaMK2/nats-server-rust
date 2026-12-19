@@ -263,6 +263,26 @@ impl Machine {
     pub async fn catalog_matches(&self, subject: &str) -> bool {
         self.0.lock().await.applied.replica.catalog_matches(subject)
     }
+    /// Keep the reply, applied identity and membership in one lock interval.
+    #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+    pub async fn catalog_info(
+        &self,
+        stream: &str,
+        consumer: Option<&str>,
+        observed_ns: u64,
+    ) -> Option<(Id, Membership, Result<Value, Value>)> {
+        let state = &self.0.lock().await.applied;
+        let log = state.through?;
+        if !state.replica.is_catalog() {
+            return None;
+        }
+        Some((
+            log,
+            state.membership.clone(),
+            state.replica.catalog_info(stream, consumer, observed_ns),
+        ))
+    }
+
     /// Inspect an isolated, replayed machine before run(). Never a client read.
     pub async fn startup_evidence(&self, name: &str) -> io::Result<Value> {
         self.replay_evidence(Some(name)).await

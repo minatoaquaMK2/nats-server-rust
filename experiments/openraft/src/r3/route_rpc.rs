@@ -33,6 +33,8 @@ pub(crate) struct Bus {
     pub(super) admission: super::handoff::Admission,
     #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
     pub(super) incoming: Mutex<super::transfer::Incoming>,
+    #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+    pub(super) progress: super::metadata::Reports,
     next: Mutex<u64>,
     pending: Mutex<BTreeMap<u64, (ControlPeer, Reply)>>,
 }
@@ -48,8 +50,17 @@ impl Drop for Waiter<'_> {
 
 impl Bus {
     #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+    pub(super) fn last_request(&self) -> u64 {
+        *self.next.lock().unwrap()
+    }
+
+    #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
     pub(super) fn current(&self, peer: &ControlPeer) -> bool {
-        self.routes.get().and_then(|r| r.control_peer(peer.server_id())).as_ref() == Some(peer)
+        self.routes
+            .get()
+            .and_then(|r| r.control_peer(peer.server_id()))
+            .as_ref()
+            == Some(peer)
     }
 
     pub(super) async fn call<T: DeserializeOwned>(&self, key: &str, req: Request) -> io::Result<T> {
@@ -76,9 +87,18 @@ impl Bus {
             pending.insert(id, (peer.clone(), tx));
         }
         let _guard = Waiter(self, id);
+        #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+        let heartbeat = match &req {
+            Request::Append(p) if p.entries.is_empty() => Some(p.vote.leader_id.term),
+            _ => None,
+        };
         let data = serde_json::to_vec(&Packet::Request(id, req))?;
         routes.send_control(&peer, &data)?;
         let result = rx.await.map_err(err)?.map_err(err)?;
+        #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+        if let Some(term) = heartbeat {
+            self.progress.record(peer, id, term, &result);
+        }
         serde_json::from_value(result).map_err(err)
     }
 
@@ -171,6 +191,6 @@ fn owned_by(source: u64, req: &Request) -> bool {
         Request::SnapshotPart(part) => part.owned_by(source),
         Request::Forward(_) | Request::Applied(_) | Request::CatalogSubject(_) => true,
         #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
-        Request::ConfirmQuorum(_) => true,
+        Request::ConfirmQuorum(_) | Request::ReadInfo(..) => true,
     }
 }

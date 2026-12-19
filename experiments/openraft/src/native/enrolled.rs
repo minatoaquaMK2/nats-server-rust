@@ -121,6 +121,11 @@ impl Client {
         let Ok(_permit) = super::transport::handoff::admit(&self.node, &self.map).await else {
             return IngressReply::Unresolved;
         };
+        // A metadata request includes its own fresh ReadIndex on the selected
+        // leader. Keep the admission permit across the full round trip.
+        if let Some(query) = super::transport::metadata::Query::from_command(&command) {
+            return query.read(&self.node, &self.map).await;
+        }
         if !self.confirm_quorum().await {
             return IngressReply::Unresolved;
         }

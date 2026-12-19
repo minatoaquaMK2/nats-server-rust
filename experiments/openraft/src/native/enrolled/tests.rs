@@ -205,6 +205,63 @@ async fn subject_view_tracks_successful_apply_and_restore_only() {
     assert!(!restored.borrow().matches("rpc.all"));
 }
 
+#[tokio::test]
+async fn metadata_observes_the_same_applied_prefix_as_the_checkpoint() {
+    use openraft::RaftSnapshotBuilder;
+    let mut machine = crate::Machine::catalog();
+    assert!(machine.catalog_info("S", None, 0).await.is_none());
+    let member = EntryOf::<Kind>::new_membership(id(0), voters(&[1, 2, 3]));
+    let entries = [member, app(1, create("S", "orders.>"))];
+    let batch =
+        |items: Vec<_>| futures_util::stream::iter(items.into_iter().map(|e| Ok((e, None))));
+    machine.apply(batch(entries.into())).await.unwrap();
+    let (before, members) = machine.applied_state().await.unwrap();
+    let observe = machine.clone();
+    let mut writer = machine.clone();
+    let reads = async move {
+        for _ in 0..80 {
+            let (through, roster, result) = observe.catalog_info("S", None, 60).await.unwrap();
+            let n = result.unwrap()["state"]["messages"].as_u64().unwrap();
+            assert_eq!(through, id(n + 1));
+            assert_eq!(roster, members);
+            tokio::task::yield_now().await;
+        }
+    };
+    let writes = async move {
+        for index in 2..=21 {
+            let publish = Command::Publish {
+                subject: "orders.one".into(),
+                headers: vec![],
+                payload: vec![index as u8],
+            };
+            writer
+                .apply(batch(vec![app(index, publish)]))
+                .await
+                .unwrap();
+            tokio::task::yield_now().await;
+        }
+    };
+    assert_eq!(before, Some(id(1)));
+    tokio::join!(reads, writes);
+    let snapshot = machine
+        .get_snapshot_builder()
+        .await
+        .build_snapshot()
+        .await
+        .unwrap();
+    let mut cold = crate::Machine::catalog();
+    cold.install_snapshot(&snapshot.meta, snapshot.snapshot)
+        .await
+        .unwrap();
+    let report = cold.catalog_info("S", None, 50).await.unwrap();
+    assert_eq!(report.0, id(21));
+    assert_eq!(report.2.unwrap()["state"]["messages"], 20);
+    assert_eq!(
+        cold.applied_state().await.unwrap(),
+        machine.applied_state().await.unwrap()
+    );
+}
+
 async fn replay_log(dir: &Path, profile: &PeerMap, members: &[u64]) -> durable::Store {
     let mut log = durable::Store::open(dir, 1, &profile.group, true).unwrap();
     log.save_vote(&VoteOf::<Kind>::new_committed(1, 1))

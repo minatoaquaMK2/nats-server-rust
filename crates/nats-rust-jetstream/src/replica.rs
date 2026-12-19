@@ -198,6 +198,31 @@ impl Replica {
         })
     }
 
+    /// Inspect a committed R3 catalog without advancing its replicated clock.
+    /// This profile excludes message expiry, inactive deletion and finite
+    /// backoff. Dedup window cleanup stays on the next replicated command.
+    /// Historical INFO entries still use apply(), including their clock step.
+    pub fn catalog_info(
+        &self,
+        stream: &str,
+        consumer: Option<&str>,
+        observed_ns: u64,
+    ) -> Answer<Value> {
+        if !self.catalog {
+            return Err(bad("expected a replicated catalog"));
+        }
+        let now = observed_ns.max(self.clock);
+        let s = self
+            .state
+            .streams
+            .get(stream)
+            .ok_or_else(|| err(404, 10059, "stream not found"))?;
+        match consumer {
+            None => Ok(s.info(now)),
+            Some(name) => replicated::info(s, &self.histories, stream, name, now),
+        }
+    }
+
     /// Caller supplies the replicated clock, not a local time or a timer.
     pub fn apply(&mut self, proposed_ns: u64, command: &Command) -> Result<Value, Value> {
         self.clock = self.clock.max(proposed_ns);

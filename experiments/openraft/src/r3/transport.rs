@@ -5,6 +5,9 @@ use super::Server;
 #[cfg(feature = "native")]
 #[path = "handoff.rs"]
 pub(super) mod handoff;
+#[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+#[path = "metadata.rs"]
+pub(super) mod metadata;
 #[cfg(feature = "r3-cli")]
 #[path = "route_rpc.rs"]
 pub(super) mod route_rpc;
@@ -206,18 +209,30 @@ enum Request {
     CatalogSubject(String),
     #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
     ConfirmQuorum(u64),
+    #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+    ReadInfo(u64, metadata::Query),
     Applied(Id),
 }
+// Old readers decode the flattened log ID and ignore the optional field.
+// Only matched goes back to OpenRaft. Application is a separate observation.
+#[derive(Serialize, Deserialize)]
+struct Matched {
+    #[serde(flatten)]
+    matched: Id,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    applied: Option<Id>,
+}
+
 #[derive(Serialize, Deserialize)]
 enum AppendWire {
-    Accepted(Option<Id>),
+    Accepted(Option<Matched>),
     Conflict(Id, Option<Vec<Id>>),
     HigherVote(Vote),
 }
 impl From<AppendResult<Kind>> for AppendWire {
     fn from(r: AppendResult<Kind>) -> Self {
         match r {
-            Ok(id) => Self::Accepted(id),
+            Ok(id) => Self::Accepted(id.map(|matched| Matched { matched, applied: None })),
             Err(AppendError::Conflict { log_id, hint }) => {
                 Self::Conflict(log_id, hint.map(|h| h.log_ids))
             }
@@ -228,7 +243,7 @@ impl From<AppendResult<Kind>> for AppendWire {
 impl From<AppendWire> for AppendResult<Kind> {
     fn from(r: AppendWire) -> Self {
         match r {
-            AppendWire::Accepted(id) => Ok(id),
+            AppendWire::Accepted(id) => Ok(id.map(|m| m.matched)),
             AppendWire::Conflict(log_id, hint) => Err(AppendError::Conflict {
                 log_id,
                 hint: hint.map(ConflictHint::new),
@@ -328,13 +343,14 @@ fn unavailable() -> Value {
     json!({"code":503,"err_code":10008,"description":"replica backend unavailable"})
 }
 
-// Only the voter that just committed the operation supplies cluster metadata.
+// Only the leader that authorized the operation supplies cluster metadata.
 // A heartbeat alone is not evidence that a follower applied this stream view.
 async fn cluster_view(
     raft: &Server,
     peers: &PeerMap,
     scope: &Scope,
     log: Id,
+    #[cfg(all(target_os = "linux", feature = "local-enrollment"))] since: Option<u64>,
 ) -> Result<Value, Value> {
     let ids = {
         let rx = raft.metrics();
@@ -351,6 +367,10 @@ async fn cluster_view(
     let checks = ids.into_iter().filter(|id| *id != peers.local).map(|id| {
         let log = log.clone();
         async move {
+            #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+            if since.is_some_and(|start| metadata::reported(peers, id, start, log)) {
+                return (id, Some(true));
+            }
             let seen = peers
                 .call::<bool>(id, Request::Applied(log), Duration::from_millis(450))
                 .await
@@ -447,7 +467,15 @@ async fn commit_here(raft: &Server, map: &PeerMap, operation: Command) -> ApplyR
     .map_err(|_| unavailable())?;
     let mut result = committed.data.result.ok_or_else(unavailable)??;
     if let (true, Some(scope)) = (describe, &map.scope) {
-        result["cluster"] = cluster_view(raft, map, scope, committed.log_id).await?;
+        result["cluster"] = cluster_view(
+            raft,
+            map,
+            scope,
+            committed.log_id,
+            #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+            None,
+        )
+        .await?;
     }
     Ok(result)
 }
@@ -536,15 +564,21 @@ pub(super) async fn confirm_term(
 }
 
 #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+async fn read_index(raft: &Server) -> Option<Id> {
+    let read = timeout(
+        Duration::from_millis(550),
+        raft.ensure_linearizable(openraft::ReadPolicy::ReadIndex),
+    )
+    .await
+    .ok()?
+    .ok()?;
+    Some(*read.log_id())
+}
+
+#[cfg(all(target_os = "linux", feature = "local-enrollment"))]
 async fn confirm_here(raft: &Server, map: &PeerMap, term: u64) -> bool {
     confirm_term((map.local, term), || enrolled_leader(raft, map), async {
-        matches!(
-            timeout(
-                Duration::from_millis(550),
-                raft.ensure_linearizable(openraft::ReadPolicy::ReadIndex)
-            ).await,
-            Ok(Ok(_))
-        )
+        read_index(raft).await.is_some()
     }).await
 }
 
@@ -603,6 +637,13 @@ async fn handle(raft: &Server, map: &PeerMap, source: u64, req: Request) -> Resu
         Request::ConfirmQuorum(term) => {
             val(map.members.contains_key(&source) && confirm_here(raft, map, term).await)
         }
+        #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+        Request::ReadInfo(term, query) => {
+            if source == map.local || !map.members.contains_key(&source) {
+                return Err("not a remote catalog voter".into());
+            }
+            val(query.here(raft, map, term).await)
+        }
         #[cfg(feature = "r3-cli")]
         Request::CatalogSubject(subject) => {
             let eligible = {
@@ -644,9 +685,14 @@ async fn handle(raft: &Server, map: &PeerMap, source: u64, req: Request) -> Resu
             // client_write rechecks leadership inside the Raft core.
             val(commit_here(raft, map, operation).await)
         }
-        Request::Append(p) => val(AppendWire::from(
-            raft.append_entries(p).await.map_err(|e| e.to_string())?,
-        )),
+        Request::Append(p) => {
+            #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+            let heartbeat = p.entries.is_empty().then_some(p.vote.leader_id.term);
+            let reply = AppendWire::from(raft.append_entries(p).await.map_err(|e| e.to_string())?);
+            #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+            let reply = metadata::attach(raft, map, source, heartbeat, reply);
+            val(reply)
+        }
         Request::Vote(p) => val(raft.vote(p).await.map_err(|e| e.to_string())?),
         Request::PreVote(p) => val(raft.pre_vote(p).await.map_err(|e| e.to_string())?),
         #[cfg(all(target_os = "linux", feature = "local-enrollment"))]

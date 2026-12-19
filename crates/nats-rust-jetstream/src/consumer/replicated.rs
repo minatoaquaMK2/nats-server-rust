@@ -257,6 +257,23 @@ fn limit(s: &Stream) -> usize {
     }
 }
 
+pub(crate) fn info(
+    s: &Stream,
+    histories: &Histories,
+    stream: &str,
+    name: &str,
+    now: u64,
+) -> Answer<Value> {
+    let missing = || err(404, 10014, "consumer not found");
+    histories
+        .streams
+        .get(stream)
+        .and_then(|rows| rows.get(name))
+        .ok_or_else(missing)?;
+    let c = s.consumers.get(name).ok_or_else(missing)?;
+    Ok(c.info(stream, &s.messages, now))
+}
+
 pub(crate) fn apply(
     state: &mut State,
     histories: &mut Histories,
