@@ -351,7 +351,19 @@ pub struct Client {
     machine: Machine,
 }
 impl Client {
+    /// Called only for an orderly CLI termination while the route bus is live.
+    pub async fn transfer_on_shutdown(&self) -> std::result::Result<Option<String>, &'static str> {
+        transport::handoff::transfer(&self.node, &self.map).await
+    }
+
     pub async fn submit(&self, command: Command) -> IngressReply {
+        let Ok(_permit) = transport::handoff::admit(&self.node, &self.map).await else {
+            return IngressReply::Unresolved;
+        };
+        self.submit_admitted(command).await
+    }
+
+    async fn submit_admitted(&self, command: Command) -> IngressReply {
         if let Command::Publish { subject, .. } = &command {
             if !self.machine.catalog_matches(subject).await {
                 match transport::catalog_lookup(&self.node, &self.map, subject.clone()).await {

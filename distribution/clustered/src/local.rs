@@ -88,8 +88,17 @@ pub(super) fn prepare(
             .start_core(lease.identity().public_key().into(), listeners)
             .await?;
         let (stop, stopped) = oneshot::channel();
-        let done = tokio::spawn(serve(lease, routes, cancel, stopped));
-        Ok(CliReplica::new(server, stop, done))
+        let (ready, mut running) = oneshot::channel::<Client>();
+        let done = tokio::spawn(serve(lease, routes, cancel, stopped, ready));
+        Ok(
+            CliReplica::new(server, stop, done).with_leader_transfer(async move {
+                // SIGTERM during enrollment must never wait for another peer.
+                let Ok(client) = running.try_recv() else {
+                    return Ok(None);
+                };
+                client.transfer_on_shutdown().await
+            }),
+        )
     })
 }
 
@@ -98,6 +107,7 @@ async fn serve(
     routes: StagedRoutes,
     cancel: CancelOnDrop,
     mut stopped: oneshot::Receiver<()>,
+    ready: oneshot::Sender<Client>,
 ) -> Result<(), Error> {
     let flag = cancel.0.clone();
     let mut worker = task::spawn_blocking(move || {
@@ -139,6 +149,7 @@ async fn serve(
     };
     let probe = prepared.client();
     let running = time::timeout(ACTIVATION_TIMEOUT, prepared.start(channel, stopped)).await??;
+    let _ = ready.send(probe.clone());
     tokio::select! {
         result = running => result?,
         _ = monitor(probe, quorum) => Err("quorum monitoring stopped".into()),

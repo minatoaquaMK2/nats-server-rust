@@ -29,6 +29,8 @@ type Reply = oneshot::Sender<Result<Value, String>>;
 #[derive(Default)]
 pub(crate) struct Bus {
     routes: OnceLock<Routes>,
+    #[cfg(feature = "native")]
+    pub(super) admission: super::handoff::Admission,
     #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
     pub(super) incoming: Mutex<super::transfer::Incoming>,
     next: Mutex<u64>,
@@ -154,6 +156,16 @@ fn owned_by(source: u64, req: &Request) -> bool {
     match req {
         Request::Append(a) => a.vote.leader_id.voted_for == source,
         Request::Vote(v) | Request::PreVote(v) => v.vote.leader_id.voted_for == source,
+        #[cfg(feature = "native")]
+        Request::TransferLeader(t) => {
+            t.from_leader().is_committed()
+                && t.from_leader().leader_id.voted_for == source
+                && *t.to_node_id() != source
+        }
+        #[cfg(feature = "native")]
+        Request::PrepareTransfer { leader, .. } => *leader == source,
+        #[cfg(feature = "native")]
+        Request::HandoffReady(_) => true,
         Request::Install(..) => false,
         #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
         Request::SnapshotPart(part) => part.owned_by(source),

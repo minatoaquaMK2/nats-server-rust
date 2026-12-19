@@ -116,10 +116,15 @@ impl Client {
     /// A recent leader observation may outlive either follower. Check a
     /// fresh majority before even submitting a command. No write retries.
     pub async fn submit_local(&self, command: Command) -> IngressReply {
+        // Span the fresh quorum check AND the one-shot submission. Never
+        // re-enter admission from a forwarded or already admitted request.
+        let Ok(_permit) = super::transport::handoff::admit(&self.node, &self.map).await else {
+            return IngressReply::Unresolved;
+        };
         if !self.confirm_quorum().await {
             return IngressReply::Unresolved;
         }
-        self.submit(command).await
+        self.submit_admitted(command).await
     }
 
     /// A read-only error classification hint, including the replayed catalog.

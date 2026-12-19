@@ -2,6 +2,9 @@
 //! Signed loopback transport for Raft RPCs and opt-in one-hop ingress.
 //! Fixed, ephemeral voter identities. No external listeners.
 use super::Server;
+#[cfg(feature = "native")]
+#[path = "handoff.rs"]
+pub(super) mod handoff;
 #[cfg(feature = "r3-cli")]
 #[path = "route_rpc.rs"]
 pub(super) mod route_rpc;
@@ -186,6 +189,15 @@ enum Request {
     Append(AppendEntriesRequest<Kind>),
     Vote(VoteRequest<Kind>),
     PreVote(VoteRequest<Kind>),
+    #[cfg(feature = "native")]
+    TransferLeader(openraft::raft::TransferLeaderRequest<Kind>),
+    #[cfg(feature = "native")]
+    PrepareTransfer {
+        leader: u64,
+        term: u64,
+    },
+    #[cfg(feature = "native")]
+    HandoffReady(Id),
     Install(Vote, Meta, Vec<u8>),
     #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
     SnapshotPart(Box<transfer::Piece>),
@@ -270,6 +282,22 @@ impl RaftNetworkV2<Kind> for ClientPeer {
             .call(self.target, Request::PreVote(p), o.hard_ttl())
             .await
     }
+    #[cfg(feature = "native")]
+    async fn transfer_leader(
+        &mut self,
+        req: openraft::raft::TransferLeaderRequest<Kind>,
+        option: RPCOption,
+    ) -> Result<openraft::raft::TransferLeaderResponse<Kind>, RPCError<Kind>> {
+        if self.map.routed.is_none() {
+            return Err(RPCError::Unreachable(Unreachable::from_string(
+                "no broker route",
+            )));
+        }
+        self.map
+            .call(self.target, Request::TransferLeader(req), option.hard_ttl())
+            .await
+    }
+
     async fn full_snapshot(
         &mut self,
         vote: Vote,
@@ -563,6 +591,14 @@ async fn catalog_here(raft: &Server, map: &PeerMap, subject: String) -> io::Resu
 
 async fn handle(raft: &Server, map: &PeerMap, source: u64, req: Request) -> Result<Value, String> {
     match req {
+        #[cfg(feature = "native")]
+        Request::PrepareTransfer { leader, term } => {
+            val(leader == source && handoff::prepare(raft, map, source, term).await)
+        }
+        #[cfg(feature = "native")]
+        Request::TransferLeader(req) => handoff::receive(raft, map, source, req).await,
+        #[cfg(feature = "native")]
+        Request::HandoffReady(log) => val(handoff::ready(raft, map, source, log).await),
         #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
         Request::ConfirmQuorum(term) => {
             val(map.members.contains_key(&source) && confirm_here(raft, map, term).await)

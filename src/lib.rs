@@ -730,12 +730,20 @@ impl Server {
         })
     }
 }
+const TRANSFER_TIMEOUT: Duration = Duration::from_secs(3);
+const REPLICA_STOP_TIMEOUT: Duration = Duration::from_secs(8);
+
+type Transfer = std::pin::Pin<
+    Box<dyn std::future::Future<Output = Result<Option<String>, &'static str>> + Send>,
+>;
+
 /// The linked replication backend must finish when the CLI drops its stop
 /// sender. Unexpected termination instead stops the broker, never a fallback
 /// to a local unreplicated store.
 struct CliService {
     stop: tokio::sync::oneshot::Sender<()>,
     done: tokio::task::JoinHandle<Result<(), Error>>,
+    transfer: Option<Transfer>,
 }
 
 #[cfg(feature = "replica-ingress")]
@@ -753,8 +761,37 @@ impl CliReplica {
     ) -> Self {
         Self {
             server,
-            service: CliService { stop, done },
+            service: CliService {
+                stop,
+                done,
+                transfer: None,
+            },
         }
+    }
+
+    /// Run once on SIGTERM, while authenticated routes and the Raft core
+    /// still exist. A backend still starting up should return immediately.
+    pub fn with_leader_transfer(
+        mut self,
+        transfer: impl std::future::Future<Output = Result<Option<String>, &'static str>>
+            + Send
+            + 'static,
+    ) -> Self {
+        self.service.transfer = Some(Box::pin(transfer));
+        self
+    }
+}
+
+async fn before_stop(
+    transfer: Option<Transfer>,
+    terminate: bool,
+    budget: Duration,
+) -> Result<Option<String>, &'static str> {
+    match (terminate, transfer) {
+        (true, Some(task)) => timeout(budget, task)
+            .await
+            .map_err(|_| "deadline exceeded")?,
+        _ => Ok(None),
     }
 }
 
@@ -915,9 +952,11 @@ where
     } else {
         log.event("INF", format_args!("Server is ready"));
     }
+    let mut terminate = false;
     let outcome = loop {
         tokio::select! {
-         _=&mut signal=>{
+         term=&mut signal=>{
+             terminate=term;
              log.event("INF", format_args!("Initiating Shutdown..."));
              break None;
          }
@@ -928,7 +967,7 @@ where
                  None => std::future::pending().await,
              }
          }=>{
-             timeout(Duration::from_secs(8), server.shutdown())
+             timeout(REPLICA_STOP_TIMEOUT, server.shutdown())
                 .await.map_err(|_| "Core shutdown timed out")??;
              ended??;
              return Err("replica backend stopped unexpectedly".into());
@@ -974,10 +1013,20 @@ where
         }
     };
     if let Some(active) = service {
-        // Stop enrollment before dropping its route handoff receiver. Bound
-        // the entire drain, including the broker and any in-flight handoff.
-        let _ = active.stop.send(());
-        timeout(Duration::from_secs(8), async move {
+        // Keep the broker and control routes up for one bounded handoff.
+        // Its budget is inside the existing total shutdown deadline.
+        timeout(REPLICA_STOP_TIMEOUT, async {
+            match before_stop(active.transfer, terminate, TRANSFER_TIMEOUT).await {
+                Ok(Some(detail)) => {
+                    log.event("INF", format_args!("R3 leader transfer completed {detail}"))
+                }
+                Err(reason) => log.event(
+                    "WRN",
+                    format_args!("R3 leader transfer incomplete {reason}"),
+                ),
+                Ok(None) => (),
+            }
+            let _ = active.stop.send(());
             let result = shutdown.await;
             active.done.await??;
             result
@@ -990,20 +1039,68 @@ where
     log.event("INF", format_args!("Server Exiting.."));
     Ok(())
 }
-async fn shutdown_signal() {
+// Only SIGTERM requests an orderly leadership handoff. Preserve Ctrl-C.
+async fn shutdown_signal() -> bool {
     #[cfg(unix)]
     {
         use tokio::signal::unix::{signal, SignalKind};
         let mut term = signal(SignalKind::terminate()).expect("SIGTERM handler");
-        tokio::select! {_=term.recv()=>{},_=tokio::signal::ctrl_c()=>{}}
+        tokio::select! {received=term.recv()=>received.is_some(),_=tokio::signal::ctrl_c()=>false}
     }
     #[cfg(not(unix))]
-    let _ = tokio::signal::ctrl_c().await;
+    {
+        let _ = tokio::signal::ctrl_c().await;
+        false
+    }
 }
 
 #[cfg(all(test, feature = "replica-ingress"))]
 mod cli_tests {
     use super::*;
+
+    #[tokio::test]
+    async fn transfer_only_runs_on_sigterm_with_a_backend() {
+        let never: Transfer = Box::pin(async { panic!("polled on a different stop path") });
+        let budget = Duration::from_secs(1);
+        assert_eq!(before_stop(Some(never), false, budget).await, Ok(None));
+        assert_eq!(before_stop(None, true, budget).await, Ok(None));
+
+        let failed: Transfer = Box::pin(async { Err("no successor") });
+        assert_eq!(
+            before_stop(Some(failed), true, budget).await,
+            Err("no successor")
+        );
+        let ready: Transfer = Box::pin(async { Ok(Some("A -> B".into())) });
+        assert_eq!(
+            before_stop(Some(ready), true, budget).await,
+            Ok(Some("A -> B".into()))
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn transfer_deadline_drops_a_stuck_attempt_before_teardown() {
+        let (entered, mut started) = tokio::sync::oneshot::channel();
+        let (guard, mut dropped) = tokio::sync::oneshot::channel::<()>();
+        let stuck: Transfer = Box::pin(async move {
+            let _guard = guard;
+            entered.send(()).unwrap();
+            std::future::pending().await
+        });
+        let start = tokio::time::Instant::now();
+        let result = timeout(
+            REPLICA_STOP_TIMEOUT,
+            before_stop(Some(stuck), true, TRANSFER_TIMEOUT),
+        )
+        .await
+        .expect("the transfer must not consume the entire shutdown deadline");
+        assert_eq!(result, Err("deadline exceeded"));
+        assert_eq!(start.elapsed(), Duration::from_secs(3));
+        assert_eq!(started.try_recv(), Ok(()));
+        assert_eq!(
+            dropped.try_recv(),
+            Err(tokio::sync::oneshot::error::TryRecvError::Closed)
+        );
+    }
 
     #[cfg(target_os = "linux")]
     #[test]
@@ -1053,7 +1150,14 @@ mod cli_tests {
             let (stop, _signal) = tokio::sync::oneshot::channel();
             // Even a clean return is not a request for unreplicated fallback.
             let done = tokio::spawn(async { Ok(()) });
-            Ok((server, Some(CliService { stop, done })))
+            Ok((
+                server,
+                Some(CliService {
+                    stop,
+                    done,
+                    transfer: None,
+                }),
+            ))
         });
         let err = timeout(Duration::from_secs(5), run)
             .await

@@ -32,6 +32,7 @@ pub(super) fn prepare(options: RoutedReplicaOptions) -> Result<Launch, Error> {
         // Plan::inspect requires both pinned locators on every member.
         let options = options.with_full_mesh(&pins)?;
         let client = prepared.client();
+        let shutdown = client.clone();
         let (server, channel) = Server::start_routed_catalog_replica(options, pins, move |op| {
             let client = client.clone();
             async move { client.submit(op).await }
@@ -45,7 +46,8 @@ pub(super) fn prepare(options: RoutedReplicaOptions) -> Result<Launch, Error> {
                 return Err(error);
             }
         };
-        Ok(CliReplica::new(server, stop, task))
+        Ok(CliReplica::new(server, stop, task)
+            .with_leader_transfer(async move { shutdown.transfer_on_shutdown().await }))
     }))
 }
 
@@ -80,6 +82,7 @@ async fn private(
     let (stop, stopped) = oneshot::channel();
     let (quorum, observed) = watch::channel(false);
     let probe = prepared.client();
+    let shutdown = probe.clone();
     let start = async move {
         let client = prepared.client();
         let subjects = client.known_subjects().await;
@@ -113,5 +116,6 @@ async fn private(
             _ = super::local::monitor(probe, quorum) => Err("quorum monitor stopped".into()),
         }
     });
-    Ok(CliReplica::new(server, stop, task))
+    Ok(CliReplica::new(server, stop, task)
+        .with_leader_transfer(async move { shutdown.transfer_on_shutdown().await }))
 }
