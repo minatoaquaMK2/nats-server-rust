@@ -184,9 +184,14 @@ pub(crate) fn index(data: &[u8], key: Key, max_items: usize, max_blocks: usize) 
     let first_ts = b.ivar()?;
     let last = seq(b.uvar()?, MAX_SEQUENCE)?;
     let last_ts = b.ivar()?;
-    if items != 0 && (first == 0 || first > last)
-        || items == 0 && ((last != 0 && first != last + 1) || first_ts != 0)
-    {
+    let valid_extent = if items == 0 {
+        // A pristine Go stream can start at 0 or 1. A purged stream retains
+        // its high-water mark and starts immediately after it.
+        first_ts == 0 && (first == last + 1 || last == 0 && first == 0)
+    } else {
+        first != 0 && first <= last
+    };
+    if !valid_extent || last == 0 && last_ts != 0 {
         return Err(Error::Invalid("inconsistent stream sequence extent"));
     }
     let mut subjects = BTreeMap::new();
@@ -268,6 +273,19 @@ pub(crate) fn index(data: &[u8], key: Key, max_items: usize, max_blocks: usize) 
     b.done()?;
     if seen != last_block {
         return Err(Error::Invalid("last block does not match index trailer"));
+    }
+    // Go's recoverFullState counts populated blocks and the last block.
+    // An empty, earlier block can be retained solely for its tombstones.
+    let high_water = blocks
+        .iter()
+        .filter(|block| block.bytes != 0 || block.id == last_block)
+        .max_by_key(|block| block.last);
+    // The tail can have been deleted. Check its indexed timestamp without
+    // substituting the time or sequence of the last retained message.
+    if high_water.map(|block| (block.last, block.last_ts)) != Some((last, last_ts)) {
+        return Err(Error::Invalid(
+            "stream high-water mark disagrees with blocks",
+        ));
     }
     Ok(Index {
         count: items,
@@ -536,3 +554,6 @@ pub(crate) fn consumer(data: &[u8], max_records: usize, last_stream: u64) -> Res
     b.done()?;
     Ok((floor, delivered, pending, redelivered))
 }
+
+#[cfg(test)]
+mod tests;

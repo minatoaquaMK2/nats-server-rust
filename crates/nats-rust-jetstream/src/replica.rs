@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Deterministic application state for an opt-in host, not a consensus protocol.
+//! Deterministic JetStream application state for the replicated host.
 //! The host orders commands and persists the new image with its applied log ID
 //! before returning a reply. This module neither elects a leader nor sends ACKs.
 use super::*;
+use crate::consumer::replicated::{self, Histories, HistoryImage};
+pub use crate::consumer::replicated::{ack_target, ConsumerOp, Delivery};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Command {
@@ -18,10 +20,29 @@ pub enum Command {
     Info {
         name: String,
     },
+    Delete {
+        name: String,
+    },
     Get {
         name: String,
         sequence: u64,
     },
+    Consumer {
+        stream: String,
+        name: String,
+        op: ConsumerOp,
+    },
+}
+
+impl Command {
+    /// Match a parked pull to a consumer. Full INFO and CREATE responses
+    /// carry a creation timestamp, even when forwarded ahead of local apply.
+    pub fn waits_on(&self, info: &Value) -> bool {
+        matches!(self, Self::Consumer { stream, name, op: ConsumerOp::ResumePull { created } }
+            if info["stream_name"] == stream.as_str()
+                && info["name"] == name.as_str()
+                && info.get("created").is_none_or(|v| v == &timestamp(*created)))
+    }
 }
 
 // Host-side ingress disposition only; never part of the durable log.
@@ -36,6 +57,7 @@ pub struct Replica {
     catalog: bool,
     clock: u64,
     state: State,
+    histories: Histories,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -44,6 +66,8 @@ struct Image {
     version: u8,
     clock: u64,
     state: State,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    history: Option<HistoryImage>,
 }
 
 // Only application subjects participate in the catalog. Keep protocol and
@@ -57,7 +81,7 @@ pub fn catalog_data_subject(s: &str) -> bool {
     catalog_pattern(s) && !s.contains(['*', '>'])
 }
 
-/// Immutable subjects of locally applied streams. A match can disambiguate
+/// Subjects at one locally applied position. A match can disambiguate
 /// a failed publish from Core RPC. It never proves that a write can succeed.
 #[derive(Clone, Default)]
 pub struct CatalogSubjects(std::sync::Arc<[String]>);
@@ -115,10 +139,12 @@ impl Replica {
 
     /// Only the host can bind this opaque image to an applied position.
     pub fn checkpoint(&self) -> io::Result<Vec<u8>> {
+        let (version, history) = self.histories.image(self.catalog);
         serde_json::to_vec(&Image {
-            version: if self.catalog { 2 } else { 1 },
+            version,
             clock: self.clock,
             state: self.state.clone(),
+            history,
         })
         .map_err(io::Error::other)
     }
@@ -128,18 +154,15 @@ impl Replica {
             version,
             clock,
             state,
+            history,
         } = serde_json::from_slice(bytes)
             .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
         let invalid = || io::Error::new(io::ErrorKind::InvalidData, "incompatible R3 checkpoint");
-        let catalog = match version {
-            1 => false,
-            2 => true,
-            _ => return Err(invalid()),
-        };
+        let catalog = version != 1;
+        let histories = Histories::restore(version, history).ok_or_else(invalid)?;
         let mut subjects: Vec<&str> = Vec::new();
         for (name, stream) in &state.streams {
             if !profile(catalog, name, &stream.config).is_ok_and(|c| c == stream.config)
-                || !stream.consumers.is_empty()
                 || stream.created > clock
                 || stream.last_time > clock
                 || stream.messages.iter().any(|(&seq, m)| {
@@ -164,7 +187,15 @@ impl Replica {
                 subjects.push(pattern);
             }
         }
-        Ok(Self { catalog, clock, state })
+        if !histories.valid(&state, clock) {
+            return Err(invalid());
+        }
+        Ok(Self {
+            catalog,
+            clock,
+            state,
+            histories,
+        })
     }
 
     /// Caller supplies the replicated clock, not a local time or a timer.
@@ -176,6 +207,24 @@ impl Replica {
             Command::Create { name, config } => {
                 self.state
                     .configure_stream(name, profile(self.catalog, name, config)?, true, now)
+            }
+            Command::Delete { name } => {
+                if !self.catalog {
+                    return Err(bad("stream delete requires a replicated catalog"));
+                }
+                // The ACK subject includes the record timestamp. A re-created
+                // stream must never issue an identical token, even at equal
+                // proposed times or after replaying a clock regression.
+                let next = now
+                    .checked_add(1)
+                    .ok_or_else(|| bad("catalog clock exhausted"))?;
+                self.state
+                    .streams
+                    .remove(name)
+                    .ok_or_else(|| err(404, 10059, "stream not found"))?;
+                self.histories.drop_stream(name);
+                self.clock = next;
+                Ok(json!({"success": true}))
             }
             Command::Publish {
                 subject,
@@ -199,6 +248,14 @@ impl Replica {
                 .get(name)
                 .map(|s| s.info(now))
                 .ok_or_else(|| err(404, 10059, "stream not found")),
+            Command::Consumer { stream, name, op } => {
+                if !self.catalog {
+                    return Err(bad("consumer requires a replicated catalog"));
+                }
+                replicated::apply(
+                    &mut self.state, &mut self.histories, stream, name, op, &mut self.clock,
+                )
+            }
             Command::Get { name, sequence } => {
                 let stream = self
                     .state
@@ -206,7 +263,7 @@ impl Replica {
                     .get(name)
                     .ok_or_else(|| err(404, 10059, "stream not found"))?;
                 let (seq, record) = stream.lookup(&json!({"seq":sequence}))?;
-                Ok(json!({"message":record.as_json(seq)}))
+                Ok(json!({"message":record.as_json(seq, false)}))
             }
         }
     }
@@ -215,6 +272,9 @@ impl Replica {
 #[cfg(test)]
 mod tests {
     use super::*;
+    mod consumer;
+    mod multi_stream;
+    mod dual_consumer;
     fn create() -> Command {
         Command::Create {
             name: "E".into(),

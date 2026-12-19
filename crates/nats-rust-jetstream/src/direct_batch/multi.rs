@@ -88,6 +88,8 @@ pub(super) fn reply(
         .filter(|(seq, _)| *seq >= from)
         .collect();
     results.sort_unstable_by_key(|(seq, _)| *seq);
+    // v2.15.4 MultiLast always attaches subject and sequence metadata.
+    page.no_headers = false;
     page.ceiling = Some(ceiling);
     if page.count == 0 {
         page.count = MAX_RESULTS as u64;

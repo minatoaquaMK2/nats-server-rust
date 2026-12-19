@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Opt-in, single-account embedded bridge. The backend must resolve only
+//! Single-account broker bridge. The backend must resolve only
 //! committed operations. It has no access to the broker or client inbox.
 use crate::{
     auth::DEFAULT_ACCOUNT, broker::Broker, proto::Publication, subject, Error, Options, Server,
@@ -28,6 +28,8 @@ pub(crate) enum Setup {
 pub(crate) mod activation;
 #[cfg(test)]
 mod admission_tests;
+mod consumer;
+mod pulls;
 #[cfg(target_os = "linux")]
 pub(crate) mod staged;
 
@@ -77,7 +79,7 @@ impl RoutedReplicaOptions {
     }
     pub fn client_addr(&self) -> std::net::SocketAddr {
         std::net::SocketAddr::new(
-            self.0.host.parse().expect("validated loopback"),
+            self.0.host.parse().expect("validated broker address"),
             self.0.port,
         )
     }
@@ -102,6 +104,10 @@ impl RoutedReplicaOptions {
 }
 
 pub(crate) fn validate_profile(cfg: &Config) -> Res<()> {
+    #[cfg(all(feature = "local-enrollment", target_os = "linux"))]
+    let private = cfg.private_routes.is_some();
+    #[cfg(not(all(feature = "local-enrollment", target_os = "linux")))]
+    let private = false;
     let unpooled = RouteOptions {
         no_advertise: true,
         ..Default::default()
@@ -113,10 +119,14 @@ pub(crate) fn validate_profile(cfg: &Config) -> Res<()> {
             .as_ref()
             .is_none_or(|c| c.cluster_name.is_empty() || c.listen.port() < 1024)
         || cfg.route_options != unpooled
-        || !cfg
-            .host
-            .parse::<std::net::IpAddr>()
-            .is_ok_and(|ip| ip.is_loopback())
+        || !cfg.host.parse::<std::net::IpAddr>().is_ok_and(|ip| {
+            if private {
+                matches!(ip, std::net::IpAddr::V4(ip) if ip.is_private())
+                    && cfg.cluster.as_ref().is_some_and(|c| c.listen.ip() == ip)
+            } else {
+                ip.is_loopback()
+            }
+        })
         || cfg.port == 0
         || cfg.name.as_ref().is_none_or(String::is_empty)
         || !cfg.store_dir.is_absolute()
@@ -139,8 +149,11 @@ pub(crate) fn validate_profile(cfg: &Config) -> Res<()> {
         || cfg.profile.is_some()
         || cfg.transports.ws.is_some()
         || cfg.transports.mqtt.is_some()
-        || cfg.transports.tls.is_some()
+        || cfg.transports.tls.is_some() != private
     {
+        if private {
+            return Err("private R3 requires a named TLS broker with token auth, the default system account and two unpooled fixed routes".into());
+        }
         return Err("routed replicas require a fixed authenticated loopback broker, default system account and explicit unpooled no-advertise routes".into());
     }
     Ok(())
@@ -179,6 +192,7 @@ pub(crate) struct Item {
     kind: Option<&'static str>,
     target: Option<(u64, Arc<Notify>, String)>,
     unhandled_subject: Option<String>,
+    wait: Option<pulls::Wait>,
     report_unavailable: bool,
 }
 impl Server {
@@ -322,7 +336,11 @@ impl Server {
     }
 }
 
-fn parse(p: &Publication, catalog: bool) -> Option<(Command, Option<&'static str>)> {
+fn parse(
+    p: &Publication,
+    catalog: bool,
+    enrolled: bool,
+) -> Option<(Command, Option<&'static str>)> {
     let subject = &p.subject;
     if if catalog {
         nats_rust_jetstream::replica::catalog_data_subject(subject)
@@ -348,11 +366,14 @@ fn parse(p: &Publication, catalog: bool) -> Option<(Command, Option<&'static str
         let config = serde_json::from_slice(&p.payload).ok()?;
         return Some((Command::Create { name, config }, Some("stream_create")));
     }
+    let empty = || {
+        p.payload.is_empty() || serde_json::from_slice::<Value>(&p.payload).ok() == Some(json!({}))
+    };
     if let Some(name) = name("$JS.API.STREAM.INFO.") {
-        if !p.payload.is_empty() && serde_json::from_slice::<Value>(&p.payload).ok()? != json!({}) {
-            return None;
-        }
-        return Some((Command::Info { name }, Some("stream_info")));
+        return empty().then_some((Command::Info { name }, Some("stream_info")));
+    }
+    if let Some(name) = name("$JS.API.STREAM.DELETE.") {
+        return (enrolled && empty()).then_some((Command::Delete { name }, Some("stream_delete")));
     }
     let name = name("$JS.API.STREAM.MSG.GET.")?;
     let v: Value = serde_json::from_slice(&p.payload).ok()?;
@@ -391,6 +412,12 @@ fn needs_reply(p: &Publication, core_sent: bool) -> bool {
 }
 
 fn reject_pending(b: &mut Broker, id: u64, p: &Publication, report: bool) -> bool {
+    if consumer::binary_reply(&p.subject) {
+        if let Some(inbox) = p.reply.as_ref().filter(|s| subject::valid(s, true)) {
+            consumer::Frame::Status(inbox.clone(), "503 Service Unavailable").deliver(b, id);
+        }
+        return true;
+    }
     let api = p.subject.starts_with("$JS.API.");
     if !api && (!report || !nats_rust_jetstream::replica::catalog_data_subject(&p.subject)) {
         return false;
@@ -402,6 +429,14 @@ fn reject_pending(b: &mut Broker, id: u64, p: &Publication, report: bool) -> boo
                 "$JS.API.INFO" => "account_info",
                 s if s.starts_with("$JS.API.STREAM.CREATE.") => "stream_create",
                 s if s.starts_with("$JS.API.STREAM.INFO.") => "stream_info",
+                s if s.starts_with("$JS.API.STREAM.DELETE.") => "stream_delete",
+                s if s.starts_with("$JS.API.CONSUMER.INFO.") => "consumer_info",
+                s if s.starts_with("$JS.API.CONSUMER.DELETE.") => "consumer_delete",
+                s if s.starts_with("$JS.API.CONSUMER.CREATE.")
+                    || s.starts_with("$JS.API.CONSUMER.DURABLE.CREATE.") =>
+                {
+                    "consumer_create"
+                }
                 s if s.starts_with("$JS.API.STREAM.MSG.GET.") => "stream_msg_get",
                 _ => "error",
             };
@@ -415,6 +450,7 @@ fn reject_pending(b: &mut Broker, id: u64, p: &Publication, report: bool) -> boo
                 headers: Default::default(),
                 payload: body.to_string().into(),
             },
+            None,
         );
     }
     true
@@ -441,9 +477,12 @@ pub(crate) fn enqueue(
         Ingress::Fixed { queue, catalog } => (queue, *catalog, None),
         Ingress::Enrolled { queue, known, .. } => (queue, true, Some(known)),
     };
-    let Some((command, kind)) = parse(p, catalog) else {
+    let parsed = parse(p, catalog, known.is_some())
+        .map(|(command, kind)| (command, kind, None))
+        .or_else(|| known.and_then(|watch| consumer::parse(p, watch)));
+    let Some((command, kind, wait)) = parsed else {
         return known.is_some()
-            && p.subject.starts_with("$JS.API.")
+            && (p.subject.starts_with("$JS.API.") || consumer::binary_reply(&p.subject))
             && reject_pending(b, id, p, true);
     };
     let target = p
@@ -451,7 +490,17 @@ pub(crate) fn enqueue(
         .as_ref()
         .filter(|s| subject::valid(s, true))
         .map(|s| (id, client.stop.clone(), s.clone()));
-    let candidate_data = catalog && kind.is_none();
+    if p.subject.starts_with("$JS.API.CONSUMER.MSG.NEXT.")
+        && !target.as_ref().is_some_and(|(_, _, inbox)| {
+            client
+                .subs
+                .values()
+                .any(|s| subject::matches(&s.pattern, inbox))
+        })
+    {
+        return true;
+    }
+    let candidate_data = catalog && matches!(command, Command::Publish { .. });
     // Resolve this before try_send. A saturated queue cannot consult its
     // worker, and broker dispatch must never await a Raft state machine.
     let report_unavailable = target.is_some()
@@ -470,6 +519,7 @@ pub(crate) fn enqueue(
             kind,
             target,
             unhandled_subject,
+            wait,
             report_unavailable,
         })
         .is_err()
@@ -495,12 +545,38 @@ pub(crate) async fn serve(
     state: Shared,
 ) {
     let mut reject = 0;
-    while let Some(item) = rx.recv().await {
-        let result = if reject > 0 {
+    let mut waiting = pulls::Waiters::default();
+    loop {
+        let item = if reject > 0 {
+            rx.recv().await
+        } else {
+            waiting.next(&mut rx).await
+        };
+        let Some(mut item) = item else { break };
+        let raw = consumer::Raw::of(&item.command);
+        let mut result = if reject > 0 {
             reject -= 1;
             IngressReply::Unresolved
         } else {
-            let result = handler(item.command).await;
+            if matches!(raw, Some(consumer::Raw::Pull(_))) && !waiting.admit(&mut item, &state) {
+                continue;
+            }
+            let result = if item.wait.is_some() {
+                let mut result = handler(item.command.clone()).await;
+                if let IngressReply::Handled(Err(e)) = &result {
+                    if e["code"] == 404 && e["err_code"] == 10037 {
+                        if let Some(created) = e["created"].as_u64() {
+                            waiting.park(item, e, created);
+                            continue;
+                        }
+                        // Without the original identity we cannot safely retry.
+                        result = IngressReply::Unresolved;
+                    }
+                }
+                result
+            } else {
+                handler(item.command).await
+            };
             // A failed local quorum barrier also rejects its pending batch.
             // Do not serialize a full timeout per publish, or let requests
             // received during isolation wait for a future majority.
@@ -512,7 +588,27 @@ pub(crate) async fn serve(
         let Some((id, session, inbox)) = item.target else {
             continue;
         };
-        // A Get can carry a large payload; encode it outside the Core lock.
+        let same_session = |b: &Broker| {
+            b.clients.get(&id).is_some_and(|c| {
+                c.connected
+                    && c.identity.account == DEFAULT_ACCOUNT
+                    && Arc::ptr_eq(&c.stop, &session)
+            })
+        };
+        if let Some(raw) = raw {
+            let frame = raw.encode(result, inbox);
+            let mut b = state.lock().unwrap();
+            if same_session(&b) {
+                frame.deliver(&mut b, id);
+            }
+            continue;
+        }
+        if matches!(item.kind, Some("consumer_info" | "consumer_create")) {
+            if let IngressReply::Handled(Ok(v)) = &mut result {
+                v["num_waiting"] = json!(waiting.count(&state, v));
+            }
+        }
+        // Encode the potentially large Get response outside the Core lock.
         let result = match result {
             IngressReply::Unresolved if item.report_unavailable => {
                 IngressReply::Handled(Err(unavailable()))
@@ -531,9 +627,7 @@ pub(crate) async fn serve(
             IngressReply::CoreOnly | IngressReply::Unresolved => continue,
         };
         let mut b = state.lock().unwrap();
-        if !b.clients.get(&id).is_some_and(|c| {
-            c.connected && c.identity.account == DEFAULT_ACCOUNT && Arc::ptr_eq(&c.stop, &session)
-        }) {
+        if !same_session(&b) {
             continue;
         }
         if let Some(payload) = payload {
@@ -545,6 +639,7 @@ pub(crate) async fn serve(
                     headers: Default::default(),
                     payload: payload.into(),
                 },
+                None,
             );
         } else if let Some(subject) = item.unhandled_subject {
             b.no_responders(id, &inbox, &subject);

@@ -355,9 +355,11 @@ impl Broker {
         if self.cfg.cluster.is_none() {
             return;
         }
-        let info = self.info();
+        self.send_discovery(&self.info());
+    }
+    pub(crate) fn send_discovery(&self, info: &Value) {
         for (&id, c) in &self.clients {
-            if c.connected && c.opts.protocol == 1 && !c.ws && !c.mqtt {
+            if c.connected && c.first_pong && c.opts.protocol == 1 && !c.ws && !c.mqtt {
                 let mut update = info.clone();
                 update["client_id"] = id.into();
                 update["client_ip"] = c.peer.ip().to_string().into();
@@ -917,8 +919,13 @@ impl Broker {
         self.dispatch_inner(from, account, p, wire, remote, 0)
     }
     #[cfg(feature = "replica-ingress")]
-    pub(crate) fn reply_to_replica_client(&mut self, id: u64, reply: &Publication) {
-        self.dispatch_inner(0, crate::auth::DEFAULT_ACCOUNT, reply, None, None, id);
+    pub(crate) fn reply_to_replica_client(
+        &mut self,
+        id: u64,
+        reply: &Publication,
+        original: Option<&str>,
+    ) {
+        self.dispatch_inner(0, crate::auth::DEFAULT_ACCOUNT, reply, original, None, id);
     }
     fn dispatch_inner(
         &mut self,

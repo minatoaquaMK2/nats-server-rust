@@ -1,15 +1,20 @@
 // Copyright The NATS Authors
 // SPDX-License-Identifier: Apache-2.0
-// Modified: native read-only decoder for v2.15.4. See NOTICE.
+// Modified: bounded native FileStore codec for v2.15.4. See NOTICE.
 #![forbid(unsafe_code)]
 
 #[cfg(target_os = "linux")]
 mod export;
 mod format;
 #[cfg(target_os = "linux")]
-pub use export::{export_go_stream, export_snapshot_file};
+pub use export::{
+    export_go_stream, export_snapshot_file, write_go_checkpoint, MAX_BYTES as CHECKPOINT_BYTES,
+    MAX_ITEMS as CHECKPOINT_ITEMS,
+};
 mod import;
 mod io;
+mod readonly;
+pub use readonly::ReadOnlyFileStore;
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -76,7 +81,7 @@ pub struct StreamState {
     pub last_timestamp_nanoseconds: Option<i64>,
     pub live_bytes: u64,
     pub subject_counts: BTreeMap<String, u64>,
-    /// Inclusive missing-sequence ranges within [first_sequence,last_sequence].
+    /// Inclusive missing-sequence ranges within `[first_sequence, last_sequence]`.
     /// Does not claim to reconstruct removed history before first_sequence.
     pub deleted_ranges: Vec<SequenceRange>,
     /// Number of verified physical records marked tombstone, not deleted count.

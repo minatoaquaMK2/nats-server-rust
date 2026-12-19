@@ -19,7 +19,9 @@ use std::{
 pub mod attestation;
 pub mod broker;
 pub mod enrollment;
+pub mod pinned;
 mod private;
+mod publication;
 use private::{err, Anchor, LockedDir, Stamp, OWNER, STORE};
 
 pub mod genesis;

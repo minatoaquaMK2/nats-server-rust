@@ -56,6 +56,12 @@ impl Engine {
                 None => Outcome::handled(),
             };
         }
+        if self.store.is_go() && payload.starts_with(b"-NAK") && payload != b"-NAK" {
+            return Outcome::json(
+                reply,
+                json!({"error":err(400,10003,"delayed NAK outside the Go FileStore write profile")}),
+            );
+        }
         if !c.ack(seq, payload, now) {
             return Outcome::handled();
         }
@@ -161,21 +167,13 @@ impl Engine {
             } else {
                 Err(bad_request())
             };
-            if rest.is_empty()
-                && req.as_ref().is_ok_and(|v| {
-                    v.get("batch").is_some()
-                        || v.get("max_bytes").is_some()
-                        || v.get("start_time").is_some()
-                        || v.get("multi_last").is_some()
-                })
-            {
-                return crate::direct_batch::reply(s, stream, r, req.unwrap(), self.direct_budget);
-            }
-            return Outcome::single(match req.and_then(|req| s.lookup(&req)) {
-                Ok((seq, m)) => m.direct(r, stream, seq),
-                Err(e) if e["code"] == 404 => Message::status(r, "404 Message Not Found"),
-                Err(_) => Message::status(r, "408 Bad Request"),
-            });
+            return match req {
+                Ok(req) => crate::direct_batch::reply(s, stream, r, req, self.direct_budget),
+                Err(_) if rest.is_empty() => {
+                    Outcome::single(Message::status(r, "408 Malformed Request"))
+                }
+                Err(_) => Outcome::single(Message::status(r, "408 Bad Request")),
+            };
         }
         let kind = match p {
             ["INFO"] => "account_info",
@@ -201,6 +199,22 @@ impl Engine {
         let mut event = None;
         let answer = if minimum::rejects(headers) {
             Err(minimum::request_error(kind, payload))
+        } else if self.store.is_go()
+            && matches!(
+                kind,
+                "stream_update"
+                    | "stream_purge"
+                    | "stream_delete"
+                    | "stream_msg_delete"
+                    | "consumer_delete"
+                    | "consumer_pause"
+            )
+        {
+            Err(err(
+                400,
+                10003,
+                "operation outside the Go FileStore write profile",
+            ))
         } else if let ["CONSUMER", "PAUSE", stream, name] = p {
             self.pause_consumer(stream, name, payload, now)
                 .map(|(v, advisory)| {
@@ -270,7 +284,7 @@ impl Engine {
                     .get(*name)
                     .ok_or_else(missing_stream)?
                     .lookup(v)?;
-                Ok(json!({"message":r.as_json(seq)}))
+                Ok(json!({"message":r.as_json(seq, v["no_hdr"] == true)}))
             }
             ["STREAM", "MSG", "DELETE", name] => self
                 .state
@@ -365,6 +379,10 @@ impl Engine {
     }
     fn configure_stream(&mut self, name: &str, v: &Value, create: bool, now: u64) -> Answer<Value> {
         let config = config::stream(name, v)?;
+        #[cfg(target_os = "linux")]
+        if self.store.is_go() {
+            storage::go_file::check_stream(&self.state, name, &config)?;
+        }
         self.state.configure_stream(name, config, create, now)
     }
 }
@@ -500,6 +518,10 @@ impl Engine {
             .copied()
             .unwrap_or(text(cfg, "name", default_name)?);
         let mut config = config::consumer(key, cfg)?;
+        #[cfg(target_os = "linux")]
+        if self.store.is_go() {
+            storage::go_file::check_consumer(s, key, &config)?;
+        }
         if s.config["retention"] == "workqueue" {
             check_workqueue(s, key, &config)?;
         }

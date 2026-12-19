@@ -1,11 +1,15 @@
-//! Native NATS TCP routes between trusted loopback servers.
+//! Native NATS loopback routes and explicitly provisioned private TLS routes.
 use bytes::Bytes;
 use rand::Rng;
 use std::net::SocketAddr;
 mod control;
+#[cfg(feature = "private-routes")]
+mod private;
 pub use control::{
     ControlChannel, ControlMember, ControlPacket, ControlPeer, ControlPins, ControlSigner,
 };
+#[cfg(feature = "private-routes")]
+pub use private::PrivateRoutes;
 mod dial_report;
 use dial_report::DialAttempt;
 pub use dial_report::{DialReportPolicy, DialReporter};
@@ -59,8 +63,8 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 use tokio::{
-    io::{AsyncWriteExt, BufReader},
-    net::{tcp::OwnedReadHalf, tcp::OwnedWriteHalf, TcpListener, TcpStream},
+    io::{AsyncRead, AsyncWrite, AsyncWriteExt, BufReader},
+    net::{TcpListener, TcpStream},
     sync::{mpsc, watch, Notify},
     time::{sleep, timeout},
 };
@@ -430,11 +434,15 @@ impl Routes {
         if dynamic {
             config.cluster_name = options::generated_name();
         }
-        if !config.listen.ip().is_loopback()
-            || config
-                .seeds
-                .iter()
-                .any(|s| !s.ip().is_loopback() || s.port() == 0)
+        // Only a sealed TLS plane can authorize its three prechecked
+        // addresses. No ordinary route or discovery path can construct one.
+        let private = control.as_ref().is_some_and(control::Plane::private);
+        if (!private
+            && (!config.listen.ip().is_loopback()
+                || config
+                    .seeds
+                    .iter()
+                    .any(|s| !s.ip().is_loopback() || s.port() == 0)))
             || !wire::token(&config.server_id)
             || !wire::token(&config.server_name)
             || protocol == Protocol::Route && !wire::token(&config.cluster_name)
@@ -787,7 +795,8 @@ async fn accept(listener: TcpListener, inner: Arc<Inner>, mut stop: watch::Recei
         tokio::select! {
             _ = stopped(&mut stop) => return,
             next = listener.accept() => match next {
-                Ok((stream, addr)) if addr.ip().is_loopback() => {
+                Ok((stream, addr)) if inner.control.as_ref().map_or_else(
+                    || addr.ip().is_loopback(), |plane| plane.accepts(addr)) => {
                     let state = inner.clone();
                     let lane = inner.options.listener_lane();
                     let mut shutdown = stop.clone();
@@ -818,11 +827,17 @@ async fn dial(addr: SocketAddr, inner: Arc<Inner>, mut stop: watch::Receiver<boo
     tokio::select! { _ = stopped(&mut stop) => (), _ = run => () }
 }
 
-type Reader = BufReader<OwnedReadHalf>;
+type Reader = BufReader<Box<dyn AsyncRead + Unpin + Send>>;
+type Writer = Box<dyn AsyncWrite + Unpin + Send>;
+
+fn plain_parts(stream: TcpStream) -> (Reader, Writer) {
+    let (read, write) = stream.into_split();
+    (BufReader::new(Box::new(read)), Box::new(write))
+}
 
 async fn handshake(
     reader: &mut Reader,
-    writer: &mut OwnedWriteHalf,
+    writer: &mut Writer,
     inner: &Inner,
     dialed: bool,
     addr: SocketAddr,
@@ -843,6 +858,7 @@ async fn handshake(
     writer
         .write_all(&inner.greeting(dialed, 0, proposed))
         .await?;
+    writer.flush().await?;
     let mut connect_id = None;
     loop {
         match wire::read(reader, 0, protocol).await? {
@@ -859,12 +875,19 @@ async fn handshake(
                     id,
                     json["server_name"].as_str().unwrap_or_default().into(),
                     wire::client_urls(&json),
-                    mesh::Announcement::from_info(&json, addr),
+                    mesh::Announcement::from_greeting(
+                        &json,
+                        addr,
+                        inner.control.as_ref().is_some_and(control::Plane::private),
+                    ),
                     lane,
                     json["route_pool_size"].as_u64().unwrap_or(0) as usize,
                 ));
             }
-            Frame::Ping => writer.write_all(b"PONG\r\n").await?,
+            Frame::Ping => {
+                writer.write_all(b"PONG\r\n").await?;
+                writer.flush().await?;
+            }
             Frame::Ok | Frame::Pong => (),
             _ => return Err(bad("unexpected route handshake")),
         }
@@ -875,7 +898,7 @@ struct Link {
     lane: Lane,
     remote_size: usize,
     reader: Reader,
-    writer: OwnedWriteHalf,
+    writer: Writer,
     addr: SocketAddr,
     dialed: bool,
     id: String,
@@ -895,8 +918,13 @@ async fn prepare(
 ) -> io::Result<Link> {
     stream.set_nodelay(true)?;
     let addr = stream.peer_addr()?;
-    let (read, mut writer) = stream.into_split();
-    let mut reader = BufReader::new(read);
+    #[cfg(feature = "private-routes")]
+    let (mut reader, mut writer) = match inner.control.as_ref().and_then(control::Plane::tls) {
+        Some(tls) => tls.split(stream, dialed).await?,
+        None => plain_parts(stream),
+    };
+    #[cfg(not(feature = "private-routes"))]
+    let (mut reader, mut writer) = plain_parts(stream);
     if inner.protocol == Protocol::Gateway {
         let expected_name = expected
             .map(|(name, _)| name)
@@ -1046,6 +1074,16 @@ impl Drop for Registration {
     }
 }
 
+// TLS may accept the entire plaintext while ciphertext is still queued.
+// Include the flush in the same write deadline before releasing the budget.
+async fn write_frame(writer: &mut Writer, frame: &[u8]) -> io::Result<()> {
+    timeout(HANDSHAKE, async {
+        writer.write_all(frame).await?;
+        writer.flush().await
+    })
+    .await?
+}
+
 async fn exchange(mut link: Link, inner: Arc<Inner>) -> io::Result<()> {
     // Complete mutual authentication before a peer, a discovery hint, or
     // any client interest can be admitted to the fixed control overlay.
@@ -1182,7 +1220,7 @@ async fn exchange(mut link: Link, inner: Arc<Inner>) -> io::Result<()> {
     };
     let pump_out = async {
         for line in snapshot {
-            timeout(HANDSHAKE, writer.write_all(&line)).await??;
+            write_frame(&mut writer, &line).await?;
         }
         let mut timer = tokio::time::interval(if gw {
             Duration::from_secs(15)
@@ -1196,11 +1234,11 @@ async fn exchange(mut link: Link, inner: Arc<Inner>) -> io::Result<()> {
                     if outstanding.fetch_add(1,Ordering::Relaxed) >= 2 {
                         return Err(io::ErrorKind::TimedOut.into());
                     }
-                    timeout(HANDSHAKE, writer.write_all(b"PING\r\n")).await??;
+                    write_frame(&mut writer, b"PING\r\n").await?;
                 },
                 frame = rx.recv() => {
                     let Some(line) = frame else {return Ok::<(),io::Error>(());};
-                    timeout(HANDSHAKE,writer.write_all(&line)).await??;
+                    write_frame(&mut writer, &line).await?;
                     pending.fetch_sub(line.len(),Ordering::Relaxed);
                 }
             }

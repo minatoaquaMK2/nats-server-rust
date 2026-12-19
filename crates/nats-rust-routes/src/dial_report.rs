@@ -125,14 +125,25 @@ impl Inner {
         addr: SocketAddr,
         attempt: &mut DialAttempt,
     ) -> io::Result<TcpStream> {
-        let result = timeout(HANDSHAKE, TcpStream::connect(addr))
-            .await
-            .unwrap_or_else(|_| {
-                Err(io::Error::new(
-                    io::ErrorKind::TimedOut,
-                    "TCP connection timed out",
-                ))
-            });
+        let dial = async {
+            if self
+                .control
+                .as_ref()
+                .is_some_and(super::control::Plane::private)
+            {
+                // Bind the source as well. Another NIC must never acquire a voter's identity.
+                let socket = tokio::net::TcpSocket::new_v4()?;
+                socket.bind(SocketAddr::new(self.config.listen.ip(), 0))?;
+                return socket.connect(addr).await;
+            }
+            TcpStream::connect(addr).await
+        };
+        let result = timeout(HANDSHAKE, dial).await.unwrap_or_else(|_| {
+            Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "TCP connection timed out",
+            ))
+        });
         self.observe_dial(addr, attempt, &result);
         result
     }

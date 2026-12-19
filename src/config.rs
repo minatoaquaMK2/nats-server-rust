@@ -6,6 +6,15 @@ use crate::{
 use nats_conf::{Map, Value as V};
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, env, path::PathBuf, sync::Arc, time::Duration};
+
+#[cfg(target_os = "linux")]
+#[derive(Clone, PartialEq, Eq)]
+pub(crate) enum BoundStore {
+    Handoff(nats_rust_jetstream::handoff::Id),
+    CreateGo,
+    Takeover(nats_rust_jetstream::GoTakeover),
+}
+
 #[derive(Clone)]
 pub struct Config {
     pub host: String,
@@ -44,6 +53,10 @@ pub struct Config {
     // The distinction between absent and an explicitly empty map matters on reload.
     pub default_js_domain: Option<BTreeMap<String, String>>,
     pub store_dir: PathBuf,
+    #[cfg(target_os = "linux")]
+    pub(crate) bound_store: Option<BoundStore>,
+    #[cfg(all(feature = "local-enrollment", target_os = "linux"))]
+    pub(crate) private_routes: Option<private::Profile>,
     pub transports: crate::transport_config::TransportOptions,
     pub cluster: Option<nats_rust_routes::ServerConfig>,
     pub route_options: nats_rust_routes::RouteOptions,
@@ -104,8 +117,12 @@ impl Default for Config {
             grace: Duration::from_secs(10),
             leaf: None,
             gateway: None,
+            #[cfg(all(feature = "local-enrollment", target_os = "linux"))]
+            private_routes: None,
             extras: Map::new(),
             store_dir: std::env::temp_dir().join("nats-rust"),
+            #[cfg(target_os = "linux")]
+            bound_store: None,
         }
     }
 }
@@ -192,6 +209,10 @@ const KEYS: &[&str] = &[
     "no_system_account",
     "mappings",
     "jetstream",
+    #[cfg(target_os = "linux")]
+    "rust_handoff_id",
+    #[cfg(target_os = "linux")]
+    "rust_go_filestore",
     "default_js_domain",
     "store_dir",
     "user",
@@ -250,6 +271,13 @@ impl Config {
         }
     }
     pub fn load(path: &str) -> Res<Self> {
+        #[cfg(target_os = "linux")]
+        let parsed = nats_conf::parse_file_with_unique_keys_if_any(
+            path,
+            &["rust_handoff_id", "rust_go_filestore", "cluster.tls"],
+        )
+        .map_err(|e| e.to_string())?;
+        #[cfg(not(target_os = "linux"))]
         let parsed = nats_conf::parse_file_with_checks(path).map_err(|e| e.to_string())?;
         let digest = format!(
             "sha256:{:x}",
@@ -265,6 +293,10 @@ impl Config {
         Ok(cfg)
     }
     pub fn from_map(m: &Map) -> Res<Self> {
+        #[cfg(all(feature = "local-enrollment", target_os = "linux"))]
+        if private::requested(m) {
+            private::check_shape(m)?;
+        }
         let mut c = Self::default();
         let mut auth = Auth::default();
         let mut defaults = Permissions::default();
@@ -413,6 +445,19 @@ impl Config {
                 }
                 "jetstream" => {
                     if let V::Map(js) = v {
+                        #[cfg(target_os = "linux")]
+                        if let Some(mode) = field(js, &["rust_handoff_id", "rust_go_filestore"]) {
+                            let marker = if field(js, &["rust_handoff_id"]).is_some() {
+                                "rust_handoff_id"
+                            } else {
+                                "rust_go_filestore"
+                            };
+                            check(js, &["store_dir", "enabled", marker])?;
+                            c.bind_store(m, js, marker, mode)?;
+                        } else {
+                            check(js, &["store_dir", "store", "storedir", "enabled"])?;
+                        }
+                        #[cfg(not(target_os = "linux"))]
                         check(js, &["store_dir", "store", "storedir", "enabled"])?;
                         if let Some(dir) = field(js, &["store_dir", "store", "storedir"]) {
                             c.store_dir = text(dir)?.into()
@@ -434,6 +479,58 @@ impl Config {
         c.auth = Arc::new(auth);
         Ok(c)
     }
+    #[cfg(target_os = "linux")]
+    fn bind_store(&mut self, root: &Map, js: &Map, marker: &str, mode: &V) -> Res<()> {
+        let Some(V::String(dir)) = field(js, &["store_dir"]) else {
+            return Err(format!(
+                "{marker} requires a string store_dir in the same JetStream block"
+            ));
+        };
+        let dir = std::path::Path::new(dir);
+        if !dir.is_absolute()
+            || dir.file_name().is_none()
+            || dir
+                .components()
+                .any(|p| p == std::path::Component::ParentDir)
+            || field(root, &["storedir", "store_dir"]).is_some()
+            || root
+                .keys()
+                .filter(|k| k.eq_ignore_ascii_case("jetstream"))
+                .count()
+                != 1
+        {
+            return Err(format!(
+                "{marker} requires one absolute JetStream store_dir"
+            ));
+        }
+        self.bound_store = Some(match (marker, mode) {
+            ("rust_handoff_id", V::String(value)) => {
+                BoundStore::Handoff(value.parse().map_err(|e: std::io::Error| e.to_string())?)
+            }
+            ("rust_go_filestore", V::String(value)) if value == "create" => BoundStore::CreateGo,
+            ("rust_go_filestore", V::Map(spec)) => {
+                check(spec, &["mode", "sha256", "durable", "ack_floor"])?;
+                if !matches!(field(spec, &["mode"]), Some(V::String(mode)) if mode == "takeover") {
+                    return Err("expected explicit Go FileStore takeover mode".into());
+                }
+                let Some(V::String(pin)) = field(spec, &["sha256"]) else {
+                    return Err("takeover requires a pinned directory digest".into());
+                };
+                let takeover =
+                    nats_rust_jetstream::GoTakeover::new(pin).map_err(|e| e.to_string())?;
+                BoundStore::Takeover(match (field(spec, &["durable"]), field(spec, &["ack_floor"])) {
+                    (None, None) => takeover,
+                    (Some(V::String(name)), Some(V::Integer(n))) if *n > 0 => takeover
+                        .with_durable(name, *n as u64)
+                        .map_err(|e| e.to_string())?,
+                    _ => return Err("takeover requires both durable and positive integer ack_floor, or neither".into()),
+                })
+            }
+            _ => return Err(format!("invalid {marker} setting")),
+        });
+        Ok(())
+    }
+
     /// Compile the legacy option into the existing account-local subject map.
     /// Do this after loading all accounts, not in validate(), which can run
     /// repeatedly. No new forwarding path, subscription, or account is created.
@@ -595,12 +692,33 @@ impl Config {
         {
             self.accounts.get_mut(DEFAULT_ACCOUNT).unwrap().jetstream = true;
         }
+        #[cfg(target_os = "linux")]
+        if self.bound_store.is_some()
+            && (routed_replica
+                || self.cluster.is_some()
+                || self.transports.mqtt.is_some()
+                || !self.jetstream
+                || !self
+                    .accounts
+                    .get(DEFAULT_ACCOUNT)
+                    .is_some_and(|a| a.jetstream)
+                || self
+                    .accounts
+                    .iter()
+                    .any(|(k, a)| k != DEFAULT_ACCOUNT && (k != "$SYS" || a.jetstream)))
+        {
+            return Err("bound storage requires standalone global-account JetStream".into());
+        }
         if !self.jetstream && self.accounts.values().any(|a| a.jetstream) {
             return Err("JetStream must be enabled at server level".into());
         }
         Ok(())
     }
     pub fn reloadable(&self, other: &Self) -> bool {
+        #[cfg(target_os = "linux")]
+        if self.bound_store != other.bound_store {
+            return false;
+        }
         self.gateway == other.gateway
             && self.leaf == other.leaf
             && self.cluster == other.cluster
@@ -788,6 +906,16 @@ impl Config {
         Ok(Some(c))
     }
     pub(crate) fn apply(&mut self, cli: &[(String, String)]) -> Res<()> {
+        #[cfg(target_os = "linux")]
+        if self.bound_store.is_some()
+            && cli
+                .iter()
+                .any(|(k, _)| matches!(k.as_str(), "sd" | "store_dir" | "jetstream"))
+        {
+            return Err(
+                "a bound JetStream configuration cannot be overridden on the command line".into(),
+            );
+        }
         let mut user = None;
         let mut pass = None;
         for (k, v) in cli {
@@ -813,6 +941,10 @@ impl Config {
                 "sd" | "store_dir" => self.store_dir = v.into(),
                 _ => return Err(format!("unknown flag {k}")),
             }
+        }
+        #[cfg(all(feature = "local-enrollment", target_os = "linux"))]
+        if private::requested(&self.extras) {
+            return private::configure(self, cli);
         }
         self.transports
             .configure(&self.extras, cli, &self.host, self.max_payload)?;
@@ -960,3 +1092,104 @@ default_js_domain: { "$G": "HUB" }"#,
 
 #[cfg(all(feature = "replica-ingress", target_os = "linux"))]
 pub(crate) mod local_candidate;
+#[cfg(all(feature = "local-enrollment", target_os = "linux"))]
+mod private;
+#[cfg(all(test, feature = "local-enrollment", target_os = "linux"))]
+mod private_tests;
+
+#[cfg(all(test, target_os = "linux"))]
+#[test]
+fn handoff_requires_an_explicit_target_and_an_unambiguous_id() {
+    let tmp = tempfile::tempdir().unwrap();
+    let store = tmp.path().join("missing");
+    let conf = tmp.path().join("test.conf");
+    let parse = |body: &str, opts: &[&str]| {
+        std::fs::write(&conf, body).unwrap();
+        let args = ["-c", conf.to_str().unwrap()]
+            .into_iter()
+            .chain(opts.iter().copied())
+            .map(str::to_owned);
+        Config::parse_argv_with(args, |cfg, _, _| cfg.validate())
+    };
+    let id = "abcd1234567890123456789012345678";
+    let dir = store.to_str().unwrap();
+    let binding = |dir: &str, id: &str| {
+        format!("jetstream {{ store_dir: \"{dir}\", rust_handoff_id: \"{id}\" }}")
+    };
+    let valid = binding(dir, id);
+    let cfg = parse(&valid, &[]).unwrap().unwrap();
+    assert_eq!(cfg.store_dir, store);
+    assert!(cfg.jetstream);
+    assert!(parse(&valid, &["-t"]).unwrap().is_none());
+    for bad in [
+        "",
+        "A",
+        "00000000000000000000000000000000",
+        "abcd123456789012345678901234567Z",
+    ] {
+        assert!(parse(&binding(dir, bad), &[]).is_err());
+    }
+    for bad in ["", "relative", "/", "/var/../missing"] {
+        assert!(parse(&binding(bad, id), &[]).is_err());
+    }
+    for bad in [
+        format!("jetstream {{ rust_handoff_id:\"{id}\" }}"),
+        format!("store_dir: \"{dir}\"\n{valid}"),
+        format!("JetStream: true\n{valid}"),
+        valid.replace("store_dir:", "enabled: false, store_dir:"),
+        valid.replace("store_dir:", "store: \"other\", store_dir:"),
+        valid.replace("store_dir:", "STORE_DIR: \"other\", store_dir:"),
+        valid.replace("store_dir:", "RUST_HANDOFF_ID: \"other\", store_dir:"),
+    ] {
+        assert!(parse(&bad, &[]).is_err(), "accepted {bad}");
+    }
+    assert!(parse(&valid, &["-sd", dir]).is_err());
+    assert!(parse(&valid, &["--store_dir", dir]).is_err());
+    assert!(parse(&valid, &["-js"]).is_err());
+    let ordinary = parse("jetstream: enabled", &["-sd", dir]).unwrap().unwrap();
+    assert!(!cfg.reloadable(&ordinary));
+    let changed = parse(&binding(dir, "abcd1234567890123456789012345679"), &[])
+        .unwrap()
+        .unwrap();
+    assert!(!cfg.reloadable(&changed));
+    assert!(cfg.clone().validate_inner(true).is_err());
+    let mut extra = cfg.clone();
+    extra
+        .accounts
+        .insert("A".into(), cfg.accounts[DEFAULT_ACCOUNT].clone());
+    assert!(extra.validate().is_err());
+    assert!(!store.exists());
+}
+
+#[cfg(all(test, target_os = "linux"))]
+#[test]
+fn handoff_marker_cannot_be_overwritten_even_by_an_include() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("server.conf");
+    let bound = r#"jetstream {store_dir:"/test/standalone",rust_handoff_id:"1234567890abcdef1234567890abcdef"}"#;
+    let load = |s: &str| {
+        std::fs::write(&path, s).unwrap();
+        Config::load(path.to_str().unwrap())
+    };
+    let ordinary = "jetstream { store_dir: \"/test/ordinary\" }";
+    std::fs::write(temp.path().join("base.conf"), ordinary).unwrap();
+    // Existing conventional config override semantics are unchanged.
+    assert_eq!(
+        load(&format!("jetstream: enabled\n{ordinary}"))
+            .unwrap()
+            .store_dir,
+        PathBuf::from("/test/ordinary")
+    );
+    for bad in [
+        format!("{bound}\n{ordinary}"),
+        format!("{ordinary}\n{bound}"),
+        format!("{bound}\ninclude base.conf"),
+        format!("include base.conf\n{bound}"),
+        bound.replace("store_dir:", "store_dir:\"/other\",store_dir:"),
+        bound.replace("store_dir:", "rust_handoff_id:\"invalid\",store_dir:"),
+    ] {
+        if load(&bad).is_ok() {
+            panic!("accepted a shadowed handoff configuration");
+        }
+    }
+}

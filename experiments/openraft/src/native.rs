@@ -9,6 +9,12 @@ mod transport;
 #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
 mod enrolled;
 #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+mod private;
+#[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+pub use private::PrivatePlan;
+#[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+pub(crate) mod compaction;
+#[cfg(all(target_os = "linux", feature = "local-enrollment"))]
 pub use enrolled::{inspect_local, open_local};
 
 use crate::{Kind, Machine};
@@ -92,6 +98,87 @@ fn present(path: &Path) -> io::Result<bool> {
     }
 }
 
+// IDs always follow server-name order, never seed order. The two parsers
+// authorize disjoint address families and disk namespaces before coming here.
+fn roster(
+    pins: Manifest,
+    group: String,
+    key: Arc<KeyPair>,
+    name: &str,
+    client: SocketAddr,
+    cluster: &ServerConfig,
+) -> Result<(PeerMap, ControlPins)> {
+    if pins.cluster != cluster.cluster_name || !identifier(&pins.cluster) {
+        return Err("invalid or mismatched R3 group".into());
+    }
+    let mut endpoints = BTreeSet::new();
+    let mut keys = BTreeSet::new();
+    let mut names = BTreeMap::new();
+    let mut trusted = BTreeMap::new();
+    let mut members = BTreeMap::new();
+    let mut voter = None;
+    for (index, p) in pins.members.iter().enumerate() {
+        let id = index as u64 + 1;
+        let public =
+            KeyPair::from_public_key(&p.key).map_err(|_| "invalid pinned server key")?;
+        if !identifier(&p.name)
+            || names.values().any(|n| n == &p.name)
+            || public.key_pair_type() != KeyPairType::Server
+            || public.public_key() != p.key
+            || !keys.insert(p.key.clone())
+            || !endpoints.insert(p.listen)
+            || !match pins.version {
+                2 => p.listen.ip().is_loopback(),
+                #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+                3 => matches!(p.listen.ip(), std::net::IpAddr::V4(ip) if ip.is_private()),
+                _ => false,
+            }
+            || p.listen.port() < 1024
+            || p.listen == client
+        {
+            return Err("invalid or non-unique pinned voter".into());
+        }
+        if p.name == name && p.listen == cluster.listen && key.public_key() == p.key {
+            voter = Some(id);
+        }
+        names.insert(id, p.name.clone());
+        trusted.insert(id, public);
+        members.insert(id, BasicNode::new(p.listen.to_string()));
+    }
+    let local = voter.ok_or("node identity does not match deployment manifest")?;
+    endpoints.remove(&cluster.listen);
+    if cluster.seeds.len() != 2
+        || cluster.seeds.iter().copied().collect::<BTreeSet<_>>() != endpoints
+    {
+        return Err("fixed routes must connect both explicitly provisioned peers".into());
+    }
+    let control = ControlPins {
+        own: key.clone(),
+        group: group.clone(),
+        members: pins.members.map(|p| ControlMember {
+            name: p.name,
+            listen: p.listen,
+            server_id: p.key,
+        }),
+    };
+    let map = PeerMap {
+        local,
+        group,
+        trusted: Arc::new(trusted),
+        #[cfg(any(test, feature = "lab-rpc"))]
+        own: key,
+        members: Arc::new(members),
+        scope: Some(Arc::new(Scope {
+            cluster: pins.cluster,
+            stream: None,
+            names,
+        })),
+        forward: true,
+        routed: Some(Arc::new(Bus::default())),
+    };
+    Ok((map, control))
+}
+
 pub struct Plan {
     map: PeerMap,
     pins: ControlPins,
@@ -125,76 +212,14 @@ impl Plan {
         if pins.version != 2 {
             return Err("native catalog requires deployment manifest version 2".into());
         }
-        if pins.cluster != cluster.cluster_name || !identifier(&pins.cluster) {
-            return Err("invalid or mismatched R3 group".into());
-        }
         pins.members.sort_by(|a, b| a.name.cmp(&b.name));
+        let group = format!("full-v1:native-v2:{}", serde_json::to_string(&pins)?);
         let key = Arc::new(
             KeyPair::from_seed(fs::read_to_string(&seed)?.trim())
                 .map_err(|_| "invalid local signing key")?,
         );
-        let mut endpoints = BTreeSet::new();
-        let mut keys = BTreeSet::new();
-        let mut names = BTreeMap::new();
-        let mut trusted = BTreeMap::new();
-        let mut members = BTreeMap::new();
-        let mut voter = None;
-        for (index, p) in pins.members.iter().enumerate() {
-            let id = index as u64 + 1;
-            let public =
-                KeyPair::from_public_key(&p.key).map_err(|_| "invalid pinned server key")?;
-            if !identifier(&p.name)
-                || names.values().any(|n| n == &p.name)
-                || public.key_pair_type() != KeyPairType::Server
-                || public.public_key() != p.key
-                || !keys.insert(p.key.clone())
-                || !endpoints.insert(p.listen)
-                || !p.listen.ip().is_loopback()
-                || p.listen.port() < 1024
-                || p.listen == client
-            {
-                return Err("invalid or non-unique pinned voter".into());
-            }
-            if p.name == name && p.listen == cluster.listen && key.public_key() == p.key {
-                voter = Some(id);
-            }
-            names.insert(id, p.name.clone());
-            trusted.insert(id, public);
-            members.insert(id, BasicNode::new(p.listen.to_string()));
-        }
-        let local = voter.ok_or("node identity does not match deployment manifest")?;
-        endpoints.remove(&cluster.listen);
-        if cluster.seeds.len() != 2
-            || cluster.seeds.iter().copied().collect::<BTreeSet<_>>() != endpoints
-        {
-            return Err("fixed routes must connect both explicitly provisioned peers".into());
-        }
-        // Do not silently adopt identities or data from the earlier test host.
-        let group = format!("full-v1:native-v2:{}", serde_json::to_string(&pins)?);
-        let control = ControlPins {
-            own: key.clone(),
-            group: group.clone(),
-            members: pins.members.map(|p| ControlMember {
-                name: p.name,
-                listen: p.listen,
-                server_id: p.key,
-            }),
-        };
-        let map = PeerMap {
-            local,
-            group,
-            trusted: Arc::new(trusted),
-            #[cfg(any(test, feature = "lab-rpc"))]
-            own: key,
-            members: Arc::new(members),
-            scope: Some(Arc::new(Scope {
-                cluster: pins.cluster,
-                stream: None,
-                names,
-            })),
-            forward: true,
-            routed: Some(Arc::new(Bus::default())),
-        };
+        let (map, control) = roster(pins, group, key, name, client, cluster)?;
+        let local = map.local;
         let marker = sibling(&seed, ".used");
         let root = store.canonicalize()?;
         let identity = serde_json::to_vec(&(local, &map.group, &root))?;
@@ -267,6 +292,20 @@ async fn build(map: PeerMap, mut log: durable::Store, fresh: bool) -> Result<Pre
         snapshot_policy: openraft::SnapshotPolicy::Never,
         ..Config::default()
     };
+    #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+    let cfg = if durable::checkpoint::supported(&map.group) {
+        compaction::Binding::attach(&map, &mut log, &mut machine).await?;
+        Config {
+            snapshot_policy: openraft::SnapshotPolicy::LogsSinceLast(durable::checkpoint::LOG_TRIGGER),
+            max_in_snapshot_log_to_keep: 0,
+            purge_batch_size: 1,
+            max_payload_entries: 1,
+            install_snapshot_timeout: 8000,
+            ..cfg
+        }
+    } else {
+        cfg
+    };
     let node = Server::build(
         map.local,
         Arc::new(cfg.validate()?),
@@ -285,11 +324,18 @@ async fn build(map: PeerMap, mut log: durable::Store, fresh: bool) -> Result<Pre
         }
         let mut record = machine.catalog_startup_evidence().await?;
         record["committed"] = serde_json::to_value(committed)?;
+        if let Some(snap) = machine.get_current_snapshot().await? {
+            record["snapshot"] = serde_json::to_value(snap.meta.last_log_id)?;
+        }
         // The sealed deployment, not a user request path, owns diagnostics.
         println!("{record}");
         io::stdout().flush()?;
     }
-    eprintln!("EXPERIMENTAL: fixed authenticated three-voter native R3, max 4096 log entries / 16 MiB, no compaction");
+    if durable::checkpoint::supported(&map.group) {
+        eprintln!("EXPERIMENTAL: enrolled R3, bounded snapshots, 4096 trailing entries / 16 MiB image");
+    } else {
+        eprintln!("EXPERIMENTAL: fixed authenticated three-voter native R3, max 4096 log entries / 16 MiB, no compaction");
+    }
     Ok(Prepared {
         node,
         map,
@@ -340,7 +386,7 @@ impl Prepared {
         stop: oneshot::Receiver<()>,
     ) -> Result<JoinHandle<Result<()>>> {
         let Self {
-            node, map, fresh, ..
+            node, map, fresh, machine: _machine,
         } = self;
         let bus = map.routed.clone().ok_or("missing broker route bus")?;
         let mut router = bus.attach(channel, map.clone(), node.clone())?;
@@ -357,9 +403,14 @@ impl Prepared {
             // Missing quorum is not fatal: keep serving Core and reject
             // uncommitted work. The Raft core itself stopping IS fatal.
             let watch = node.wait(None);
+            #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+            let pressure = compaction::Binding::monitor(&node, &_machine);
+            #[cfg(not(all(target_os = "linux", feature = "local-enrollment")))]
+            let pressure = std::future::pending::<Result<()>>();
             let outcome = tokio::select! {
                 biased;
                 _ = stop => Ok(()),
+                result = pressure => result,
                 _ = &mut router => {
                     node.try_shutdown().await?;
                     return Err("replica route service terminated".into());

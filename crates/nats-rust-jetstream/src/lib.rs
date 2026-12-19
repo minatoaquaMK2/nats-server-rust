@@ -39,7 +39,14 @@ mod api;
 mod config;
 mod consumer;
 mod direct_batch;
+#[cfg(test)]
+mod get_tests;
 mod storage;
+#[cfg(target_os = "linux")]
+pub use storage::{
+    go_file::{GoTakeover, GO_PENDING_PREFIX},
+    handoff,
+};
 mod stream;
 use consumer::{Consumer, Pull};
 use serde::{Deserialize, Serialize};
@@ -243,7 +250,11 @@ impl Engine {
     /// Open one exclusively locked store. File streams and durable consumer
     /// positions resume here; memory streams and outstanding pulls do not.
     pub fn open(store_dir: impl AsRef<Path>) -> io::Result<Self> {
-        let (store, mut state) = Store::open(store_dir.as_ref())?;
+        let (store, state) = Store::open(store_dir.as_ref())?;
+        Ok(Self::from_store(store, state))
+    }
+
+    fn from_store(store: Store, mut state: State) -> Self {
         let opened = now();
         for stream in state.streams.values_mut() {
             for c in stream.consumers.values_mut() {
@@ -252,7 +263,7 @@ impl Engine {
                 c.reset_pull_idle_jitter();
             }
         }
-        Ok(Self {
+        Self {
             store,
             transfers: snapshot::Transfers::default(),
             state,
@@ -262,7 +273,7 @@ impl Engine {
             fault: None,
             replay_at: None,
             direct_budget: direct_batch::DEFAULT_PENDING_BYTES,
-        })
+        }
     }
     /// Refresh delivery interest before a publish or tick. The host supplies
     /// only account-local subscription matches. A removed pull inbox cannot
@@ -292,15 +303,19 @@ impl Engine {
         self.fault.as_deref()
     }
     fn persist(&mut self, before: State) -> bool {
-        if self.state.file_changed(&before) {
-            if let Err(e) = self.store.save(&self.state) {
-                // The rename may already have committed. Do not attempt writes
-                // in either direction until a new instance re-opens the store.
-                self.state.streams.retain(|_, s| !s.file());
-                self.state.streams.extend(before.streams);
-                self.fault = Some(e.to_string());
-                return false;
-            }
+        let result = if self.state.file_changed(&before) {
+            self.store.save(&self.state)
+        } else {
+            // A duplicate PubAck can succeed without changing any messages.
+            self.store.validate_unchanged()
+        };
+        if let Err(e) = result {
+            // The rename may already have committed. Do not attempt writes
+            // in either direction until a new instance re-opens the store.
+            self.state.streams.retain(|_, s| !s.file());
+            self.state.streams.extend(before.streams);
+            self.fault = Some(e.to_string());
+            return false;
         }
         true
     }
@@ -389,13 +404,19 @@ impl Engine {
                 .values_mut()
                 .find(|s| s.matches(subject))
                 .unwrap();
-            let transformed = transform::apply(&stream.config["subject_transform"], subject);
-            let result = stream.append(
-                transformed.as_deref().unwrap_or(subject),
-                headers,
-                payload,
-                now,
-            );
+            let result = (|| {
+                #[cfg(target_os = "linux")]
+                if self.store.is_go() {
+                    storage::go_file::check_publish(stream, subject, headers, payload)?;
+                }
+                let transformed = transform::apply(&stream.config["subject_transform"], subject);
+                stream.append(
+                    transformed.as_deref().unwrap_or(subject),
+                    headers,
+                    payload,
+                    now,
+                )
+            })();
             let destination = if stream.config["no_ack"] == true {
                 None
             } else {

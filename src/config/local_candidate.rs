@@ -129,7 +129,7 @@ pub(crate) fn inspect_effective(
     {
         return Err("ambiguous configuration path".into());
     }
-    for suffix in [".r3.seed", ".r3.seed.used", ".r3.json"] {
+    for suffix in [".r3.seed", ".r3.seed.used", ".r3.seed.init", ".r3.json"] {
         let mut name = config.as_os_str().to_os_string();
         name.push(suffix);
         if !matches!(fs::symlink_metadata(name),Err(e) if e.kind()==ErrorKind::NotFound) {
@@ -204,7 +204,7 @@ fn stock_shape_does_not_bind_or_change_broker_validation() {
 fn mixed_or_incomplete_pins_cannot_downgrade() {
     let dir = tempfile::tempdir().unwrap();
     let (file, body) = fixture(dir.path(), [49000, 49001, 49002]);
-    for suffix in [".r3.json", ".r3.seed.used", ".r3.seed"] {
+    for suffix in [".r3.json", ".r3.seed.used", ".r3.seed", ".r3.seed.init"] {
         let path = dir.path().join(format!("parity.conf{suffix}"));
         std::os::unix::fs::symlink("missing", &path).unwrap();
         assert!(inspect(load(&file), &cli(49003), dir.path()).is_err());

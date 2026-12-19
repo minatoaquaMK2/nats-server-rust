@@ -257,6 +257,10 @@ pub(crate) fn stream_profile(name: &str, v: &Value, replicas: u8) -> Answer<Valu
     Ok(x)
 }
 pub(crate) fn consumer(name: &str, v: &Value) -> Answer<Value> {
+    consumer_profile(name, v, 1)
+}
+
+pub(crate) fn consumer_profile(name: &str, v: &Value, replicas: u8) -> Answer<Value> {
     only(
         v,
         &[
@@ -387,7 +391,8 @@ pub(crate) fn consumer(name: &str, v: &Value) -> Answer<Value> {
     if mem && durable {
         return Err(bad("durable mem_storage consumers not supported"));
     }
-    if !matches!(int(v, "num_replicas", 0)?, 0 | 1) {
+    let requested = int(v, "num_replicas", 0)?;
+    if !matches!((replicas, requested), (1, 0 | 1) | (3, 3)) {
         return Err(bad("unsupported consumer replica count"));
     }
     let single = text(v, "filter_subject", "")?;
@@ -395,7 +400,7 @@ pub(crate) fn consumer(name: &str, v: &Value) -> Answer<Value> {
     if !single.is_empty() && (!subject::valid(single) || !many.is_empty()) {
         return Err(bad("invalid or conflicting filter subjects"));
     }
-    let mut x = json!({"name":name,"deliver_policy":delivery,"ack_policy":policy,"max_deliver":-1,"replay_policy":replay,"max_waiting":512,"num_replicas":int(v,"num_replicas",0)?});
+    let mut x = json!({"name":name,"deliver_policy":delivery,"ack_policy":policy,"max_deliver":-1,"replay_policy":replay,"max_waiting":512,"num_replicas":requested});
     if !push.is_empty() {
         x.as_object_mut().unwrap().remove("max_waiting");
         x["deliver_subject"] = json!(push);

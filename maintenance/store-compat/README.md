@@ -1,12 +1,83 @@
 # NATS Go FileStore compatibility bridge
 
 A standalone Rust utility for a deliberately bounded JetStream FileStore
-subset, pinned to nats-server **v2.15.4**. It does not modify or replace the
-Rust server's native store, startup guard, or snapshot implementation.
+subset, pinned to nats-server **v2.15.4**. Ordinary Rust startup rejects
+raw Go stores. The [Linux broker write profile](WRITE.md) uses this crate's
+file encoders for a fresh disk that Go can later open directly. The ordinary
+Rust format and the offline commands below remain separate.
+
+The [explicit Linux takeover](DIRECT.md) reads a sealed, operator-approved
+test checkpoint in place. It keeps the Go layout for subsequent mutations.
+This requires a dedicated non-root UID, a fully stopped previous server and
+an independently pinned generation on each open.
+
+For a stopped, single-stream copy use the
+[bound Linux handoff and return procedure](native-bridge/README.md#bound-single-stream-handoff).
+It stages a fresh destination for a Rust broker with an explicit store ID.
+The optional durable path checks a separately recorded name and ACK floor.
+The [direct Rust logic tests](test_logic.sh) require no running servers.
+
+## Read a single stream from a stopped Go store
+
+`ReadOnlyFileStore::open` accepts the **base directory passed to Go's `-sd`**.
+It validates the whole tree before returning an in-memory view. It has no
+append, repair, export or consumer operation. No Go executable, broker,
+temporary destination or intermediate JSON is needed by the Rust reader.
+
+```rust
+use nats_store_compat::{Error, ReadOnlyFileStore};
+use std::path::Path;
+
+fn inspect(stopped_copy: &Path, sequence: u64) -> Result<(), Error> {
+    let store = ReadOnlyFileStore::open(stopped_copy)?;
+    println!("{} has {} live messages", store.name(), store.messages().len());
+    if let Some(msg) = store.get(sequence) {
+        println!("{} bytes on {}", msg.payload.len(), msg.subject);
+    }
+    Ok(())
+}
+```
+
+Use a trusted, cleanly stopped, quiescent copy with exactly one standalone
+stream and an empty `obs/`. See the [strict input profile](FORMAT.md#single-stream-view).
+The broader import and rebuild commands below are separate. Ordinary Rust
+server startup still refuses an upstream store. The parity case
+`interop.reads_go_store` also requires a successful third publish on restart.
+This read-only view cannot satisfy that case.
+
+### Reproduce the read-side checks
+
+From the repository root on Linux, using Rust 1.88.0, run the parser and
+directory tests without Go. The two filters exclude the legacy export tests.
+
+```sh
+manifest=maintenance/store-compat/Cargo.toml
+cargo test --locked --manifest-path "$manifest" --lib --test stream_only --test filestore \
+  -- --skip rebuilt_copy --skip inconsistent_snapshot
+```
+
+For the independent oracle comparison, use Linux amd64 with Python 3.10+
+and working `strace`. Supply an unused output directory. The test creates
+synthetic stores there, checks the pinned Go binary, captures live stream
+info and every retained message, then waits for Go to stop. It compares
+Rust's view and verifies the normal Rust broker's refusal. It leaves the
+original test stores, per-path manifests, traces and comparison data in
+the output directory. No existing store is accepted as an input.
+
+```sh
+out=$(mktemp -d)
+python3 -B parity/fetch_oracle.py --output "$out/go"
+cargo build --locked --bin nats-server --target-dir "$out/build"
+cargo build --locked --manifest-path maintenance/store-compat/Cargo.toml \
+  --example read_stream --target-dir "$out/build"
+python3 -B maintenance/store-compat/tools/read_stream.py --oracle "$out/go" \
+  --reader "$out/build/debug/examples/read_stream" \
+  --server "$out/build/debug/nats-server" --out "$out/checks"
+```
 
 ## Import and rebuild
 
-Build on Linux with Rust 1.85 or later:
+Build on Linux with the release toolchain (Rust 1.88.0).
 
     cargo build --locked
 

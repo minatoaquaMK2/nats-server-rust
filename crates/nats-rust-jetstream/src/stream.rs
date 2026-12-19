@@ -33,9 +33,9 @@ impl Record {
         };
         (overhead + self.subject.len() + self.headers.len() + self.data.len()) as u64
     }
-    pub fn as_json(&self, seq: u64) -> Value {
+    pub fn as_json(&self, seq: u64, no_headers: bool) -> Value {
         let mut r = json!({"subject":self.subject,"seq":seq,"time":timestamp(self.time)});
-        if !self.headers.is_empty() {
+        if !no_headers && !self.headers.is_empty() {
             r["hdrs"] = json!(STANDARD.encode(&self.headers));
         }
         if !self.data.is_empty() {
@@ -43,7 +43,14 @@ impl Record {
         }
         r
     }
-    pub fn direct(&self, reply: &str, name: &str, seq: u64) -> Message {
+    pub fn direct(&self, reply: &str, name: &str, seq: u64, no_headers: bool) -> Message {
+        if no_headers {
+            return Message {
+                subject: reply.into(),
+                payload: self.data.clone(),
+                ..Default::default()
+            };
+        }
         let mut h = if self.headers.ends_with(b"\r\n\r\n") {
             self.headers[..self.headers.len() - 2].to_vec()
         } else {
@@ -200,10 +207,52 @@ impl Stream {
         Ok(r)
     }
     pub fn lookup(&self, v: &Value) -> Answer<(u64, &Record)> {
-        only(v, &["seq", "last_by_subj", "next_by_subj"])?;
-        let seq = int(v, "seq", 0)?.max(0) as u64;
-        let last = text(v, "last_by_subj", "")?;
-        let next = text(v, "next_by_subj", "")?;
+        only(
+            v,
+            &[
+                "seq",
+                "last_by_subj",
+                "next_by_subj",
+                "start_time",
+                "no_hdr",
+                "batch",
+                "max_bytes",
+            ],
+        )?;
+        let malformed = || err(400, 10025, "invalid JSON");
+        let conflict = || err(400, 10003, "bad request");
+        let number = |key: &str| match &v[key] {
+            Value::Null => Ok(0),
+            n => n.as_u64().ok_or_else(malformed),
+        };
+        let selector = |key: &str| match &v[key] {
+            Value::Null => Ok(""),
+            s => s.as_str().ok_or_else(malformed),
+        };
+        let mut seq = number("seq")?;
+        let last = selector("last_by_subj")?;
+        let next = selector("next_by_subj")?;
+        let cutoff = match &v["start_time"] {
+            Value::Null => None,
+            t => Some(
+                start_time::nanos(t)
+                    .and_then(|n| i64::try_from(n).ok())
+                    .ok_or_else(malformed)?,
+            ),
+        };
+        if !matches!(v["no_hdr"], Value::Bool(_) | Value::Null) {
+            return Err(malformed());
+        }
+        if number("batch")? > 0 || number("max_bytes")? > 0 {
+            return Err(conflict());
+        }
+        if let Some(cutoff) = cutoff {
+            if seq != 0 || !last.is_empty() {
+                return Err(conflict());
+            }
+            seq = start_time::first_at_or_after(self, cutoff)
+                .ok_or_else(|| err(404, 10037, "no message found"))?;
+        }
         let (k, m) = if !last.is_empty() {
             if seq != 0 || !next.is_empty() || !subject::valid(last) {
                 return Err(err(400, 10003, "bad request"));

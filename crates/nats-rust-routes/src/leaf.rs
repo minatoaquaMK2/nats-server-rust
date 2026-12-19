@@ -3,7 +3,7 @@
 use crate::{bad, wire, Frame, Protocol, Reader, ServerConfig};
 use serde_json::{json, Value};
 use std::{io, net::SocketAddr};
-use tokio::{io::AsyncWriteExt, net::tcp::OwnedWriteHalf};
+use tokio::io::AsyncWriteExt;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct LeafConfig {
@@ -103,7 +103,7 @@ fn hub_info(config: &ServerConfig, cid: u64, confirmed: bool) -> Value {
 
 pub(crate) async fn handshake(
     reader: &mut Reader,
-    writer: &mut OwnedWriteHalf,
+    writer: &mut crate::Writer,
     config: &ServerConfig,
     dialed: bool,
 ) -> io::Result<(String, String)> {

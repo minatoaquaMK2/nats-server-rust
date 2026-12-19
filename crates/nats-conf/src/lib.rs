@@ -141,6 +141,26 @@ pub fn parse_with_checks(data: &str) -> Result<Checked, Error> {
 pub fn parse_file_with_checks(path: impl AsRef<Path>) -> Result<Checked, Error> {
     parse_file_with_env(path, |key| std::env::var(key).ok())
 }
+/// Preserve normal override semantics unless the named option occurs anywhere
+/// in the input. In that case reject duplicate definitions in any one map,
+/// including those introduced by includes. Tracking the original input avoids
+/// losing the marker itself when a later map replaces the first.
+pub fn parse_file_with_unique_keys_if(
+    path: impl AsRef<Path>,
+    marker: &str,
+) -> Result<Checked, Error> {
+    parse_file_with_unique_keys_if_any(path, &[marker])
+}
+
+/// As above, guarding against any of a set of options. A marker of the
+/// form `parent.child` also matches the child in a file's top-level parent map.
+pub fn parse_file_with_unique_keys_if_any(
+    path: impl AsRef<Path>,
+    markers: &[&str],
+) -> Result<Checked, Error> {
+    parser::Context::new(&|key| std::env::var(key).ok()).guarded_file(path.as_ref(), markers)
+}
+
 pub fn parse_with_env(
     data: &str,
     lookup: impl Fn(&str) -> Option<String>,

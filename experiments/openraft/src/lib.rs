@@ -60,6 +60,8 @@ struct Memory {
     applied: Applied,
     snapshot: Option<Snapshot>,
     #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+    binding: Option<native::compaction::Binding>,
+    #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
     subjects: tokio::sync::watch::Sender<nats_rust_jetstream::replica::CatalogSubjects>,
 }
 
@@ -91,6 +93,13 @@ impl RaftSnapshotBuilder<Kind> for Builder {
             last_log_id: self.state.through.clone(),
             last_membership: self.state.membership.clone(),
         };
+        #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+        {
+            let binding = self.machine.0.lock().await.binding.clone();
+            if let Some(binding) = binding {
+                return binding.build(self, meta).await;
+            }
+        }
         let image = Frozen {
             meta: meta.clone(),
             state: self.state.replica.checkpoint()?,
@@ -150,8 +159,14 @@ impl RaftStateMachine<Kind> for Machine {
                 return Err(invalid("out-of-order application"));
             }
             #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
-            let creates = matches!(&entry.payload, EntryPayload::Normal(req)
-                if matches!(req.operation, Command::Create { .. }));
+            let changes_subjects = matches!(&entry.payload, EntryPayload::Normal(req)
+                if matches!(req.operation, Command::Create { .. } | Command::Delete { .. }));
+            #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+            let may_unblock = matches!(&entry.payload, EntryPayload::Normal(req)
+                if matches!(req.operation, Command::Publish { .. } | Command::Consumer {
+                    op: nats_rust_jetstream::replica::ConsumerOp::Ack { .. }
+                        | nats_rust_jetstream::replica::ConsumerOp::Delete, ..
+                }));
             let result = match entry.payload {
                 EntryPayload::Normal(req) => {
                     Some(state.replica.apply(req.proposed_ns, &req.operation))
@@ -163,11 +178,18 @@ impl RaftStateMachine<Kind> for Machine {
                 EntryPayload::Blank => None,
             };
             state.through = Some(entry.log_id);
-            // Create is the only supported catalog mutation. Publish the
-            // applied patterns before releasing a successful create reply.
+            // Replace the applied patterns before releasing the response.
+            // Deletion also wakes parked pulls to recheck their consumer.
             #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
-            if creates && matches!(result, Some(Ok(_))) {
-                live.subjects.send_replace(live.applied.replica.catalog_subjects());
+            if matches!(result, Some(Ok(_))) {
+                if changes_subjects {
+                    live.subjects
+                        .send_replace(live.applied.replica.catalog_subjects());
+                } else if may_unblock {
+                    // The watch version wakes parked requests. It conveys no
+                    // message, position, quorum proof or authority to deliver.
+                    live.subjects.send_modify(|_| {});
+                }
             }
             drop(live);
             if let Some(responder) = responder {
@@ -177,6 +199,13 @@ impl RaftStateMachine<Kind> for Machine {
         Ok(())
     }
     async fn install_snapshot(&mut self, meta: &Meta, data: Vec<u8>) -> io::Result<()> {
+        #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+        {
+            let binding = self.0.lock().await.binding.clone();
+            if let Some(binding) = binding {
+                return binding.install(self, meta, data).await;
+            }
+        }
         let frozen: Frozen = serde_json::from_slice(&data).map_err(io::Error::other)?;
         if &frozen.meta != meta {
             return Err(invalid("snapshot position/membership mismatch"));
@@ -248,13 +277,37 @@ impl Machine {
         let bytes = applied.replica.checkpoint()?;
         let image: Value = serde_json::from_slice(&bytes).map_err(io::Error::other)?;
         let sample_stream = |stream: &Value| {
-        let hash = |v: &str| format!("{:x}", Sha256::digest(v.as_bytes()));
-        let first = stream["messages"].as_object().and_then(|rows| rows.iter().filter_map(|(k,v)| Some((k.parse::<u64>().ok()?,v))).min_by_key(|(n,_)| *n));
-        let sample = first.map(|(seq,m)| {
+            let hash = |v: &str| format!("{:x}", Sha256::digest(v.as_bytes()));
+            let first = stream["messages"].as_object().and_then(|rows| {
+                rows.iter()
+                    .filter_map(|(k, v)| Some((k.parse::<u64>().ok()?, v)))
+                    .min_by_key(|(n, _)| *n)
+            });
+            let sample = first.map(|(seq,m)| {
             let dedup = stream["dedup"].as_object().and_then(|ids| ids.iter().find(|(_,p)| p[0].as_u64() == Some(seq)).map(|(k,_)| hash(k)));
             serde_json::json!({"seq": seq, "body_b64_sha256": m["data"].as_str().map(hash), "id_sha256":dedup})
         });
-        serde_json::json!({"last_seq":stream["seq"], "sample":sample})
+            let mut row = serde_json::json!({"last_seq":stream["seq"], "sample":sample});
+            // A local diagnostic before attaching routes. Never expose tickets,
+            // inboxes or payloads, and never serve this view as a client read.
+            if let Some(consumers) = stream["consumers"].as_object() {
+                for (name, c) in consumers {
+                    let (Some(seq), Some(cursor), Some(pending)) = (
+                        stream["seq"].as_u64(),
+                        c["cursor"].as_u64(),
+                        c["pending"].as_object(),
+                    ) else {
+                        continue;
+                    };
+                    row["consumers"][name] = serde_json::json!({
+                        "delivered": [c["delivery"], cursor],
+                        "ack_floor": [c["floor"], c["stream_floor"]],
+                        "num_ack_pending": pending.len(),
+                        "num_pending": seq.saturating_sub(cursor),
+                    });
+                }
+            }
+            row
         };
         let mut evidence = serde_json::json!({"phase":"pre_network_replay", "pid":std::process::id(), "applied":applied.through, "voters":applied.membership.voter_ids().collect::<Vec<_>>(), "image_sha256":format!("{:x}",Sha256::digest(&bytes))});
         let streams = &image["state"]["streams"];

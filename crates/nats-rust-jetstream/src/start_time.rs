@@ -32,6 +32,14 @@ pub(crate) fn nanos(v: &Value) -> Option<i128> {
         .map(|t| t.unix_timestamp_nanos())
 }
 
+/// First retained sequence at or after the inclusive cutoff for both GET APIs.
+pub(crate) fn first_at_or_after(stream: &crate::Stream, cutoff: i64) -> Option<u64> {
+    stream
+        .messages
+        .iter()
+        .find_map(|(&seq, record)| (i128::from(record.time) >= i128::from(cutoff)).then_some(seq))
+}
+
 pub(crate) fn immutable_error() -> Value {
     err(500, 10012, "start time can not be updated")
 }

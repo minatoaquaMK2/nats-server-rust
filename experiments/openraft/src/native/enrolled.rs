@@ -33,6 +33,10 @@ impl durable::Directory for Arc<Activation> {
         self.directory()
     }
 
+    fn replace(&self, parts: [&[u8]; 4]) -> io::Result<bool> {
+        self.replace_image(parts)
+    }
+
     fn check_fresh(&self) -> io::Result<()> {
         self.as_ref().check_fresh()
     }

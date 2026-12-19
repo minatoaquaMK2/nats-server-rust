@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 pub(crate) struct Reader {
     remaining: usize,
+    require_single_link: bool,
     files: Vec<(PathBuf, Metadata)>,
     dirs: Vec<(PathBuf, Metadata)>,
 }
@@ -13,8 +14,15 @@ impl Reader {
     pub fn new(byte_limit: usize) -> Self {
         Self {
             remaining: byte_limit,
+            require_single_link: false,
             files: Vec::new(),
             dirs: Vec::new(),
+        }
+    }
+    pub fn for_store(byte_limit: usize) -> Self {
+        Self {
+            require_single_link: true,
+            ..Self::new(byte_limit)
         }
     }
     pub fn check_ancestors(&self, root: &Path) -> Result<()> {
@@ -54,6 +62,10 @@ impl Reader {
         let m = fs::symlink_metadata(path)?;
         if !m.is_file() {
             return Err(Error::Invalid("expected regular file without symlink"));
+        }
+        #[cfg(unix)]
+        if self.require_single_link && std::os::unix::fs::MetadataExt::nlink(&m) != 1 {
+            return Err(Error::Unsupported("hard-linked store file"));
         }
         let size = usize::try_from(m.len()).map_err(|_| Error::Limit("file size"))?;
         if size > max || size > self.remaining {

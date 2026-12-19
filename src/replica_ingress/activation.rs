@@ -11,6 +11,8 @@ use tokio::sync::{mpsc, oneshot, watch};
 
 pub(crate) struct Handoff {
     pub listener: TcpListener,
+    #[cfg(all(feature = "local-enrollment", target_os = "linux"))]
+    pub private: Option<nats_rust_routes::PrivateRoutes>,
     pub pins: ControlPins<dyn ControlSigner>,
     pub quorum: watch::Receiver<bool>,
     pub ready: oneshot::Sender<io::Result<ControlChannel>>,
@@ -55,6 +57,8 @@ pub(crate) async fn attach(
 ) {
     let Ok(Handoff {
         listener,
+        #[cfg(all(feature = "local-enrollment", target_os = "linux"))]
+        private,
         pins,
         mut quorum,
         ready,
@@ -75,16 +79,31 @@ pub(crate) async fn attach(
         let _ = ready.send(Err(e));
         return;
     }
-    let channel =
-        match Routes::start_controlled_prebound(cluster, inbound, pins, Some(reporter), listener)
-            .await
-        {
-            Ok(channel) => channel,
-            Err(e) => {
-                let _ = ready.send(Err(e));
-                return;
-            }
-        };
+    let start = async {
+        #[cfg(all(feature = "local-enrollment", target_os = "linux"))]
+        if let Some(tls) = private {
+            return Routes::start_private_prebound(
+                cluster,
+                inbound,
+                pins,
+                Some(reporter),
+                listener,
+                tls,
+            )
+            .await;
+        }
+        Routes::start_controlled_prebound(cluster, inbound, pins, Some(reporter), listener).await
+    };
+    let channel = match start.await {
+        Ok(channel) => channel,
+        Err(e) => {
+            let _ = ready.send(Err(e));
+            return;
+        }
+    };
+    // These routes arrive after Server::start_inner installed its tasks.
+    // Subscribe before exposing the channel, then read the current snapshot.
+    let mut changes = channel.routes.changes();
     let (queue, rx) = mpsc::channel(32);
     {
         // SUB, UNSUB and disconnect all share this lock. Existing and new
@@ -117,6 +136,7 @@ pub(crate) async fn attach(
     // Readiness notifications only control INFO. Each operation goes to
     // the actual Raft barrier, including the first request to a new leader.
     let publish_info = async {
+        let mut published = serde_json::Value::Null;
         loop {
             let available = *quorum.borrow_and_update();
             {
@@ -124,12 +144,21 @@ pub(crate) async fn attach(
                 let Some(Ingress::Enrolled { advertised, .. }) = &mut b.replica else {
                     return;
                 };
-                if *advertised != available {
-                    *advertised = available;
-                    b.broadcast_discovery();
+                let changed = *advertised != available;
+                *advertised = available;
+                let info = b.info();
+                if changed || published != info["connect_urls"] {
+                    // Compare and send the same snapshot, even if the route
+                    // changes again while the broker lock is held.
+                    published = info["connect_urls"].clone();
+                    b.send_discovery(&info);
                 }
             }
-            if quorum.changed().await.is_err() {
+            let next = tokio::select! {
+                result = quorum.changed() => result,
+                result = changes.changed() => result,
+            };
+            if next.is_err() {
                 break;
             }
         }

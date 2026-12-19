@@ -5,8 +5,8 @@
 //! traffic and authenticated server-to-server $SYS RMSGs; no second listener,
 //! client subscriptions, implicit voters, or relaying. The participant list is
 //! fixed by the host, *never* inferred from seeds, discovery or live peer count.
-//! This authenticates control payloads, not Core payloads, and does not provide
-//! confidentiality. Like the underlying routes it is for trusted loopback only.
+//! The signatures cover control payloads. Provisioned private routes additionally
+//! require mutual TLS and pinned leaf certificates before exchanging any data.
 use super::{
     bad, wire, DialReporter, Frame, Lane, Link, Protocol, Publication, RouteOptions, Routes,
     ServerConfig,
@@ -50,7 +50,7 @@ fn ordinary_envelope(p: &Publication) -> bool {
     reserved(p) && p.headers.is_empty() && p.reply.is_none() && p.queues.is_empty()
 }
 
-/// A server identity and its declared loopback route listener. The public
+/// A server identity and its declared route listener. The public
 /// server NKey identifies the peer, not its ephemeral TCP source port.
 pub struct ControlMember {
     pub name: String,
@@ -94,7 +94,24 @@ impl From<ControlPins> for ControlPins<dyn ControlSigner> {
     }
 }
 
+enum Transport {
+    Loopback,
+    #[cfg(feature = "private-routes")]
+    Private(super::PrivateRoutes),
+}
+
+impl Transport {
+    fn contains(&self, addr: SocketAddr) -> bool {
+        match self {
+            Self::Loopback => addr.ip().is_loopback(),
+            #[cfg(feature = "private-routes")]
+            Self::Private(tls) => tls.contains(addr),
+        }
+    }
+}
+
 pub(super) struct Plane {
+    transport: Transport,
     own: Arc<dyn ControlSigner>,
     local: String,
     context: [u8; 32],
@@ -143,6 +160,7 @@ impl Routes {
             pins.into(),
             reporter,
             super::ListenerMode::Bind,
+            Transport::Loopback,
         )
         .await
     }
@@ -162,6 +180,29 @@ impl Routes {
             pins.into(),
             reporter,
             super::ListenerMode::Prebound(listener),
+            Transport::Loopback,
+        )
+        .await
+    }
+
+    /// The only non-loopback route constructor. The caller has already
+    /// validated the operator's roster and bound its exact local listener.
+    #[cfg(feature = "private-routes")]
+    pub async fn start_private_prebound(
+        config: ServerConfig,
+        inbound: mpsc::UnboundedSender<Publication>,
+        pins: ControlPins<dyn ControlSigner>,
+        reporter: Option<Arc<DialReporter>>,
+        listener: std::net::TcpListener,
+        tls: super::PrivateRoutes,
+    ) -> io::Result<ControlChannel> {
+        Self::controlled(
+            config,
+            inbound,
+            pins,
+            reporter,
+            super::ListenerMode::Prebound(listener),
+            Transport::Private(tls),
         )
         .await
     }
@@ -172,11 +213,17 @@ impl Routes {
         pins: ControlPins<dyn ControlSigner>,
         reporter: Option<Arc<DialReporter>>,
         listener: super::ListenerMode,
+        transport: Transport,
     ) -> io::Result<ControlChannel> {
         let (tx, inbox) = mpsc::channel(LIMIT);
-        let plane = Plane::new(&config, pins, tx)?;
+        let plane = Plane::new(&config, pins, tx, transport)?;
+        let local_client = match &plane.transport {
+            Transport::Loopback => None,
+            #[cfg(feature = "private-routes")]
+            Transport::Private(tls) => tls.clients.local(config.listen),
+        };
         let opts = RouteOptions {
-            no_advertise: true,
+            no_advertise: local_client.is_none(),
             ..Default::default()
         };
         let routes = Self::bind(
@@ -184,7 +231,7 @@ impl Routes {
             inbound,
             Protocol::Route,
             listener,
-            None,
+            local_client,
             None,
             (opts, reporter, Some(plane)),
         )
@@ -241,10 +288,31 @@ impl Routes {
 }
 
 impl Plane {
+    pub(super) fn private(&self) -> bool {
+        !matches!(self.transport, Transport::Loopback)
+    }
+
+    pub(super) fn accepts(&self, addr: SocketAddr) -> bool {
+        match &self.transport {
+            Transport::Loopback => addr.ip().is_loopback(),
+            #[cfg(feature = "private-routes")]
+            Transport::Private(tls) => tls.accepts(addr),
+        }
+    }
+
+    #[cfg(feature = "private-routes")]
+    pub(super) fn tls(&self) -> Option<&super::PrivateRoutes> {
+        match &self.transport {
+            Transport::Loopback => None,
+            Transport::Private(tls) => Some(tls),
+        }
+    }
+
     fn new(
         cfg: &ServerConfig,
         pins: ControlPins<dyn ControlSigner>,
         inbound: mpsc::Sender<ControlPacket>,
+        transport: Transport,
     ) -> io::Result<Self> {
         if !wire::token(&cfg.cluster_name)
             || pins.group.is_empty()
@@ -261,7 +329,7 @@ impl Plane {
             if key.key_pair_type() != KeyPairType::Server
                 || key.public_key() != p.server_id
                 || !wire::token(&p.name)
-                || !p.listen.ip().is_loopback()
+                || !transport.contains(p.listen)
                 || p.listen.port() < 1024
                 || !names.insert(p.name.clone())
                 || !endpoints.insert(p.listen)
@@ -301,6 +369,7 @@ impl Plane {
             canonical,
         ))?;
         Ok(Self {
+            transport,
             own: pins.own,
             local: cfg.server_id.clone(),
             context: Sha256::digest(namespace).into(),
@@ -349,6 +418,16 @@ impl Plane {
         let remote_proof = exchange(link, &proof, 64).await?;
         peer.verify(&rx, &remote_proof)
             .map_err(|_| bad("invalid route proof"))?;
+        // Only after mTLS, the deployment-bound NKey proof and the exact
+        // route identity checks above. The generic URL list stayed empty.
+        #[cfg(feature = "private-routes")]
+        if let Some(tls) = self.tls() {
+            let offer = link
+                .announcement
+                .as_ref()
+                .and_then(|hint| hint.client_offer);
+            link.client_urls = tls.clients.peer(*addr, offer)?;
+        }
         Ok(Session {
             own: self.own.clone(),
             peer: peer.clone(),
@@ -363,6 +442,7 @@ async fn exchange(link: &mut Link, out: &[u8], expected: usize) -> io::Result<By
     link.writer
         .write_all(&frame(Bytes::copy_from_slice(out))?)
         .await?;
+    link.writer.flush().await?;
     match wire::read(&mut link.reader, expected, Protocol::Route).await? {
         Frame::Message(p) if ordinary_envelope(&p) && p.payload.len() == expected => Ok(p.payload),
         _ => Err(bad("expected control handshake")),

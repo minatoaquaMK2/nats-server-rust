@@ -39,6 +39,7 @@ exclude = [
 resolver = "2"
 
 [dev-dependencies]
+rcgen = { version = "=0.14.5", default-features = false, features = ["aws_lc_rs","pem"] }
 tempfile = "3"
 tokio = { version = "1", features = ["test-util"] }
 
@@ -55,5 +56,5 @@ flate2 = "1"
 # The normal Linux CLI links the three-voter backend. Disabling default
 # features omits it and keeps the same package-wide Rust requirement.
 default = ["local-enrollment"]
-local-enrollment = ["replica-ingress", "dep:nats-local-owner-catalog", "dep:nats-openraft-apply"]
+local-enrollment = ["replica-ingress", "nats-rust-routes/private-routes", "dep:nats-local-owner-catalog", "dep:nats-openraft-apply"]
 replica-ingress = ["nats-rust-jetstream/replica-apply"]

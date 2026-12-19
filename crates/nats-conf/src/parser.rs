@@ -23,6 +23,9 @@ pub(crate) struct Context<'a> {
     opened: usize,
     bytes_left: usize,
     budget: usize,
+    unique_if: &'a [&'a str],
+    marker_seen: bool,
+    duplicate: bool,
 }
 
 impl<'a> Context<'a> {
@@ -34,8 +37,23 @@ impl<'a> Context<'a> {
             opened: 0,
             bytes_left: INPUT_LIMIT,
             budget: VALUE_BUDGET,
+            unique_if: &[],
+            marker_seen: false,
+            duplicate: false,
         }
     }
+    pub fn guarded_file(mut self, path: &Path, markers: &'a [&'a str]) -> Result<Checked, Error> {
+        self.unique_if = markers;
+        let parsed = self.file(path, 0)?;
+        if self.marker_seen && self.duplicate {
+            return Err(Lexer::new("", path).error(&format!(
+                "duplicate configuration fields with {}",
+                markers.join(" or ")
+            )));
+        }
+        Ok(parsed)
+    }
+
     pub fn file(&mut self, path: &Path, depth: usize) -> Result<Checked, Error> {
         let err = |message: &str| Lexer::new("", path).error(message);
         if self.opened >= MAX_FILES {
@@ -139,6 +157,10 @@ impl Parser<'_, '_, '_> {
                         .file(&path, depth + 1)
                         .map_err(|e| self.lex.error(format!("error parsing include file: {e}")))?;
                     let scope = self.scopes.last_mut().expect("map scope");
+                    if !self.ctx.unique_if.is_empty() {
+                        self.ctx.duplicate |=
+                            inc.values.keys().any(|k| scope.values.contains_key(k));
+                    }
                     scope.values.extend(inc.values);
                     scope.tokens.extend(inc.tokens);
                 }
@@ -148,7 +170,15 @@ impl Parser<'_, '_, '_> {
                     token.weight += key.len() * 2;
                     let scope = self.scopes.last_mut().expect("map scope");
                     scope.tokens.insert(key.clone(), token);
-                    scope.values.insert(key, value);
+                    self.ctx.marker_seen |= self.ctx.unique_if.iter().any(|m| {
+                        key.eq_ignore_ascii_case(m)
+                            || m.split_once('.').is_some_and(|(parent, child)| {
+                                top && key.eq_ignore_ascii_case(parent)
+                                    && matches!(&value, Value::Map(fields)
+                                            if fields.keys().any(|k| k.eq_ignore_ascii_case(child)))
+                            })
+                    });
+                    self.ctx.duplicate |= scope.values.insert(key, value).is_some();
                 }
             }
             self.lex.separator('}')?;

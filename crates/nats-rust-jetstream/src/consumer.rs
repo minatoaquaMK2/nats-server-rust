@@ -9,6 +9,8 @@ mod archive_tests;
 #[cfg(test)]
 mod inactivity_tests;
 mod pull_limit;
+#[cfg(feature = "replica-apply")]
+pub(crate) mod replicated;
 mod replay;
 use replay::{Replay, Selection};
 

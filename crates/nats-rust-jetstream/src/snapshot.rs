@@ -451,6 +451,12 @@ impl Engine {
             Err(bad_request())
         } else if self.fault.is_some() {
             Err(err(503, 10077, "JetStream store unavailable"))
+        } else if self.store.is_go() {
+            Err(err(
+                400,
+                10003,
+                "archive operations disabled for Go FileStore writes",
+            ))
         } else if kind == SNAPSHOT {
             serde_json::from_slice::<DownloadRequest>(payload)
                 .map_err(|_| err(400, 10025, "invalid JSON"))

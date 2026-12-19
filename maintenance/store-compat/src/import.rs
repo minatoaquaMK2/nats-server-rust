@@ -41,20 +41,7 @@ pub fn import_stream_with_limits(path: impl AsRef<Path>, limits: Limits) -> Resu
     let root = path.as_ref();
     let mut reader = Reader::new(limits.max_input_bytes);
     reader.check_ancestors(root)?;
-    allow(
-        &reader.list(root, 8)?,
-        &[
-            ("meta.inf", false),
-            ("meta.sum", false),
-            ("msgs", true),
-            ("obs", true),
-        ],
-    )?;
-    let name = root
-        .file_name()
-        .and_then(|x| x.to_str())
-        .ok_or(Error::Unsupported("stream directory name"))?;
-    valid_name(name)?;
+    let name = stream_name(&mut reader, root)?;
     let (metadata, created) = metadata(&mut reader, root, format::key(name))?;
     if metadata.get("name").and_then(Value::as_str) != Some(name) {
         return Err(Error::Invalid("stream name differs from directory"));
@@ -75,6 +62,46 @@ pub fn import_stream_with_limits(path: impl AsRef<Path>, limits: Limits) -> Resu
             "stream configuration outside standalone plain-file subset",
         ));
     }
+    let (state, messages) = read_messages(&mut reader, root, name, limits)?;
+    let consumers = read_consumers(&mut reader, root, name, limits, state.last_sequence)?;
+    // No serialization or destination mutation is done before these checks pass.
+    reader.finish()?;
+    Ok(ImportedStream {
+        format: SNAPSHOT_FORMAT.into(),
+        upstream_revision: UPSTREAM_REVISION.into(),
+        name: name.into(),
+        created,
+        metadata,
+        messages,
+        consumers,
+        state,
+    })
+}
+
+pub(crate) fn stream_name<'a>(reader: &mut Reader, root: &'a Path) -> Result<&'a str> {
+    allow(
+        &reader.list(root, 8)?,
+        &[
+            ("meta.inf", false),
+            ("meta.sum", false),
+            ("msgs", true),
+            ("obs", true),
+        ],
+    )?;
+    let name = root
+        .file_name()
+        .and_then(|x| x.to_str())
+        .ok_or(Error::Unsupported("stream directory name"))?;
+    valid_name(name)?;
+    Ok(name)
+}
+
+pub(crate) fn read_messages(
+    reader: &mut Reader,
+    root: &Path,
+    name: &str,
+    limits: Limits,
+) -> Result<(StreamState, Vec<Message>)> {
     let msgs = root.join("msgs");
     let mut ids = BTreeSet::new();
     let mut index_present = false;
@@ -248,6 +275,27 @@ pub fn import_stream_with_limits(path: impl AsRef<Path>, limits: Limits) -> Resu
             });
         }
     }
+    let state = StreamState {
+        first_sequence: idx.first,
+        last_sequence: idx.last,
+        first_timestamp_nanoseconds: (idx.first_ts != 0).then_some(idx.first_ts),
+        last_timestamp_nanoseconds: (idx.last_ts != 0).then_some(idx.last_ts),
+        live_bytes,
+        subject_counts: stats.into_iter().map(|(name, s)| (name, s.total)).collect(),
+        deleted_ranges,
+        physical_tombstones: tombstones,
+        physical_erased_records: erased,
+    };
+    Ok((state, messages))
+}
+
+fn read_consumers(
+    reader: &mut Reader,
+    root: &Path,
+    name: &str,
+    limits: Limits,
+    last_sequence: u64,
+) -> Result<BTreeMap<String, Consumer>> {
     let obs = root.join("obs");
     let mut consumers = BTreeMap::new();
     for (c, is_dir) in reader.list(&obs, limits.max_consumers)? {
@@ -261,7 +309,7 @@ pub fn import_stream_with_limits(path: impl AsRef<Path>, limits: Limits) -> Resu
             &files,
             &[("meta.inf", false), ("meta.sum", false), ("o.dat", false)],
         )?;
-        let (m, ct) = self::metadata(&mut reader, &d, format::key(&format!("{name}/{c}")))?;
+        let (m, ct) = metadata(reader, &d, format::key(&format!("{name}/{c}")))?;
         if m.get("Name").and_then(Value::as_str) != Some(&c)
             || m.get("name")
                 .and_then(Value::as_str)
@@ -279,7 +327,7 @@ pub fn import_stream_with_limits(path: impl AsRef<Path>, limits: Limits) -> Resu
             bytes = reader.read(&d.join("o.dat"), 16 * 1024 * 1024)?;
         }
         let (ack_floor, delivered, pending, redelivered) =
-            format::consumer(&bytes, limits.max_records, idx.last)?;
+            format::consumer(&bytes, limits.max_records, last_sequence)?;
         consumers.insert(
             c,
             Consumer {
@@ -292,28 +340,7 @@ pub fn import_stream_with_limits(path: impl AsRef<Path>, limits: Limits) -> Resu
             },
         );
     }
-    // No serialization or destination mutation is done before these checks pass.
-    reader.finish()?;
-    Ok(ImportedStream {
-        format: SNAPSHOT_FORMAT.into(),
-        upstream_revision: UPSTREAM_REVISION.into(),
-        name: name.into(),
-        created,
-        metadata,
-        messages,
-        consumers,
-        state: StreamState {
-            first_sequence: idx.first,
-            last_sequence: idx.last,
-            first_timestamp_nanoseconds: (idx.first_ts != 0).then_some(idx.first_ts),
-            last_timestamp_nanoseconds: (idx.last_ts != 0).then_some(idx.last_ts),
-            live_bytes,
-            subject_counts: stats.into_iter().map(|(name, s)| (name, s.total)).collect(),
-            deleted_ranges,
-            physical_tombstones: tombstones,
-            physical_erased_records: erased,
-        },
-    })
+    Ok(consumers)
 }
 
 fn off(v: &Value, key: &str) -> bool {
@@ -358,10 +385,15 @@ fn allow(entries: &[(String, bool)], supported: &[(&str, bool)]) -> Result<()> {
     }
     Ok(())
 }
-fn metadata(reader: &mut Reader, dir: &Path, key: highway::Key) -> Result<(Value, String)> {
+pub(crate) fn read_metadata(reader: &mut Reader, dir: &Path, key: highway::Key) -> Result<Vec<u8>> {
     let json = reader.read(&dir.join("meta.inf"), 4 * 1024 * 1024)?;
     let sum = reader.read(&dir.join("meta.sum"), 16)?;
     format::metadata_checksum(key, &json, &sum)?;
+    Ok(json)
+}
+
+fn metadata(reader: &mut Reader, dir: &Path, key: highway::Key) -> Result<(Value, String)> {
+    let json = read_metadata(reader, dir, key)?;
     let data: Value = serde_json::from_slice(&json)?;
     let created = data
         .get("Created")

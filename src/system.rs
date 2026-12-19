@@ -256,3 +256,6 @@ pub fn answer(b: &Broker, id: u64, p: &Publication) -> Option<Answer> {
     }
     Some(Emit(json!({"server":server,"data":data})))
 }
+
+#[cfg(test)]
+mod statsz_tests;

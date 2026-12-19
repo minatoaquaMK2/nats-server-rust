@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Bounded full-image storage for an opt-in, no-compaction OpenRaft host.
-//! Not a Go FileStore, a multi-writer DB, or a general snapshot backend.
+//! Bounded atomic images. The ordinary local catalog can checkpoint its prefix.
+#[path = "checkpoint.rs"]
+pub(super) mod checkpoint;
 use nats_openraft_apply::{Id, Kind};
 use openraft::{alias::{EntryOf, VoteOf}, storage::{IOFlushed, RaftLogStorage}, LogState, RaftLogReader};
 use serde::{Deserialize, Serialize};
@@ -10,6 +11,7 @@ use tokio::sync::Mutex;
 type Entry = EntryOf<Kind>;
 type Vote = VoteOf<Kind>;
 const MAGIC: &[u8;8] = b"NR3FULL1";
+const COMPACT: &[u8; 8] = b"NR3SNAP2";
 const NAME: &str = "raft.full";
 const LIMIT: usize = 16 * 1024 * 1024;
 const MAX_ENTRIES: usize = 4096;
@@ -22,18 +24,28 @@ pub(super) struct Image {
     vote: Option<Vote>,
     committed: Option<Id>,
     entries: Vec<Entry>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    cut: Option<checkpoint::Boundary>,
 }
 impl Image {
     fn includes(&self, id: &Id) -> bool {
-        usize::try_from(id.index()).ok().and_then(|i| self.entries.get(i)).is_some_and(|e| &e.log_id == id)
+        if self.purged().as_ref() == Some(id) { return true; }
+        let first = self.purged().map_or(0, |p| p.index().saturating_add(1));
+        id.index().checked_sub(first).and_then(|n| usize::try_from(n).ok())
+            .and_then(|i| self.entries.get(i)).is_some_and(|e| &e.log_id == id)
     }
     fn check(&self) -> io::Result<()> {
-        if self.entries.len() > MAX_ENTRIES || self.entries.iter().enumerate().any(|(i,e)| e.log_id.index() != i as u64)
+        let first = self.purged().map_or(0, |p| p.index().saturating_add(1));
+        if self.entries.len() > MAX_ENTRIES
+            || self.purged().zip(self.entries.first()).is_some_and(|(p,e)| p >= e.log_id)
+            || self.entries.iter().enumerate().any(|(i,e)| {
+                e.log_id.index() == u64::MAX || Some(e.log_id.index()) != first.checked_add(i as u64)
+            })
             || self.entries.windows(2).any(|e| e[0].log_id >= e[1].log_id)
             || self.committed.as_ref().is_some_and(|id| !self.includes(id)) {
             return Err(bad("invalid or oversized contiguous Raft image"));
         }
-        Ok(())
+        self.check_cut()
     }
     fn load(path: &Path) -> io::Result<Self> {
         if !fs::symlink_metadata(path)?.is_file() { return Err(bad("expected regular image")); }
@@ -42,8 +54,21 @@ impl Image {
         f.read_exact(&mut header)?;
         let mut body = Vec::new();
         f.take((LIMIT+1) as u64).read_to_end(&mut body)?;
-        if &header[..8] != MAGIC || body.len() > LIMIT || header[8..] != Sha256::digest(&body)[..] { return Err(bad("damaged or unsupported full image")); }
-        let image: Self = serde_json::from_slice(&body).map_err(io::Error::other)?;
+        if body.len() > LIMIT || header[8..] != Sha256::digest(&body)[..] {
+            return Err(bad("damaged or unsupported full image"));
+        }
+        let payload = if &header[..8] == COMPACT {
+            let split = body.iter().position(|&c| c == b'\n').ok_or_else(|| bad("missing snapshot payload"))?;
+            let data = body.split_off(split + 1);
+            body.truncate(split);
+            Some(data)
+        } else if &header[..8] == MAGIC { None } else { return Err(bad("unsupported Raft image version")); };
+        let mut image: Self = serde_json::from_slice(&body).map_err(io::Error::other)?;
+        match (&mut image.cut, payload) {
+            (Some(cut), Some(bytes)) => cut.attach(&image.group, &image.entries, bytes)?,
+            (None, None) => {},
+            _ => return Err(bad("mismatched Raft image version")),
+        }
         image.check()?;
         if serde_json::to_vec(&image).map_err(io::Error::other)? != body { return Err(bad("noncanonical full image")); }
         Ok(image)
@@ -55,18 +80,32 @@ impl Image {
         }
         Ok(image)
     }
-    fn persist(&self, folder: &Path, owner: &File, fresh: bool) -> io::Result<()> {
+    fn persist(&self, owner: &dyn Directory, fresh: bool) -> io::Result<usize> {
+        let folder = owner.path()?;
         self.check()?;
-        let body = serde_json::to_vec(self).map_err(io::Error::other)?;
-        if body.len() > LIMIT { return Err(bad("full image capacity exceeded")); }
+        let mut body = serde_json::to_vec(self).map_err(io::Error::other)?;
+        let (magic, payload) = match &self.cut {
+            Some(cut) => {
+                body.push(b'\n');
+                (COMPACT, cut.bytes.as_slice())
+            }
+            None => (MAGIC, &[][..]),
+        };
+        if body.len() + payload.len() > LIMIT { return Err(bad("full image capacity exceeded")); }
+        let digest = Sha256::new().chain_update(&body).chain_update(payload).finalize();
+        if !fresh && owner.replace([magic, &digest, &body, payload])? {
+            return Ok(body.len());
+        }
         let mut out = tempfile::NamedTempFile::new_in(folder)?;
-        out.write_all(MAGIC)?;
-        out.write_all(&Sha256::digest(&body))?;
+        out.write_all(magic)?;
+        out.write_all(&digest)?;
         out.write_all(&body)?;
+        out.write_all(payload)?;
         out.as_file().sync_all()?;
         let path = folder.join(NAME);
         if fresh { out.persist_noclobber(path) } else { out.persist(path) }.map_err(|e|e.error)?;
-        owner.sync_all()
+        owner.file().sync_all()?;
+        Ok(body.len())
     }
 }
 // Either a fixed deployment's exclusive flock or a continuously held
@@ -74,6 +113,10 @@ impl Image {
 pub(super) trait Directory: Send + Sync {
     fn path(&self) -> io::Result<&Path>;
     fn file(&self) -> &File;
+    // Catalog leases can authenticate a prepared update across SIGKILL.
+    // Fixed v2, laboratory stores and unsupported filesystems use the
+    // original atomic writer. I/O errors never select a fallback.
+    fn replace(&self, _parts: [&[u8]; 4]) -> io::Result<bool> { Ok(false) }
     fn check_fresh(&self) -> io::Result<()> {
         if fs::read_dir(self.path()?)?.next().transpose()?.is_some() {
             return Err(bad("fresh directory must be empty"));
@@ -92,7 +135,7 @@ impl Inner {
     }
 }
 #[derive(Clone)]
-pub struct Store(Arc<Mutex<Inner>>);
+pub struct Store(Arc<Mutex<Inner>>, Arc<tokio::sync::Notify>);
 impl Store {
     /// Call at startup before accepting network traffic. New identities must
     /// be provisioned separately: this module cannot prevent copied keys.
@@ -111,30 +154,34 @@ impl Store {
     }
     pub(super) fn open_locked(owner: impl Directory + 'static, voter: u64, group: &str, fresh: bool,
                               claim: impl FnOnce() -> io::Result<()>) -> io::Result<Self> {
-        let folder = owner.path()?;
         let image = if fresh {
             owner.check_fresh()?;
             claim()?;
-            let image = Image { voter, group: group.to_owned(), vote: None, committed: None, entries: Vec::new() };
-            image.persist(folder, owner.file(), true)?;
+            let image = Image { voter, group: group.to_owned(), vote: None, committed: None, entries: Vec::new(), cut: None };
+            image.persist(&owner, true)?;
             image
         } else {
-            Image::initialized(folder, voter, group)?
+            Image::initialized(owner.path()?, voter, group)?
         };
-        Ok(Self(Arc::new(Mutex::new(Inner { owner: Box::new(owner), image, failed: false }))))
+        Ok(Self(Arc::new(Mutex::new(Inner { owner: Box::new(owner), image, failed: false })), Arc::default()))
     }
     async fn update(&self, change: impl FnOnce(&mut Image) -> io::Result<()> + Send + 'static) -> io::Result<()> {
         // The task, not its awaiting caller, retains the lock through fsync,
         // rename and publishing the new state even if the caller is cancelled.
         let mut guard = self.0.clone().lock_owned().await;
+        let pressure = self.1.clone();
         tokio::task::spawn_blocking(move || {
             let mut next = guard.read()?.clone();
             change(&mut next)?;
             next.check()?;
             guard.failed = true;
-            next.persist(guard.owner.path()?, guard.owner.file(), false)?;
+            let trailing = next.persist(guard.owner.as_ref(), false)?;
+            let ready = trailing >= checkpoint::BYTE_TRIGGER
+                && checkpoint::supported(&next.group)
+                && next.committed != guard.image.committed;
             guard.image = next;
             guard.failed = false;
+            if ready { pressure.notify_one(); }
             Ok(())
         }).await.map_err(io::Error::other)?
     }
@@ -151,7 +198,9 @@ impl RaftLogStorage<Kind> for Store {
     async fn get_log_reader(&mut self) -> Self { self.clone() }
     async fn get_log_state(&mut self) -> io::Result<LogState<Kind>> {
         let lock = self.0.lock().await;
-        Ok(LogState { last_purged_log_id: None, last_log_id: lock.read()?.entries.last().map(|e| e.log_id) })
+        let image = lock.read()?;
+        let purged = image.purged();
+        Ok(LogState { last_purged_log_id: purged, last_log_id: image.entries.last().map(|e| e.log_id).or(purged) })
     }
     async fn save_vote(&mut self, vote: &Vote) -> io::Result<()> {
         let next = *vote;
@@ -185,12 +234,12 @@ impl RaftLogStorage<Kind> for Store {
     async fn truncate_after(&mut self, keep: Option<Id>) -> io::Result<()> {
         self.update(move |s| {
             if keep < s.committed || keep.is_some_and(|id| !s.includes(&id)) { return Err(bad("invalid truncation boundary")); }
-            s.entries.truncate(keep.map_or(0, |id| id.index() as usize + 1));
+            s.entries.retain(|e| keep.is_some_and(|id| e.log_id.index() <= id.index()));
             Ok(())
         }).await
     }
-    async fn purge(&mut self, _: Id) -> io::Result<()> {
-        Err(io::Error::new(io::ErrorKind::Unsupported, "no durable snapshot; refusing to purge"))
+    async fn purge(&mut self, id: Id) -> io::Result<()> {
+        self.update(move |s| s.trim(id)).await
     }
 }
 #[cfg(test)]

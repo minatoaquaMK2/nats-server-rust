@@ -11,7 +11,7 @@ use bytes::Bytes;
 use serde_json::{json, Value};
 use std::{io, net::SocketAddr, sync::Arc};
 use tokio::{
-    io::{AsyncWriteExt, BufReader},
+    io::AsyncWriteExt,
     net::TcpStream,
     time::{sleep, timeout},
 };
@@ -28,6 +28,8 @@ pub(super) struct Announcement {
     id: String,
     name: String,
     pub(super) addr: SocketAddr,
+    #[cfg(feature = "private-routes")]
+    pub(super) client_offer: Option<SocketAddr>,
     mode: u8,
     remote_size: usize,
 }
@@ -35,11 +37,20 @@ pub(super) struct Announcement {
 impl Announcement {
     /// Build a normalized hint solely from the validated greeting. Ignore
     /// advertised addresses other than the numeric IP of the TCP peer.
-    pub(super) fn from_info(info: &Value, peer: SocketAddr) -> Option<Self> {
+    fn from_info(info: &Value, peer: SocketAddr) -> Option<Self> {
+        Self::from_greeting(info, peer, false)
+    }
+
+    pub(super) fn from_greeting(info: &Value, peer: SocketAddr, private_tls: bool) -> Option<Self> {
         let port = u16::try_from(info["port"].as_u64()?).ok()?;
         let addr = SocketAddr::new(peer.ip(), port);
         let host = info["host"].as_str()?.parse::<std::net::IpAddr>().ok()?;
-        if !peer.ip().is_loopback() || host != peer.ip() || port < 1024 {
+        let allowed = if private_tls {
+            matches!(peer.ip(), std::net::IpAddr::V4(v4) if v4.is_private())
+        } else {
+            peer.ip().is_loopback()
+        };
+        if !allowed || host != peer.ip() || port < 1024 {
             return None;
         }
         if let Some(field) = info.get("ip") {
@@ -65,6 +76,26 @@ impl Announcement {
             id: info["server_id"].as_str()?.to_owned(),
             name: name.to_owned(),
             addr,
+            // A direct TLS peer can opt in. The address must also match the
+            // operator's roster after authentication. Never gossip the offer.
+            #[cfg(feature = "private-routes")]
+            client_offer: if private_tls && info.get("connect_urls").is_some() {
+                let [value] = info["connect_urls"].as_array()?.as_slice() else {
+                    return None;
+                };
+                let raw = value.as_str()?;
+                let client = raw.parse::<SocketAddr>().ok()?;
+                if raw != client.to_string()
+                    || client.ip() != addr.ip()
+                    || client == addr
+                    || client.port() < 1024
+                {
+                    return None;
+                }
+                Some(client)
+            } else {
+                None
+            },
             mode,
             remote_size: info["route_pool_size"].as_u64().unwrap_or_default() as usize,
         })
@@ -145,6 +176,9 @@ impl Announcement {
 /// Follow only a configured seed's hints, never a leaf, gateway or arbitrary
 /// inbound connection. Limit outstanding work and deduplicate both ID and URL.
 pub(super) fn discover(inner: &Arc<Inner>, state: &mut State, source: &str, info: &Value) {
+    if inner.control.is_some() {
+        return;
+    }
     let Some(peer) = state.peers.get(source).filter(|p| p.configured) else {
         return;
     };
@@ -264,8 +298,7 @@ async fn open(
     let stream = outcome?;
     stream.set_nodelay(true)?;
     let addr = stream.peer_addr()?;
-    let (read, mut writer) = stream.into_split();
-    let mut reader = BufReader::new(read);
+    let (mut reader, mut writer) = super::plain_parts(stream);
     let Frame::Info(info) = wire::read(&mut reader, 0, inner.protocol).await? else {
         return Err(bad("expected route INFO"));
     };
@@ -294,4 +327,69 @@ async fn open(
         reverse: None,
         announcement: None,
     })
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(feature = "private-routes")]
+    #[test]
+    fn client_discovery_rejects_ambiguous_or_non_client_private_offers() {
+        let peer = "10.77.0.22:41000".parse().unwrap();
+        let mut info = json!({"host":"10.77.0.22","port":6222,
+            "server_name":"B","server_id":"peer"});
+        assert!(Announcement::from_greeting(&info, peer, true).is_some());
+        info["connect_urls"] = json!(["10.77.0.22:4222"]);
+        assert!(Announcement::from_greeting(&info, peer, true).is_some());
+        assert!(wire::client_urls(&info).is_empty());
+        for urls in [
+            json!(["10.77.0.22:6222"]),
+            json!(["10.77.0.22:443"]),
+            json!(["10.77.0.22:04222"]),
+            json!(["10.77.0.33:4222"]),
+            json!(["10.77.0.22:4222", "10.77.0.22:4222"]),
+            json!(["127.0.0.1:4222"]),
+            json!(["node.test:4222"]),
+            json!("10.77.0.22:4222"),
+            json!([]),
+            json!(null),
+        ] {
+            info["connect_urls"] = urls;
+            assert!(
+                Announcement::from_greeting(&info, peer, true).is_none(),
+                "accepted a non-client offer: {}",
+                info["connect_urls"]
+            );
+        }
+    }
+
+    #[test]
+    fn direct_private_greetings_do_not_enable_seed_discovery() {
+        let greeting = |ip: &str| {
+            json!({"host":ip, "port":6222, "ip":format!("nats-route://{ip}:6222/"),
+                "server_name":"B", "server_id":"peer"})
+        };
+        let peer = "10.77.0.22:40722".parse().unwrap();
+        let info = greeting("10.77.0.22");
+        assert!(Announcement::from_info(&info, peer).is_none());
+        assert_eq!(
+            Announcement::from_greeting(&info, peer, true).unwrap().addr,
+            "10.77.0.22:6222".parse().unwrap()
+        );
+        assert!(Announcement::from_greeting(&greeting("10.77.0.33"), peer, true).is_none());
+        let mut changed = info;
+        changed["port"] = json!(6223);
+        assert!(Announcement::from_greeting(&changed, peer, true).is_none());
+        for host in ["127.0.0.1", "192.0.2.1"] {
+            let tcp = format!("{host}:40722").parse().unwrap();
+            assert!(
+                Announcement::from_greeting(&greeting(host), tcp, true).is_none(),
+                "private greeting selected an address outside the private profile"
+            );
+            assert_eq!(
+                Announcement::from_info(&greeting(host), tcp).is_some(),
+                host == "127.0.0.1"
+            );
+        }
+    }
 }

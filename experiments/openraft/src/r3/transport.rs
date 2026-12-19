@@ -5,8 +5,11 @@ use super::Server;
 #[cfg(feature = "r3-cli")]
 #[path = "route_rpc.rs"]
 pub(super) mod route_rpc;
+#[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+#[path = "transfer.rs"]
+mod transfer;
 use nats_openraft_apply::{Id, Kind, Meta, Request as Apply, Snapshot};
-use nats_rust_jetstream::replica::Command;
+use nats_rust_jetstream::replica::{Command, ConsumerOp};
 type Vote = openraft::alias::VoteOf<Kind>;
 use nkeys::KeyPair;
 use openraft::async_runtime::watch::WatchReceiver;
@@ -184,6 +187,8 @@ enum Request {
     Vote(VoteRequest<Kind>),
     PreVote(VoteRequest<Kind>),
     Install(Vote, Meta, Vec<u8>),
+    #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+    SnapshotPart(Box<transfer::Piece>),
     Forward(Command),
     #[cfg(feature = "r3-cli")]
     CatalogSubject(String),
@@ -272,6 +277,13 @@ impl RaftNetworkV2<Kind> for ClientPeer {
         cancel: impl Future<Output = ReplicationClosed> + OptionalSend + 'static,
         o: RPCOption,
     ) -> Result<SnapshotResponse<Kind>, StreamingError<Kind>> {
+        #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+        if super::durable::checkpoint::supported(&self.map.group) {
+            return tokio::select! {
+                closed=cancel=>Err(StreamingError::Closed(closed)),
+                result=transfer::send(&self.map, self.target, vote, snap, o.hard_ttl())=>result,
+            };
+        }
         tokio::select! {
             closed=cancel=>Err(StreamingError::Closed(closed)),
             result=self.map.call(self.target,Request::Install(vote,snap.meta,snap.snapshot),o.hard_ttl())=>Ok(result?),
@@ -347,10 +359,43 @@ async fn cluster_view(
 }
 
 async fn commit_here(raft: &Server, map: &PeerMap, operation: Command) -> ApplyResult {
-    let describe = matches!(operation, Command::Create { .. } | Command::Info { .. });
+    // The enrolled catalog orders stream lifecycles and their durables.
+    // A forwarded operation must obey the same scope as local ingress.
+    #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+    let catalog = super::durable::checkpoint::supported(&map.group) && map.routed.is_some();
+    #[cfg(not(all(target_os = "linux", feature = "local-enrollment")))]
+    let catalog = false;
+    if matches!(operation, Command::Consumer { .. } | Command::Delete { .. }) && !catalog {
+        return Err(unavailable());
+    }
+    // Only new proposals change scope. A historical Create in a persisted
+    // tail may have returned 10026. Replaying it must keep that decision.
+    let operation = match operation {
+        Command::Consumer {
+            stream,
+            name,
+            op: ConsumerOp::CreateRequest { config },
+        } => Command::Consumer {
+            stream,
+            name,
+            op: ConsumerOp::propose_create(config),
+        },
+        other => other,
+    };
+    let describe = matches!(
+        operation,
+        Command::Create { .. }
+            | Command::Info { .. }
+            | Command::Consumer {
+                op: ConsumerOp::Create { .. } | ConsumerOp::CreateDurable { .. } | ConsumerOp::Info,
+                ..
+            }
+    );
     if let Some(stream) = map.scope.as_ref().and_then(|scope| scope.stream.as_ref()) {
-        if let Command::Create { name, .. } | Command::Get { name, .. } | Command::Info { name } =
-            &operation
+        if let Command::Create { name, .. }
+        | Command::Get { name, .. }
+        | Command::Info { name }
+        | Command::Delete { name } = &operation
         {
             if name != stream {
                 return Err(json!({"code":404,"err_code":10059,"description":"stream not found"}));
@@ -429,7 +474,7 @@ fn enrolled_leader(raft: &Server, map: &PeerMap) -> Option<(u64, u64)> {
 
 #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
 pub(super) fn enrolled_target(state: &openraft::RaftMetrics<Kind>, map: &PeerMap) -> Option<(u64, u64)> {
-    if !map.group.starts_with("full-v1:local-v1:")
+    if !super::durable::checkpoint::supported(&map.group)
         || map.routed.is_none()
         || map.members.len() != 3
         || !map.members.contains_key(&map.local)
@@ -568,6 +613,8 @@ async fn handle(raft: &Server, map: &PeerMap, source: u64, req: Request) -> Resu
         )),
         Request::Vote(p) => val(raft.vote(p).await.map_err(|e| e.to_string())?),
         Request::PreVote(p) => val(raft.pre_vote(p).await.map_err(|e| e.to_string())?),
+        #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+        Request::SnapshotPart(_) => Err("snapshot requires the authenticated route generation".into()),
         Request::Install(..) if map.group.starts_with("full-v1:") => Err("no snapshot install in full-log mode".into()),
         Request::Install(v, meta, snapshot) => val(raft
             .install_full_snapshot(v, Snapshot { meta, snapshot })

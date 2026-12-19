@@ -728,6 +728,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
+name = "highway"
+version = "1.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9040319a6910b901d5d49cbada4a99db52836a1b63228a05f7e2b7f8feef89b1"
+
+[[package]]
 name = "http"
 version = "1.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1149,7 +1155,10 @@ version = "0.1.0"
 dependencies = [
  "base64",
  "fs2",
+ "libc",
+ "nats-store-compat",
  "rand 0.8.8",
+ "rustix",
  "serde",
  "serde_json",
  "sha2",
@@ -1162,6 +1171,7 @@ name = "nats-rust-routes"
 version = "0.1.0"
 dependencies = [
  "bytes",
+ "nats-rust-transports",
  "nkeys",
  "rand 0.8.8",
  "serde_json",
@@ -1181,6 +1191,7 @@ dependencies = [
  "mqttbytes",
  "rcgen",
  "rustls-pemfile",
+ "sha2",
  "tempfile",
  "tokio",
  "tokio-rustls",
@@ -1208,6 +1219,7 @@ dependencies = [
  "nkeys",
  "pprof",
  "rand 0.8.8",
+ "rcgen",
  "rustix",
  "serde",
  "serde_json",
@@ -1215,6 +1227,20 @@ dependencies = [
  "subtle",
  "tempfile",
  "tokio",
+]
+
+[[package]]
+name = "nats-store-compat"
+version = "0.1.0"
+dependencies = [
+ "highway",
+ "libc",
+ "rustix",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "time",
 ]
 
 [[package]]

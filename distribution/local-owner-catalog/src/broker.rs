@@ -80,16 +80,16 @@ pub(super) fn location(data: &Path) -> String {
     format!("{:x}", Sha256::digest(data.as_os_str().as_encoded_bytes()))
 }
 
-fn check_disk(data: &Anchor, directory: &File, started: bool, internal: bool) -> io::Result<()> {
+fn check_disk(
+    data: &Anchor,
+    directory: &File,
+    started: Option<&str>,
+    internal: bool,
+) -> io::Result<()> {
     data.open()?;
-    private::entries(
-        directory,
-        [
-            started.then_some("raft.full"),
-            internal.then_some(managed::ROOT),
-        ],
-    )?;
-    if started {
+    let marker = internal.then_some(managed::ROOT);
+    if let Some(public) = started {
+        crate::publication::inspect(directory, public, marker)?;
         let meta = fs::symlink_metadata(data.path.join("raft.full"))?;
         if !meta.is_file()
             || meta.uid() != data.uid
@@ -98,6 +98,8 @@ fn check_disk(data: &Anchor, directory: &File, started: bool, internal: bool) ->
         {
             return Err(err("expected one private original Raft image"));
         }
+    } else {
+        private::only_entry(directory, marker)?;
     }
     Ok(())
 }
@@ -330,7 +332,12 @@ impl Plan {
                 expected = Some((install.roster.clone(), voter));
             }
         }
-        check_disk(&disk, &image, expected.is_some(), internal)?;
+        check_disk(
+            &disk,
+            &image,
+            expected.as_ref().map(|_| f.public_key.as_str()),
+            internal,
+        )?;
         Ok(Some(Original {
             fence: f.clone(),
             image: expected,
@@ -505,7 +512,7 @@ impl Lease {
     // enrollment accept queues. Installation entries are only routing hints:
     // recover() still checks the signed transcript, roster and all promises.
     fn recovery_sources(&self) -> io::Result<Vec<SocketAddrV4>> {
-        check_disk(&self.data, &self.lock, false, self.internal)?;
+        check_disk(&self.data, &self.lock, None, self.internal)?;
         let root = LockedDir::exclusive(self.owner.anchor.open()?)?;
         let state = State::load(&root, &self.owner.anchor)?;
         let fence = &self.identity.fence;
@@ -557,7 +564,12 @@ impl Lease {
         let roster = evidence.certificate().roster_id();
         let id = self.identity.store_id();
         let fresh = !state.started(&self.identity.fence);
-        check_disk(&self.data, &self.lock, !fresh, self.internal)?;
+        check_disk(
+            &self.data,
+            &self.lock,
+            (!fresh).then_some(self.identity.public_key()),
+            self.internal,
+        )?;
         let first = !state.brokers.contains_key(id);
         let mut complete = true;
         for f in &record.members {
@@ -637,9 +649,14 @@ impl Activation {
         check_disk(
             &self.lease.data,
             &self.lease.lock,
-            false,
+            None,
             self.lease.internal,
         )
+    }
+    /// Publish an update to an already initialized local voter disk.
+    pub fn replace_image(&self, parts: [&[u8]; 4]) -> io::Result<bool> {
+        let marker = self.lease.internal.then_some(managed::ROOT);
+        crate::publication::replace(&self.lease.lock, &self.key, marker, parts)
     }
     pub fn directory(&self) -> &File {
         &self.lease.lock

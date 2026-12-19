@@ -29,6 +29,8 @@ type Reply = oneshot::Sender<Result<Value, String>>;
 #[derive(Default)]
 pub(crate) struct Bus {
     routes: OnceLock<Routes>,
+    #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+    pub(super) incoming: Mutex<super::transfer::Incoming>,
     next: Mutex<u64>,
     pending: Mutex<BTreeMap<u64, (ControlPeer, Reply)>>,
 }
@@ -43,6 +45,11 @@ impl Drop for Waiter<'_> {
 }
 
 impl Bus {
+    #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+    pub(super) fn current(&self, peer: &ControlPeer) -> bool {
+        self.routes.get().and_then(|r| r.control_peer(peer.server_id())).as_ref() == Some(peer)
+    }
+
     pub(super) async fn call<T: DeserializeOwned>(&self, key: &str, req: Request) -> io::Result<T> {
         let routes = self
             .routes
@@ -117,7 +124,15 @@ impl Bus {
                                 let map=map.clone();
                                 let raft=raft.clone();
                                 tasks.spawn(async move {
-                                    let result=timeout(Duration::from_secs(4),handle(&raft,&map,source,req)).await;
+                                    let process = async {
+                                        #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+                                        if let Request::SnapshotPart(part) = req {
+                                            return super::transfer::receive(&raft, &map, source, &packet.from, *part)
+                                                .await.map_err(|e| e.to_string());
+                                        }
+                                        handle(&raft,&map,source,req).await
+                                    };
+                                    let result=timeout(Duration::from_secs(4),process).await;
                                     if let Ok(answer)=result {
                                         if let Ok(buf)=serde_json::to_vec(&Packet::Response(id,answer)) {
                                             let _=routes.send_control(&packet.from,&buf);
@@ -134,12 +149,14 @@ impl Bus {
 }
 
 // Never accept a vote or an append on behalf of a different pinned server.
-// Only the durable profile can attach, so snapshots are not a supported RPC.
+// The older laboratory install RPC is never admitted on broker routes.
 fn owned_by(source: u64, req: &Request) -> bool {
     match req {
         Request::Append(a) => a.vote.leader_id.voted_for == source,
         Request::Vote(v) | Request::PreVote(v) => v.vote.leader_id.voted_for == source,
         Request::Install(..) => false,
+        #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
+        Request::SnapshotPart(part) => part.owned_by(source),
         Request::Forward(_) | Request::Applied(_) | Request::CatalogSubject(_) => true,
         #[cfg(all(target_os = "linux", feature = "local-enrollment"))]
         Request::ConfirmQuorum(_) => true,

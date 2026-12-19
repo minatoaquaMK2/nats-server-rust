@@ -1,5 +1,6 @@
 //! Reject upstream storage before opening a Rust engine, even if the first
-//! account would otherwise be empty. There is no Go file-store reader yet.
+//! account would otherwise be empty. Only explicitly bound handoff stores
+//! use the separate, strictly validated reader.
 use std::{fs, io, path::Path};
 fn incompatible(dir: &Path) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData,format!(
@@ -68,6 +69,17 @@ pub(crate) fn validate_replica(root: &Path) -> io::Result<()> {
     Ok(())
 }
 
+fn reject_handoff(path: &Path) -> io::Result<()> {
+    match fs::symlink_metadata(path) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e),
+        Ok(_) => Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "refusing a handoff store without jetstream.rust_handoff_id",
+        )),
+    }
+}
+
 fn validate_common(root: &Path) -> io::Result<()> {
     if !root.try_exists()? {
         return Ok(());
@@ -75,6 +87,8 @@ fn validate_common(root: &Path) -> io::Result<()> {
     if !root.is_dir() {
         return Err(incompatible(root));
     }
+    // A missing namespace never makes an imported root a fresh store.
+    reject_handoff(&root.join(".nats-handoff"))?;
     // Upstream accepts a base or a path ending in the JetStream store name.
     for name in ["jetstream", "streams", "_meta_", "_js_"] {
         if populated(&root.join(name))? {
@@ -84,6 +98,14 @@ fn validate_common(root: &Path) -> io::Result<()> {
     for entry in fs::read_dir(root)? {
         let entry = entry?;
         let p = entry.path();
+        #[cfg(target_os = "linux")]
+        if entry
+            .file_name()
+            .as_encoded_bytes()
+            .starts_with(nats_rust_jetstream::GO_PENDING_PREFIX.as_bytes())
+        {
+            return Err(incompatible(&p));
+        }
         if entry.file_name() == "jetstream-rust" {
             if !entry.file_type()?.is_dir() {
                 return Err(incompatible(&p));
@@ -93,6 +115,7 @@ fn validate_common(root: &Path) -> io::Result<()> {
                 if !account.file_type()?.is_dir() {
                     return Err(incompatible(&p));
                 }
+                reject_handoff(&account.path().join("handoff-v1"))?;
                 let namespace = account.path().join("rust-jetstream-v1");
                 if !namespace.is_dir() || namespace.is_symlink() {
                     return Err(incompatible(&p));
@@ -108,6 +131,46 @@ fn validate_common(root: &Path) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn orphaned_go_checkpoint_never_authorizes_a_fresh_store() {
+        let lab = tempfile::tempdir().unwrap();
+        let root = lab.path();
+        let stage = root.join("nats-write-pending-abcdef/$G/streams/CASE/msgs");
+        fs::create_dir_all(&stage).unwrap();
+        fs::write(stage.join("1.blk"), b"pending").unwrap();
+        assert!(open_standalone(root).is_err());
+        #[cfg(feature = "replica-ingress")]
+        assert!(validate_replica(root).is_err());
+        assert_eq!(fs::read(stage.join("1.blk")).unwrap(), b"pending");
+        assert!(!root.join("jetstream-rust").exists());
+    }
+
+    #[test]
+    fn incomplete_handoff_never_bootstraps_standalone_or_replica_storage() {
+        let t = tempfile::tempdir().unwrap();
+        let root = t.path();
+        fs::write(root.join(".nats-handoff"), b"incomplete").unwrap();
+        if open_standalone(root).is_ok() {
+            panic!("accepted a handoff receipt with the entire committed namespace missing");
+        }
+        #[cfg(feature = "replica-ingress")]
+        assert!(validate_replica(root).is_err());
+        assert!(!root.join("jetstream-rust").exists());
+    }
+
+    #[test]
+    fn mixed_handoff_and_ordinary_namespaces_are_not_an_empty_store() {
+        let t = tempfile::tempdir().unwrap();
+        let account = t.path().join("jetstream-rust/$G");
+        for ns in ["rust-jetstream-v1", "handoff-v1"] {
+            fs::create_dir_all(account.join(ns)).unwrap();
+        }
+        if open_standalone(t.path()).is_ok() {
+            panic!("accepted mixed handoff and ordinary namespaces without a receipt");
+        }
+    }
 
     #[test]
     fn standalone_rejects_enrolled_store_before_first_raft_image() {

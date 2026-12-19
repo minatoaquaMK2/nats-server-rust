@@ -446,10 +446,14 @@ impl Server {
         let server_key: Option<String> = None;
         #[cfg(feature = "replica-ingress")]
         if control.is_some() {
+            #[cfg(all(feature = "local-enrollment", target_os = "linux"))]
+            if cfg.private_routes.is_some() {
+                return Err("private routes require a sealed TLS deployment".into());
+            }
             cfg.validate_routed_replica()?;
         } else if staged.is_none() {
             cfg.validate()?;
-        } // Only the already validated LocalReplicaOptions can stage Core.
+        } // Only preflighted local or private profiles can stage Core.
         #[cfg(not(feature = "replica-ingress"))]
         cfg.validate()?;
         #[cfg(feature = "replica-ingress")]

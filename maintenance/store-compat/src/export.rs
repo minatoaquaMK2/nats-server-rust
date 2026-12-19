@@ -14,8 +14,8 @@ use std::io::{BufWriter, Write};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::Path;
 
-const MAX_BYTES: u64 = 8 * 1024 * 1024;
-const MAX_ITEMS: usize = 200_000;
+pub const MAX_BYTES: u64 = 8 * 1024 * 1024;
+pub const MAX_ITEMS: usize = 200_000;
 const NON_REPLICA_METADATA_LIMIT: usize = 4 * 1024 * 1024;
 
 /// Rebuild one stream into a *new* destination whose final component equals
@@ -23,6 +23,43 @@ const NON_REPLICA_METADATA_LIMIT: usize = 4 * 1024 * 1024;
 /// backup tree. No native Rust live-state conversion is performed.
 pub fn export_go_stream(snapshot: &ImportedStream, dest: impl AsRef<Path>) -> Result<()> {
     let dest = dest.as_ref();
+    validate(snapshot, dest)?;
+    let parent = dest
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    Reader::new(0).check_ancestors(parent)?;
+    match fs::symlink_metadata(dest) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Ok(_) => return Err(Error::Invalid("destination already exists")),
+        Err(e) => return Err(e.into()),
+    }
+    let parent_fd = File::open(parent)?;
+    let stage = tempfile::Builder::new()
+        .prefix(".nats-store-stage-")
+        .tempdir_in(parent)?;
+    let basename = dest
+        .file_name()
+        .ok_or(Error::Invalid("missing destination basename"))?;
+    let dir = stage.path().join(basename);
+    encode(snapshot, &dir)?;
+    rustix::fs::renameat_with(CWD, &dir, &parent_fd, basename, RenameFlags::NOREPLACE)
+        .map_err(std::io::Error::from)?;
+    parent_fd.sync_all()?;
+    Ok(())
+}
+
+/// Write and verify one block, index, metadata and consumer state in a new
+/// directory inside the caller's private staging area. The owner publishes
+/// the account tree only after this succeeds. Partial output on error is
+/// disposable. Never pass a live stream directory.
+pub fn write_go_checkpoint(snapshot: &ImportedStream, dir: &Path) -> Result<()> {
+    validate(snapshot, dir)?;
+    Reader::new(0).check_ancestors(dir.parent().ok_or(Error::Invalid("missing parent"))?)?;
+    encode(snapshot, dir)
+}
+
+fn validate(snapshot: &ImportedStream, dest: &Path) -> Result<()> {
     if snapshot.format != SNAPSHOT_FORMAT || snapshot.upstream_revision != UPSTREAM_REVISION {
         return Err(Error::Unsupported(
             "unrecognized normalized snapshot version",
@@ -55,30 +92,16 @@ pub fn export_go_stream(snapshot: &ImportedStream, dest: impl AsRef<Path>) -> Re
     {
         return Err(Error::Limit("one-block stream export"));
     }
-    let parent = dest
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or_else(|| Path::new("."));
-    Reader::new(0).check_ancestors(parent)?;
-    match fs::symlink_metadata(dest) {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-        Ok(_) => return Err(Error::Invalid("destination already exists")),
-        Err(e) => return Err(e.into()),
-    }
-    let parent_fd = File::open(parent)?;
-    let stage = tempfile::Builder::new()
-        .prefix(".nats-store-stage-")
-        .tempdir_in(parent)?;
-    let basename = dest
-        .file_name()
-        .ok_or(Error::Invalid("missing destination basename"))?;
-    let dir = stage.path().join(basename);
-    mkdir(&dir)?;
+    Ok(())
+}
+
+fn encode(snapshot: &ImportedStream, dir: &Path) -> Result<()> {
+    mkdir(dir)?;
     let msgs = dir.join("msgs");
     let obs = dir.join("obs");
     mkdir(&msgs)?;
     mkdir(&obs)?;
-    write_meta(&dir, format::key(&snapshot.name), &snapshot.metadata)?;
+    write_meta(dir, format::key(&snapshot.name), &snapshot.metadata)?;
     let state = &snapshot.state;
     if state.last_sequence > MAX_SEQUENCE || state.first_sequence > MAX_SEQUENCE + 1 {
         return Err(Error::Invalid("invalid stream sequence extent for export"));
@@ -266,8 +289,8 @@ pub fn export_go_stream(snapshot: &ImportedStream, dest: impl AsRef<Path>) -> Re
     }
     File::open(&msgs)?.sync_all()?;
     File::open(&obs)?.sync_all()?;
-    File::open(&dir)?.sync_all()?;
-    let validated = import_stream(&dir)?;
+    File::open(dir)?.sync_all()?;
+    let validated = import_stream(dir)?;
     // The new bytes have been strict-reimported before publication. Compare
     // semantic fields, but not old physical erase records or block layout.
     if validated.name != snapshot.name
@@ -285,9 +308,6 @@ pub fn export_go_stream(snapshot: &ImportedStream, dest: impl AsRef<Path>) -> Re
             "rebuilt store did not re-import equivalently",
         ));
     }
-    rustix::fs::renameat_with(CWD, &dir, &parent_fd, basename, RenameFlags::NOREPLACE)
-        .map_err(std::io::Error::from)?;
-    parent_fd.sync_all()?;
     Ok(())
 }
 

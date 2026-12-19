@@ -1,4 +1,8 @@
 use super::{deadline, invalid, BoxIo};
+#[cfg(feature = "private-routes")]
+mod peer;
+#[cfg(feature = "private-routes")]
+pub use peer::PeerTls;
 use std::fs::File;
 use std::io::{self, BufReader};
 use std::path::{Path, PathBuf};

@@ -5,9 +5,13 @@ edition = "2021"
 rust-version = "1.85"
 publish = false
 license = "Apache-2.0"
-description = "Native NATS v2 routes for explicit, trusted loopback peers"
+description = "Native NATS v2 routes for trusted loopback or explicitly pinned TLS peers"
+
+[features]
+private-routes = ["dep:nats-rust-transports"]
 
 [dependencies]
+nats-rust-transports = { path="../nats-rust-transports", features=["private-routes"], optional=true }
 bytes = "1"
 rand = "0.8"
 serde_json = "1"

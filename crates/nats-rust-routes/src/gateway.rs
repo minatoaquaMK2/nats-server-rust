@@ -6,7 +6,7 @@ use bytes::Bytes;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{io, net::SocketAddr, time::Duration};
-use tokio::{io::AsyncWriteExt, net::tcp::OwnedWriteHalf};
+use tokio::io::AsyncWriteExt;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct GatewayConfig {
@@ -131,7 +131,7 @@ fn identity(
 
 pub(crate) async fn handshake(
     reader: &mut Reader,
-    writer: &mut OwnedWriteHalf,
+    writer: &mut crate::Writer,
     config: &ServerConfig,
     dialed: bool,
     source: SocketAddr,

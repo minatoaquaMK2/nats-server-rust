@@ -146,7 +146,7 @@ async fn serve(
 }
 
 // INFO is a hint. A previous success never admits a later operation.
-async fn monitor(probe: Client, quorum: watch::Sender<bool>) {
+pub(super) async fn monitor(probe: Client, quorum: watch::Sender<bool>) {
     let mut interval = time::interval(Duration::from_millis(250));
     interval.set_missed_tick_behavior(time::MissedTickBehavior::Skip);
     loop {

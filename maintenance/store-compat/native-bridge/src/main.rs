@@ -7,13 +7,15 @@ mod image;
 
 use fs2::FileExt;
 use image::{Image, NATIVE_FORMAT};
-use nats_rust_jetstream::Engine;
-use nats_store_compat::{export_go_stream, import_stream_with_limits, ImportedStream, Limits};
+use nats_rust_jetstream::{handoff, Engine};
+use nats_store_compat::{
+    export_go_stream, import_stream_with_limits, ImportedStream, Limits, ReadOnlyFileStore,
+};
 use rustix::fs::{renameat_with, RenameFlags, CWD};
 use serde_json::Value;
 use std::fs::{self, File, Metadata, OpenOptions};
 use std::io::{self, BufWriter, Read, Write};
-use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
+use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -239,7 +241,7 @@ fn sync_tree(path: &Path) -> Result<()> {
     File::open(path)?.sync_all()?;
     Ok(())
 }
-fn stage(dest: &Path, build: impl FnOnce(&Path) -> Result<()>) -> Result<()> {
+fn stage<T>(dest: &Path, build: impl FnOnce(&Path) -> Result<T>) -> Result<T> {
     let b = dest
         .file_name()
         .ok_or_else(|| bad("new destination must have a name"))?;
@@ -256,14 +258,21 @@ fn stage(dest: &Path, build: impl FnOnce(&Path) -> Result<()>) -> Result<()> {
     let pd = File::open(p)?;
     let tmp = tempfile::Builder::new()
         .prefix(".nats-native-migrate-")
+        .permissions(fs::Permissions::from_mode(0o700))
         .tempdir_in(p)?;
     let tree = tmp.path().join("store");
     mkdir(&tree)?;
-    build(&tree)?;
+    let result = build(&tree)?;
     sync_tree(&tree)?;
+    #[cfg(test)]
+    tests::publication_exit(83);
     renameat_with(CWD, &tree, &pd, b, RenameFlags::NOREPLACE).map_err(io::Error::from)?;
-    pd.sync_all()?;
-    Ok(())
+    pd.sync_all().map_err(|e| {
+        io::Error::new(e.kind(),format!("destination already published but parent sync failed, inspect offline before use: {e}"))
+    })?;
+    #[cfg(test)]
+    tests::publication_exit(84);
+    Ok(result)
 }
 fn control(engine: &mut Engine, subject: &str, payload: &Value) -> Result<()> {
     let hello = engine.publish(
@@ -306,39 +315,9 @@ fn save_image(path: &Path, image: &Image) -> Result<()> {
 fn go_to_native(source: &Path, dest: &Path) -> Result<()> {
     let go = read_go(source)?;
     stage(dest, |tree| {
+        let native_image = build_image(tree, go)?;
         let account = tree.join("jetstream-rust/$G");
         let native = account.join(NATIVE_NS).join(NATIVE_FILE);
-        {
-            // Generate canonical configs using the same engine the recipient
-            // service links. This Engine only sees our writable staging copy.
-            let mut engine = Engine::open(&account)?;
-            for s in &go {
-                control(
-                    &mut engine,
-                    &format!("$JS.API.STREAM.CREATE.{}", s.name),
-                    &image::stream_config(s)?,
-                )?;
-                for (name, c) in &s.consumers {
-                    control(
-                        &mut engine,
-                        &format!("$JS.API.CONSUMER.DURABLE.CREATE.{}.{name}", s.name),
-                        &serde_json::json!({"stream_name":s.name,"config":image::consumer_config(name,c)?}),
-                    )?;
-                }
-            }
-        }
-        let mut native_image = read_image(&native)?;
-        if native_image.format != NATIVE_FORMAT || native_image.state.streams.len() != go.len() {
-            return Err(bad("incomplete staged native config"));
-        }
-        for s in go {
-            let stage = native_image
-                .state
-                .streams
-                .get_mut(&s.name)
-                .ok_or_else(|| bad("staged stream missing"))?;
-            image::apply(s, stage)?;
-        }
         save_image(&native, &native_image)?;
         // Native storage validator confirms the newly populated image
         // under the actual code path. This never opens the source.
@@ -346,21 +325,142 @@ fn go_to_native(source: &Path, dest: &Path) -> Result<()> {
         Ok(())
     })
 }
-fn native_to_go(source: &Path, dest: &Path) -> Result<()> {
-    // Hold a read-only shared lock for the complete offline conversion.
-    let (_source_lock, native) = native_locked(source)?;
+fn build_image(tree: &Path, go: Vec<ImportedStream>) -> Result<Image> {
+    let account = tree.join("jetstream-rust/$G");
+    let native = account.join(NATIVE_NS).join(NATIVE_FILE);
     {
-        // Reuse the real native schema/config validator on a disposable
-        // writable copy. Engine::open always creates/locks its files and is
-        // therefore deliberately never called on the input store itself.
-        let validation = tempfile::Builder::new()
-            .prefix("nats-native-check-")
-            .tempdir()?;
-        let account = validation.path();
+        // Generate canonical configs using the same engine the recipient
+        // service links. This Engine only sees our writable staging copy.
+        let mut engine = Engine::open(&account)?;
+        for s in &go {
+            control(
+                &mut engine,
+                &format!("$JS.API.STREAM.CREATE.{}", s.name),
+                &image::stream_config(s)?,
+            )?;
+            for (name, c) in &s.consumers {
+                control(
+                    &mut engine,
+                    &format!("$JS.API.CONSUMER.DURABLE.CREATE.{}.{name}", s.name),
+                    &serde_json::json!({"stream_name":s.name,"config":image::consumer_config(name,c)?}),
+                )?;
+            }
+        }
+    }
+    let mut native_image = read_image(&native)?;
+    if native_image.format != NATIVE_FORMAT || native_image.state.streams.len() != go.len() {
+        return Err(bad("incomplete staged native config"));
+    }
+    for s in go {
+        let stage = native_image
+            .state
+            .streams
+            .get_mut(&s.name)
+            .ok_or_else(|| bad("staged stream missing"))?;
+        image::apply(s, stage)?;
+    }
+
+    Ok(native_image)
+}
+
+fn read_bound(source: &Path, expected: Option<(&str, u64)>) -> Result<ImportedStream> {
+    let limits = Limits {
+        max_input_bytes: MAX_GO_INPUT_BYTES as usize,
+        max_records: MAX_ACCOUNT_MESSAGES,
+        max_consumers: usize::from(expected.is_some()),
+        ..Limits::default()
+    };
+    let stream = match expected {
+        Some((name, floor)) => ReadOnlyFileStore::open_acknowledged(source, limits, name, floor)?,
+        None => ReadOnlyFileStore::open_with_limits(source, limits)?,
+    }
+    .into_stream();
+    check_handoff_profile(&stream)?;
+    Ok(stream)
+}
+
+fn handoff_copy(source: &Path, dest: &Path, expected: Option<(&str, u64)>) -> Result<handoff::Id> {
+    let stream = read_bound(source, expected)?;
+    stage(dest, |tree| {
+        // Generate canonical configs on a private sibling of the new store.
+        // Never use the source, or even a TMPDIR that could point inside it.
+        let scratch = tree.with_file_name("canonical");
+        mkdir(&scratch)?;
+        let image = build_image(&scratch, vec![stream])?;
+        Ok(handoff::create_staged(tree, &serde_json::to_vec(&image)?)?)
+    })
+}
+
+fn check_handoff_profile(stream: &ImportedStream) -> Result<()> {
+    // Do not reconstruct dedup state from incomplete history. In particular,
+    // a valid Go index with deleted records can be inspected but not adopted.
+    if stream.state.first_sequence != 1
+        || stream.state.last_sequence != stream.messages.len() as u64
+        || stream.messages.is_empty()
+        || !stream.state.deleted_ranges.is_empty()
+        || stream.state.physical_tombstones != 0
+        || stream.state.physical_erased_records != 0
+    {
+        return Err(bad("handoff requires an intact sequence starting at one"));
+    }
+    if stream.consumers.len() > 1
+        || stream.consumers.values().any(|c| {
+            c.ack_floor != c.delivered
+                || c.delivered.consumer != c.delivered.stream
+                || !c.pending.is_empty()
+                || !c.redelivered.is_empty()
+        })
+    {
+        return Err(bad(
+            "handoff requires at most one fully acknowledged consumer prefix",
+        ));
+    }
+    Ok(())
+}
+
+fn handback(source: &Path, dest: &Path, id: handoff::Id) -> Result<()> {
+    // Keep the exclusive lease until the parent directory has been synced.
+    let lease = handoff::locked_image(source, id)?;
+    let image: Image = serde_json::from_slice(lease.bytes())?;
+    image.valid_format()?;
+    if image.state.streams.len() != 1 {
+        return Err(bad("handback requires one stream"));
+    }
+    stage(dest, |tree| {
+        let (name, native) = image.state.streams.into_iter().next().unwrap();
+        let stream = image::to_go(&name, native)?;
+        check_handoff_profile(&stream)?;
+        let out = tree.join("jetstream/$G/streams");
+        fs::create_dir_all(&out)?;
+        export_go_stream(&stream, out.join(&name))?;
+        // A native client could have changed the configuration after import.
+        // Apply the same strict read boundary before publishing the Go copy.
+        let expected = stream
+            .consumers
+            .iter()
+            .next()
+            .map(|(name, c)| (name.as_str(), c.ack_floor.stream));
+        if read_bound(tree, expected)? != stream {
+            return Err(bad("handback checkpoint differs from the committed state"));
+        }
+        Ok(())
+    })
+}
+
+fn native_to_go(source: &Path, dest: &Path) -> Result<()> {
+    let (_source_lock, native) = native_locked(source)?;
+    stage(dest, |tree| {
+        // Validate on a private sibling within the destination staging area.
+        let account = tree.with_file_name("validation");
+        mkdir(&account)?;
         mkdir(&account.join(NATIVE_NS))?;
         save_image(&account.join(NATIVE_NS).join(NATIVE_FILE), &native)?;
         drop(Engine::open(account)?);
-    }
+        export_native(native, tree)
+    })
+}
+
+fn export_native(native: Image, tree: &Path) -> Result<()> {
     let mut go = Vec::new();
     let mut accounted_bytes = 0u64;
     let mut accounted_records = 0usize;
@@ -375,19 +475,18 @@ fn native_to_go(source: &Path, dest: &Path) -> Result<()> {
         }
         go.push(s);
     }
-    stage(dest, |tree| {
-        let out = tree.join("jetstream/$G/streams");
-        fs::create_dir_all(&out)?;
-        for s in go {
-            export_go_stream(&s, out.join(&s.name))?;
-        }
-        Ok(())
-    })
+    let out = tree.join("jetstream/$G/streams");
+    fs::create_dir_all(&out)?;
+    for s in go {
+        export_go_stream(&s, out.join(&s.name))?;
+    }
+    Ok(())
 }
+
 fn run() -> Result<()> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
-    let [direction, attestation, source, destination] = args.as_slice() else {
-        return Err(bad("usage: nats-native-store-bridge {go-to-native|native-to-go} --stopped-copy SOURCE NEW_DESTINATION"));
+    let [direction, attestation, flags @ .., source, destination] = args.as_slice() else {
+        return Err(bad("usage: nats-native-store-bridge {handoff|handback|go-to-native|native-to-go} --stopped-copy [options] SOURCE NEW_DESTINATION"));
     };
     if attestation != "--stopped-copy" {
         return Err(bad(
@@ -420,10 +519,41 @@ fn run() -> Result<()> {
     if output_parent.starts_with(origin) {
         return Err(bad("destination must be outside the source tree"));
     }
-    match direction {
-        Some("go-to-native") => go_to_native(&s, &d),
-        Some("native-to-go") => native_to_go(&s, &d),
-        _ => Err(bad("unknown migration direction")),
+    match (direction, flags) {
+        (Some("handoff"), options) => {
+            let expected = match options {
+                [] => None,
+                [key, name, seq, floor] if key == "--durable" && seq == "--ack-floor" => {
+                    let name = name.to_str().ok_or_else(|| bad("expected durable name"))?;
+                    let floor = floor.to_str().ok_or_else(|| bad("expected ACK floor"))?;
+                    let n = floor.parse::<u64>()?;
+                    if n == 0 || n.to_string() != floor {
+                        return Err(bad("expected a positive decimal ACK floor"));
+                    }
+                    Some((name, n))
+                }
+                _ => {
+                    return Err(bad(
+                        "expected --durable NAME --ack-floor SEQUENCE or no consumer flags",
+                    ))
+                }
+            };
+            let id = handoff_copy(&s, &d, expected)?;
+            println!("{id}");
+            Ok(())
+        }
+        (Some("handback"), [option, value]) if option == "--handoff-id" => {
+            let id = value
+                .to_str()
+                .ok_or_else(|| bad("expected handoff ID"))?
+                .parse()?;
+            handback(&s, &d, id)
+        }
+        (Some("go-to-native"), []) => go_to_native(&s, &d),
+        (Some("native-to-go"), []) => native_to_go(&s, &d),
+        _ => Err(bad(
+            "unknown direction or invalid offline migration options",
+        )),
     }
 }
 fn main() {
@@ -432,3 +562,6 @@ fn main() {
         std::process::exit(1)
     }
 }
+
+#[cfg(test)]
+mod tests;

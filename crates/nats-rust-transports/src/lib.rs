@@ -8,6 +8,8 @@ use tokio::io::{AsyncRead, AsyncWrite};
 
 pub mod mqtt;
 mod tls;
+#[cfg(feature = "private-routes")]
+pub use tls::PeerTls;
 mod websocket;
 pub use tls::{Tls, TlsConfig, TlsOptions};
 pub use websocket::WsConfig;

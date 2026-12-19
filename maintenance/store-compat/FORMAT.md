@@ -3,7 +3,7 @@
 Reference commit 0045630c9d65e23d6173642b071d4c5d78d0de87. These file formats
 are implementation details, not stable public JetStream protocol versions.
 
-## Input contract
+## Existing import command
 
 Pass a specific stream directory from a cleanly stopped, trusted and
 quiescent on-disk copy. This tool does not start a server, scan the live
@@ -57,3 +57,48 @@ and the consumer's explicit durable state are distinct. A purged stream
 can have no live bytes while retaining a nonzero last assigned sequence.
 Historical removed subjects/messages and transient server state unavailable
 in this store subset are not reconstructed.
+
+## Single-stream view
+
+The Rust library's `ReadOnlyFileStore` has a narrower input contract than
+the import command. Start at a quiescent copy of the **base** Go store.
+Every level below that base has exactly the entries shown here.
+
+```text
+jetstream/$G/streams/NAME/
+    meta.inf
+    meta.sum
+    msgs/
+        index.db
+        <positive decimal block ID>.blk  (one per indexed block)
+    obs/                                (empty)
+```
+
+The v2.15.4 profile requires one subject pattern, one replica, file storage,
+no compression, limits retention, old-message discard, zero maximum age
+and the default two-minute duplicate window. A positive maximum byte count
+is allowed if it covers the live bytes. Other limits and flags must match
+the plain stream defaults, with empty consumer limits and required API
+level 0. The metadata must be a checksummed Go JSON object with a UTC
+creation time. The reader rejects duplicate or unrecognized fields,
+subjects outside the configured pattern, extra accounts or streams,
+consumers, key files, symlinks, hard-linked files, special files, mixed
+stores and partial snapshots. It never tries to rebuild an absent index.
+
+The standalone reader uses the importer's record and index decoders.
+The maximum assigned sequence and its indexed time must agree with the
+populated blocks and final block, including a deleted tail. Empty earlier
+blocks can carry tombstones. A pristine stream can have first sequence
+0 or 1 and last sequence 0. A purged stream can have first sequence
+`last + 1`. A missing sequence returns `None`. There is no renumbering.
+Input is limited to 256 MiB, 64 MiB per block, 32 MiB per record,
+4,096 blocks and 1,000,000 records. The caller can lower these bounds.
+Metadata and file identity are checked again before the view is returned.
+The source must remain quiescent. Ordinary reads can update access times.
+
+The production references are pinned to
+[metadata](https://github.com/nats-io/nats-server/blob/0045630c9d65e23d6173642b071d4c5d78d0de87/server/filestore.go#L1019-L1075),
+[stream state recovery](https://github.com/nats-io/nats-server/blob/0045630c9d65e23d6173642b071d4c5d78d0de87/server/filestore.go#L2048-L2340),
+[record encoding](https://github.com/nats-io/nats-server/blob/0045630c9d65e23d6173642b071d4c5d78d0de87/server/filestore.go#L7996-L8045),
+[full-state encoding](https://github.com/nats-io/nats-server/blob/0045630c9d65e23d6173642b071d4c5d78d0de87/server/filestore.go#L12771-L12888)
+and [deletion sets](https://github.com/nats-io/nats-server/blob/0045630c9d65e23d6173642b071d4c5d78d0de87/server/avl/seqset.go#L328-L440).

@@ -6,7 +6,9 @@ No external server, FFI or child process is used by the Rust runtime. The upstre
 ## Scope
 
 These are three independent, mutually exclusive link types. They are **not** production cluster implementations.
-Use a trusted, isolated host: the listeners intentionally have no link credentials or encryption, and loopback alone is not authentication. Do not run untrusted local workloads alongside them.
+Use a trusted, isolated host for the ordinary Core, leaf and gateway examples below. Their listeners have no link credentials or encryption. Keep untrusted workloads away from them.
+
+The [private R3 profile](../../distribution/clustered/multihost/README.md) uses a separate constructor with prebound listeners. It requires three pinned private IPv4 endpoints, mutual TLS 1.3 before the greeting, an exact leaf certificate per peer and the signed control handshake. It does not enable discovery, mixed Go/Rust Raft, leaf or gateway links across hosts.
 
 | Link | Implemented | Important limits |
 | --- | --- | --- |

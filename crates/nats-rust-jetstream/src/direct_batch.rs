@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Bounded standalone sequential Direct Get batches. The serialized
 //! broker gives each result page one view of local stream state.
+use crate::start_time::first_at_or_after;
 use crate::{start_time, stream::Record, subject, Message, Outcome, Stream};
 
 mod multi;
@@ -22,6 +23,12 @@ pub(crate) fn reply(
     let Some(args) = req.as_object_mut() else {
         return bad();
     };
+    let malformed = || Outcome::single(Message::status(inbox, "408 Malformed Request"));
+    let no_headers = match args.remove("no_hdr") {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(b)) => b,
+        _ => return malformed(),
+    };
     let mut number = |key: &str| match args.remove(key) {
         None | Some(Value::Null) => Some(0),
         Some(v) => v.as_u64(),
@@ -32,7 +39,15 @@ pub(crate) fn reply(
     let Some(soft_bytes) = number("max_bytes") else {
         return bad();
     };
+    // Go unmarshals null and the zero values below as absent selectors.
+    // Keep malformed types for validation instead of treating them as empty.
+    args.retain(|key, value| match key.as_str() {
+        "seq" => !value.is_null() && value.as_u64() != Some(0),
+        "last_by_subj" | "next_by_subj" => !value.is_null() && value.as_str() != Some(""),
+        _ => true,
+    });
     let page = Page {
+        no_headers,
         name,
         inbox,
         count,
@@ -57,8 +72,12 @@ pub(crate) fn reply(
         },
     };
     if count == 0 && cutoff.is_none() {
+        if args.is_empty() {
+            return Outcome::single(Message::status(inbox, "408 Empty Request"));
+        }
         return match stream.lookup(&req) {
-            Ok((seq, record)) => Outcome::single(record.direct(inbox, name, seq)),
+            Err(e) if e["err_code"] == 10025 => malformed(),
+            Ok((seq, record)) => Outcome::single(record.direct(inbox, name, seq, no_headers)),
             Err(e) if e["code"] == 404 => missing(),
             Err(_) => bad(),
         };
@@ -106,7 +125,7 @@ pub(crate) fn reply(
     };
     if count == 0 {
         return matches().next().map_or_else(missing, |(&seq, record)| {
-            Outcome::single(record.direct(inbox, name, seq))
+            Outcome::single(record.direct(inbox, name, seq, no_headers))
         });
     }
     let pending = matches().count();
@@ -123,6 +142,7 @@ struct Page<'a> {
     soft_bytes: u64,
     limit: usize,
     ceiling: Option<u64>,
+    no_headers: bool,
 }
 
 fn emit_page<'r>(
@@ -137,6 +157,7 @@ fn emit_page<'r>(
         soft_bytes,
         limit,
         ceiling,
+        no_headers,
     } = page;
     // NATS counts only stored subject, header and payload bytes for the
     // caller's limit, and sends the complete crossing record. Independently
@@ -174,13 +195,17 @@ fn emit_page<'r>(
             }
             break;
         }
-        pending -= 1;
-        let mut frame = record.direct(inbox, name, seq);
-        frame.headers.truncate(frame.headers.len() - 2);
-        frame.headers.extend_from_slice(
-            format!("Nats-Num-Pending: {pending}\r\nNats-Last-Sequence: {previous}\r\n\r\n")
-                .as_bytes(),
-        );
+        let mut frame = record.direct(inbox, name, seq, no_headers);
+        // v2.15.4 decrements pending only when generating progress headers.
+        // The end-of-batch frame always carries the last sequence sent.
+        if !no_headers {
+            pending -= 1;
+            frame.headers.truncate(frame.headers.len() - 2);
+            frame.headers.extend_from_slice(
+                format!("Nats-Num-Pending: {pending}\r\nNats-Last-Sequence: {previous}\r\n\r\n")
+                    .as_bytes(),
+            );
+        }
         out.push(frame);
         buffered_left -= full;
         previous = seq;
@@ -199,13 +224,6 @@ fn emit_page<'r>(
         handled: true,
         messages: out,
     }
-}
-
-fn first_at_or_after(stream: &Stream, cutoff: i64) -> Option<u64> {
-    stream
-        .messages
-        .iter()
-        .find_map(|(&seq, record)| (i128::from(record.time) >= i128::from(cutoff)).then_some(seq))
 }
 
 #[cfg(test)]

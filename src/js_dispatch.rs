@@ -14,6 +14,23 @@ pub(crate) struct JetStream {
 impl JetStream {
     pub(crate) fn open(cfg: &Config, name: &str) -> io::Result<Self> {
         let mut engines = BTreeMap::new();
+        #[cfg(target_os = "linux")]
+        if let Some(mode) = &cfg.bound_store {
+            // All explicit openers own the root lease. No fallback to an ordinary store.
+            use crate::config::BoundStore;
+            let mut engine = match mode {
+                BoundStore::Handoff(id) => nats_rust_jetstream::handoff::open(&cfg.store_dir, *id)?,
+                BoundStore::CreateGo => Engine::create_go_file_store(&cfg.store_dir)?,
+                BoundStore::Takeover(spec) => Engine::take_over_go_store(&cfg.store_dir, spec)?,
+            };
+            engine.set_server_name(name);
+            engine.set_direct_pending_budget(cfg.max_pending);
+            engines.insert(crate::auth::DEFAULT_ACCOUNT.into(), engine);
+            return Ok(Self {
+                engines,
+                root_owner: None,
+            });
+        }
         let root_owner = if cfg.jetstream {
             crate::storage_guard::open_standalone(&cfg.store_dir)?
         } else {
@@ -285,3 +302,6 @@ mod tests {
         );
     }
 }
+
+#[cfg(all(test, target_os = "linux"))]
+mod go_file_tests;

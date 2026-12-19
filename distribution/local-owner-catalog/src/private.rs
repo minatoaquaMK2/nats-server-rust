@@ -172,7 +172,10 @@ pub(super) fn only_entry(directory: &File, expected: Option<&str>) -> io::Result
     entries(directory, [expected, None])
 }
 
-pub(super) fn entries(directory: &File, mut expected: [Option<&str>; 2]) -> io::Result<()> {
+pub(super) fn entries<const N: usize>(
+    directory: &File,
+    mut expected: [Option<&str>; N],
+) -> io::Result<()> {
     for entry in Dir::read_from(directory)? {
         let entry = entry?;
         let name = entry.file_name().to_bytes();
@@ -198,7 +201,7 @@ pub(super) fn entries(directory: &File, mut expected: [Option<&str>; 2]) -> io::
     Ok(())
 }
 
-fn require_private(file: &File, uid: u32) -> io::Result<()> {
+pub(super) fn require_private(file: &File, uid: u32) -> io::Result<()> {
     let meta = file.metadata()?;
     if !meta.is_file() || meta.uid() != uid || meta.nlink() != 1 || meta.mode() & 0o7777 != 0o600 {
         return Err(permission(
