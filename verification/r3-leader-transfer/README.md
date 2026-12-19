@@ -6,6 +6,8 @@ The leader stops admitting local submissions and asks both surviving voters to d
 
 On a paused peer, a new call waits for an applied newer term before its first normal quorum check. Expiry fails a waiting call. The pause cannot grant a read or ACK. A successful transfer requires the selected voter in a higher term with a later applied index, a fresh ReadIndex, evidence from the other survivor that it applied that term's entry, and a stable final view on the outgoing process. The request path has no handoff retry. The peers must all support the new routed messages. Loss of a voter, a missed deadline, a crash, network faults and clients connected to the exiting process can still cause errors.
 
+The [metadata check](../r3-read-latency/README.md) covers the subsequent read. It holds the handoff permit during a fresh leader ReadIndex. Optional applied progress in a heartbeat is only used for the replica status list. Transfer completion still needs its own proof.
+
 ## Reproduce
 
 Use an isolated, non-root Linux environment with loopback, procfs access to the test processes, Bash, Python 3.11+, Rust 1.88.0 and locked Cargo caches. Use Go 1.27.5 with the pristine Go server v2.15.4 source `0045630c9d65e23d6173642b071d4c5d78d0de87` at `GO_SRC`. The reference and official nats.go v1.55.0 client are test dependencies. For uncached Go modules, use the preparation step in [the original SDK test](../go-r3-failover/README.md). The live run is offline.

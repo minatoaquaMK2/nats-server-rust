@@ -2,6 +2,8 @@
 
 The contract is that each durable returns to its own confirmed position on the same stores. WORK and AUDIT have different backlogs on the same five-record file stream. The code below connects the public nats.go observations, committed Rust disk replay and a finite TLA+ check.
 
+At each state, the Rust driver checks the read-only stream and both consumer projections against historical INFO application on a clone at the same logical time. The [metadata model](../r3-read-latency/README.md) checks the authority and applied position needed for a live reply.
+
 ## Inputs
 
 Use Python 3.11 or newer, Git, Rust 1.88.0 and both Cargo lockfiles. Prime the Cargo cache on a connected machine of the target architecture with `cargo fetch --locked` and `cargo fetch --locked --manifest-path experiments/openraft/Cargo.toml`. The runners build offline in disposable copies and read uncommitted source files. A dedicated `CARGO_TARGET_DIR` can speed up reruns.

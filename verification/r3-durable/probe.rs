@@ -90,10 +90,15 @@ impl Pair {
                 },
             )
             .unwrap();
+        assert_eq!(self.raft.catalog_info(STREAM, None, NOW).unwrap(), stream);
         assert_eq!(stream["state"]["messages"], N);
         assert_eq!(stream["state"]["consumer_count"], 2);
         let rows = std::array::from_fn(|i| {
             let info = probe.apply(NOW, &consumer(i, ConsumerOp::Info)).unwrap();
+            assert_eq!(
+                self.raft.catalog_info(STREAM, Some(NAMES[i]), NOW).unwrap(),
+                info
+            );
             let identity = stream["created"] == self.stream_time
                 && info["created"] == self.created[i]
                 && info["name"] == NAMES[i]

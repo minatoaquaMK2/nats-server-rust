@@ -110,10 +110,13 @@ and message IDs can be reused across streams.
 All streams and consumers share one Raft group, leader, log and disk
 budget. A stalled group affects all of them. Go's separate groups,
 independent elections and dynamic placement are outside this profile.
-Consumer INFO marks a follower current only after it confirms application
-through the requested entry. The pre-provisioned local owner mode and
-the private network profile use the same consumer logic. The version 2
-loopback path stays stream-only.
+For enrolled local and private clusters, each Stream INFO and Consumer
+INFO uses a fresh ReadIndex on the leader. The leader reads the result
+and its applied log position together. A follower is current only if
+it confirms application through that position on the authenticated
+route. A heartbeat can carry this evidence if it was sent after the
+read began. Otherwise the leader asks separately. Neither path substitutes
+for the majority check. The version 2 loopback path stays stream-only.
 
 With an existing nats-py 2.17.0 connection `nc` to any voter, a fresh
 catalog and a live majority, the following publishes and confirms one item.
@@ -159,8 +162,12 @@ assert info.ack_floor.stream_seq == 1
 * Without a majority, JSON APIs return 503 (10008). Pull and ACK requests
   receive a 503 status header. A client without header support cannot get
   an empty success in place of a negative status. Use a header-capable
-  client. Consumer INFO, delivery attempts and ACKs, including duplicates,
+  client. Message GET, delivery attempts and ACKs, including duplicates,
   are ordered commands in the shared log. Compaction preserves their effects.
+  New metadata reads leave the replicated clock unchanged. A fast reader's
+  clock cannot expire a message ID seen by a subsequent leader with a
+  slower clock. Deduplication cleanup runs on the next logged command.
+  Historical INFO entries still advance the clock during replay.
   The durable keeps one first-attempt record per delivered stream sequence
   and up to 4096 outstanding history slots for retries and recent deliveries.
   It folds first attempts into the retained history when the window fills.

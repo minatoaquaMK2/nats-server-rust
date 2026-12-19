@@ -7,10 +7,12 @@ description: Check the Rust fixed R3 leader handoff when changing SIGTERM, broke
 
 An orderly leader may report a completed handoff only after the selected successor commits a new term and the other survivor applies its entry. Reporting success earlier can leave clients with an unavailable majority. Calls held by the handoff must see an applied new term before their first normal quorum check. Waiting on a failed transfer must leave time for teardown.
 
+On the enrolled path, `Client::submit_local` holds the admission permit across `metadata::Query::read`. That request performs its own fresh ReadIndex on the leader. Applied positions carried in heartbeat replies only inform the replica list. They do not satisfy the handoff proof. Run the `r3-read-latency` skill for the post-admission checks.
+
 ## Coverage
 
-Product sync commit `a800e0bb8fd25652d0f0b2b61e3f56617de1dc10` has tree `73ad6153cf2335c41287563f4591b0ccac102da9`.
-From the root use `shasum -a 256 -c verification/r3-leader-transfer/sync.sha256`. Inspect `git diff a800e0bb8fd25652d0f0b2b61e3f56617de1dc10 -- src distribution/clustered/src experiments/openraft` in a checkout with this history. Include new and untracked files. A hash change requests review. The model runner uses the current bytes even on drift.
+Product sync commit `bdc7f034f74bc143c6ab19d601677b7e477b4b0d` has tree `7922da25d51b18335a3535b61b9f56a20011aa3b`.
+From the root use `shasum -a 256 -c verification/r3-leader-transfer/sync.sha256`. Inspect `git diff bdc7f034f74bc143c6ab19d601677b7e477b4b0d -- src distribution/clustered/src experiments/openraft` in a checkout with this history. Include new and untracked files. A hash change requests review. The model runner uses the current bytes even on drift.
 
 | Boundary | Product files and functions | Evidence |
 | --- | --- | --- |
