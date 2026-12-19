@@ -35,7 +35,9 @@ The observer needs tracing privileges. The brokers and SDK must still run
 under the unprivileged user who built the binary.
 
 ```sh
-bpftrace -B line "$out/build/observer.bt" >"$out/events" 2>"$out/observer.err"
+rc=0
+bpftrace -B line "$out/build/observer.bt" >"$out/events" 2>"$out/observer.err" || rc=$?
+printf '%s\n' "$rc" >"$out/observer.exit"
 ```
 
 Wait for `R3BPF READY` in the events file. The [bpftrace 0.23 uprobe](https://bpftrace.org/docs/release_023/language)
@@ -59,7 +61,8 @@ is unavailable, retain the process-only output and report the eBPF check as
 blocked. Avoid changing kernel protection settings.
 
 ```sh
-bash "$suite/profile.sh" join "$out/results" "$out/events" "$out/observer.err"
+test "$(cat "$out/observer.exit")" = 0 &&
+    bash "$suite/profile.sh" join "$out/results" "$out/events" "$out/observer.err"
 ```
 
 Use one fresh results directory and one observer log per capture. The CLI
@@ -98,6 +101,29 @@ ConsumerInfo for AUDIT in sequence.
   Unrelated heartbeats and monitor calls remain in the timing receipts.
   Instrumentation overhead and scheduling differ across runs. Never subtract
   numbers from different captures to infer an unmeasured component.
+
+## Inspect a rejected Go first view
+
+If the Go oracle fails its first observation, the paired measurement remains
+incomplete. Stop the observer as usual and keep its original exit code and
+both logs. Do not start another observation to replace the missing view.
+
+When the results include a failed `timing.json`, use this offline reader to
+inspect the complete Rust observations. It never starts an SDK or a broker.
+Choose a new output file outside the results directory. For process-only
+data omit all three observer arguments.
+
+```sh
+python3 -B "$suite/incomplete.py" "$out/results" --save "$out/incomplete.json" \
+    --bpf "$out/events" --stderr "$out/observer.err" --observer-exit "$out/observer.exit"
+```
+
+The reader repeats the strict scorer on the saved receipts and requires the
+same rejection and timing values. Every rejection must be a Go first-view
+read error. All Rust observations must pass the original checks. A valid
+diagnostic has status `INCOMPLETE` and returns **1**. It has no paired timings
+or Go latency estimate. Invalid inputs return **2** without a new report.
+Run `python3 -B "$suite/test_incomplete.py" -v` for the refusal tests.
 
 ## Compare two releases
 

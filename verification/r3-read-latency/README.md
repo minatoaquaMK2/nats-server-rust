@@ -89,6 +89,7 @@ counts before inferring changes from small timing differences.
 ```sh
 python3 -B "$suite/test_timings.py" -v
 python3 -B "$suite/test_profile.py" -v
+python3 -B "$suite/test_incomplete.py" -v
 python3 -Bu "$suite/test_logic.py" --out "$out/mutations"
 python3 -Bu "$suite/check.py" --out "$out/model"
 python3 -B "$suite/test_graph.py" "$out/model"

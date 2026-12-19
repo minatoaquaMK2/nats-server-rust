@@ -282,6 +282,39 @@ def summary(calls, window):
     return out
 
 
+def rust_costs(root, right, bpf):
+    """Attribute a verified first observation using only the Rust process records."""
+    costs, frames = [], []
+    for proc in trace(root / "processes.ndjson"):
+        if proc["event"] == "start" and proc["phase"] == "start":
+            node = proc["name"]
+            rows = (root / f"start-{node}.log").read_text().splitlines()
+            cs, fs = decode(node, proc["pid"], rows)
+            costs.extend(cs)
+            frames.extend(fs)
+    marks = list(rpc_marks(root))
+    stages = [s for s in spans(root) if s[0] in ("seal", "open")]
+    windows = one(
+        (
+            r["timing_ns"]
+            for r in trace(root / "session.ndjson")
+            if r.get("event") == "barrier" and r["stage"] == "elected"
+        ),
+        "first observation",
+    )
+    calls = [
+        analyze(c, w, right["retained"], right["leader"], costs, frames, marks, bpf, stages)
+        for c, w in zip(right["calls"], windows, strict=True)
+    ]
+    return dict(
+        calls=calls,
+        node=right["retained"],
+        leader=right["leader"],
+        totals=summary(calls, right["release_to_sdk_ns"]),
+        rust_ns=right["release_to_sdk_ns"],
+    )
+
+
 def profile(live, rounds, bpf):
     result = score(live)
     check(rounds > 0 and len(result["pairs"]) == rounds, "pair count")
@@ -292,39 +325,7 @@ def profile(live, rounds, bpf):
         audit(root, pair["rust"])
         left = observation(home / "go", pair["go"], False, "read-index")
         right = observation(root, pair["rust"], True, "read-index")
-        costs, frames = [], []
-        for proc in trace(root / "processes.ndjson"):
-            if proc["event"] == "start" and proc["phase"] == "start":
-                node = proc["name"]
-                rows = (root / f"start-{node}.log").read_text().splitlines()
-                cs, fs = decode(node, proc["pid"], rows)
-                costs.extend(cs)
-                frames.extend(fs)
-        marks = list(rpc_marks(root))
-        stages = [s for s in spans(root) if s[0] in ("seal", "open")]
-        windows = one(
-            (
-                r["timing_ns"]
-                for r in trace(root / "session.ndjson")
-                if r.get("event") == "barrier" and r["stage"] == "elected"
-            ),
-            "first observation",
-        )
-        calls = [
-            analyze(c, w, right["retained"], right["leader"], costs, frames, marks, bpf, stages)
-            for c, w in zip(right["calls"], windows, strict=True)
-        ]
-        pairs.append(
-            dict(
-                pair=number,
-                calls=calls,
-                node=right["retained"],
-                leader=right["leader"],
-                totals=summary(calls, right["release_to_sdk_ns"]),
-                go_ns=left["release_to_sdk_ns"],
-                rust_ns=right["release_to_sdk_ns"],
-            )
-        )
+        pairs.append(dict(pair=number, go_ns=left["release_to_sdk_ns"], **rust_costs(root, right, bpf)))
     return dict(binaries=result["binaries"], pairs=pairs, bpf_events=len(bpf) if bpf else None)
 
 
