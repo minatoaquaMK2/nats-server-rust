@@ -10,10 +10,12 @@ Moving either reader onto the other's progress can skip unprocessed messages or 
 
 ## Scope and drift
 
-The product sync commit is `807e08d06e7a037edf66168633dbb2310f9178fa`, tree `ffbff1cba715cf326a2ec4083236daa4d77151f8`.
+The product sync commit is `a800e0bb8fd25652d0f0b2b61e3f56617de1dc10`, tree `73ad6153cf2335c41287563f4591b0ccac102da9`.
 Run `shasum -a 256 -c verification/r3-durable/sync.sha256` at the repo root.
-For a Git checkout with this history, inspect `git diff 807e08d06e7a037edf66168633dbb2310f9178fa -- crates/nats-rust-jetstream/src experiments/openraft/src src/replica_ingress.rs src/replica_ingress`.
+For a Git checkout with this history, inspect `git diff a800e0bb8fd25652d0f0b2b61e3f56617de1dc10 -- crates/nats-rust-jetstream/src experiments/openraft/src src/replica_ingress.rs src/replica_ingress`.
 Review new code paths and untracked changes too. A changed checksum requests review. The runner still checks the current files, including uncommitted bytes.
+
+The SIGTERM admission guard in `native.rs` and `native/enrolled.rs` precedes command application. It does not change the serialized command, ACK floor, checkpoint or replay step. This cold model stops only after all replies. Use the separate `r3-leader-transfer` skill for calls overlapping a transfer.
 
 | Step or observation | Code to review |
 | --- | --- |
