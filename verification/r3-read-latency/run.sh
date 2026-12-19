@@ -28,6 +28,7 @@ unset NATS_R3_LOCAL_OWNER NATS_RUST_EXPERIMENTAL_RAFT_CONFIG
 rustc -V | grep '^rustc 1\.88\.0 ' > "$out/toolchain.log"
 sha256sum -c "$suite/sync.sha256" > "$out/source-before.log"
 python3 -Bu "$suite/test_timings.py" -v 2>&1 | tee "$out/tests.log"
+python3 -Bu "$suite/test_profile.py" -v 2>&1 | tee "$out/profile-tests.log"
 python3 -Bu "$suite/test_logic.py" --out "$out/logic" 2>&1 | tee "$out/logic.log"
 python3 -Bu "$suite/check.py" --out "$out/model" 2>&1 | tee "$out/model.log"
 python3 -Bu "$suite/test_graph.py" "$out/model" 2>&1 | tee "$out/graph.log"

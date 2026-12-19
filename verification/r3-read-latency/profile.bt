@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: Apache-2.0
+// Only the numeric instrumentation marker in one isolated test executable.
+// A future may finish on another worker. Match by process and span, never TID.
+BEGIN { printf("R3BPF READY\n"); }
+
+uprobe:@BROKER@:nats_r3_diagnostic_span
+/uid == @RUNNER@/
+{
+    $now = nsecs;
+    if (arg2 == 0) {
+        @start[pid, arg0, arg1] = $now;
+    } else {
+        $t = @start[pid, arg0, arg1];
+        if ($t) {
+            printf("R3BPF %d %llu %llu %llu\n", pid, arg1, arg0, $now - $t);
+            delete(@start[pid, arg0, arg1]);
+        } else {
+            printf("R3BPF ORPHAN %d %llu %llu\n", pid, arg1, arg0);
+        }
+    }
+}
+
+END { clear(@start); printf("R3BPF DONE\n"); }

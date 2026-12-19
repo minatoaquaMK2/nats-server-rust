@@ -19,6 +19,9 @@ Use matching brokers on all voters. This protocol has no mixed-version fallback.
 
 ## Reproduce
 
+See [first-read profiling](PROFILING.md) for the separate diagnostic build,
+optional Linux eBPF capture and balanced comparison of two release binaries.
+
 Use a disposable Linux system with procfs, loopback, a non-root account, Python
 3.11+, nats-py 2.17.0, Rust 1.88.0 and the locked Cargo caches. Follow the
 [leader-transfer prerequisites](../r3-leader-transfer/README.md) for Go 1.27.5,
@@ -85,6 +88,7 @@ counts before inferring changes from small timing differences.
 
 ```sh
 python3 -B "$suite/test_timings.py" -v
+python3 -B "$suite/test_profile.py" -v
 python3 -Bu "$suite/test_logic.py" --out "$out/mutations"
 python3 -Bu "$suite/check.py" --out "$out/model"
 python3 -B "$suite/test_graph.py" "$out/model"
